@@ -17,8 +17,8 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "build": "npm run typecheck && electron-vite build",
     "start": "electron-vite preview",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:win:dir": "npm run build && electron-builder --win --dir"
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "dist:win:dir": "npm run build && electron-builder --win --dir --publish never"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
