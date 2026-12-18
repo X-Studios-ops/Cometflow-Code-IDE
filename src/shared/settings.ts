@@ -1,0 +1,103 @@
+import type { AppSettings } from './contracts'
+
+export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434'
+export const DEFAULT_SYSTEM_PROMPT =
+  'You are a thoughtful coding assistant inside Cometflow IDE. Give clear, direct answers. Use short code examples when they help. Say when you are unsure.'
+export const DEFAULT_TEMPERATURE = 0.7
+export const MIN_TEMPERATURE = 0
+export const MAX_TEMPERATURE = 2
+export const MAX_SYSTEM_PROMPT_LENGTH = 20_000
+
+export function createDefaultSettings(): AppSettings {
+  return {
+    ollamaUrl: DEFAULT_OLLAMA_URL,
+    selectedModel: null,
+    systemPrompt: DEFAULT_SYSTEM_PROMPT,
+    temperature: DEFAULT_TEMPERATURE,
+    sendOnEnter: true
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * Accepts addresses such as "localhost:11434" and returns a clean http(s)
+ * base URL without a trailing slash. Returns null when the input is not a
+ * usable server address.
+ */
+export function normalizeOllamaUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+
+  let candidate = raw.trim()
+  if (candidate.length === 0 || candidate.length > 2048) return null
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate)) {
+    candidate = `http://${candidate}`
+  }
+
+  try {
+    const url = new URL(candidate)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.username !== '' || url.password !== '') return null
+    if (url.hostname === '') return null
+
+    url.search = ''
+    url.hash = ''
+    url.pathname = url.pathname.replace(/\/+$/, '')
+
+    return url.toString().replace(/\/+$/, '')
+  } catch {
+    return null
+  }
+}
+
+/** True when the server address points back to this computer. */
+export function isLoopbackUrl(raw: string): boolean {
+  const normalized = normalizeOllamaUrl(raw)
+  if (!normalized) return false
+
+  const hostname = new URL(normalized).hostname.toLowerCase()
+  return (
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname === '[::1]' ||
+    hostname === '::1' ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)
+  )
+}
+
+function clampTemperature(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_TEMPERATURE
+  const clamped = Math.min(MAX_TEMPERATURE, Math.max(MIN_TEMPERATURE, value))
+  return Math.round(clamped * 100) / 100
+}
+
+/**
+ * Turns unknown input (a renderer payload or a JSON file) into valid settings.
+ * Missing or invalid fields fall back to safe defaults.
+ */
+export function sanitizeSettings(input: unknown): AppSettings {
+  const defaults = createDefaultSettings()
+  if (!isRecord(input)) return defaults
+
+  const ollamaUrl = normalizeOllamaUrl(input.ollamaUrl) ?? defaults.ollamaUrl
+
+  const selectedModel =
+    typeof input.selectedModel === 'string' && input.selectedModel.trim().length > 0
+      ? input.selectedModel.trim().slice(0, 200)
+      : null
+
+  const systemPrompt =
+    typeof input.systemPrompt === 'string'
+      ? input.systemPrompt.slice(0, MAX_SYSTEM_PROMPT_LENGTH)
+      : defaults.systemPrompt
+
+  return {
+    ollamaUrl,
+    selectedModel,
+    systemPrompt,
+    temperature: clampTemperature(input.temperature),
+    sendOnEnter: typeof input.sendOnEnter === 'boolean' ? input.sendOnEnter : defaults.sendOnEnter
+  }
+}

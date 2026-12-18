@@ -1,0 +1,76 @@
+import { app, BrowserWindow, Menu } from 'electron'
+import { join, resolve } from 'node:path'
+import { createMainWindow } from './app-shell/window'
+import { registerIpc } from './ipc/register-ipc'
+import { ModelManager } from './model-manager/model-manager'
+import { SettingsStore } from './settings/settings-store'
+import { JsonFile } from './storage/json-file'
+import { WorkspaceStore } from './workspace/workspace-store'
+
+const APP_NAME = 'Cometflow IDE'
+const APP_ID = 'com.xstudiosops.cometflow'
+
+app.setName(APP_NAME)
+app.setAppUserModelId(APP_ID)
+
+// Settings and chats live here on this computer. COMETFLOW_USER_DATA lets
+// developers and tests use an isolated folder without touching real data.
+const dataDir = process.env.COMETFLOW_USER_DATA
+  ? resolve(process.env.COMETFLOW_USER_DATA)
+  : join(app.getPath('appData'), APP_NAME)
+app.setPath('userData', dataDir)
+
+const settingsStore = new SettingsStore(new JsonFile(join(dataDir, 'settings.json')))
+const workspaceStore = new WorkspaceStore(new JsonFile(join(dataDir, 'workspace.json')))
+const modelManager = new ModelManager(settingsStore)
+
+let mainWindow: BrowserWindow | null = null
+let disposeIpc: (() => void) | null = null
+
+function openMainWindow(): void {
+  mainWindow = createMainWindow()
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+}
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+
+if (!hasSingleInstanceLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  })
+
+  app
+    .whenReady()
+    .then(() => {
+      if (process.platform !== 'darwin') {
+        Menu.setApplicationMenu(null)
+      }
+
+      disposeIpc = registerIpc({ settingsStore, workspaceStore, modelManager })
+      openMainWindow()
+
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) openMainWindow()
+      })
+    })
+    .catch((error: unknown) => {
+      console.error('[cometflow] Failed to start:', error)
+      app.quit()
+    })
+
+  app.on('before-quit', () => {
+    disposeIpc?.()
+    disposeIpc = null
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

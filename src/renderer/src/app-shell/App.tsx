@@ -1,0 +1,324 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
+import type { AppInfo, AppSettings } from '@shared/contracts'
+import { userMessageFromError } from '@shared/errors'
+import { ChatView } from '@renderer/chat/ChatView'
+import { Composer } from '@renderer/chat/Composer'
+import { useChat } from '@renderer/chat/useChat'
+import { ModelPicker } from '@renderer/model-manager/ModelPicker'
+import { useModelManager } from '@renderer/model-manager/useModelManager'
+import { SettingsDialog } from '@renderer/settings/SettingsDialog'
+import { useSettings } from '@renderer/settings/useSettings'
+import { EmptyState } from '@renderer/workspace/EmptyState'
+import { useWorkspace } from '@renderer/workspace/useWorkspace'
+import { CometMark } from './Brand'
+import { Sidebar } from './Sidebar'
+import { TitleBar } from './TitleBar'
+import { Toast } from './Toast'
+
+interface WorkspaceAppProps {
+  settings: AppSettings
+  saveSettings: (next: AppSettings) => Promise<AppSettings>
+}
+
+/**
+ * The working app, mounted once settings are loaded. Holds the workspace,
+ * model catalog, and chat controller together so switching threads or models
+ * never drops the conversation.
+ */
+function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
+  const [draft, setDraft] = useState('')
+  const [focusToken, setFocusToken] = useState(0)
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+
+  const toastIdRef = useRef(0)
+  const autoSelectingRef = useRef(false)
+
+  const workspace = useWorkspace()
+  const {
+    ready: workspaceReady,
+    state: workspaceState,
+    activeThread,
+    error: workspaceError,
+    selectThread,
+    startNewChat,
+    deleteThread
+  } = workspace
+
+  const models = useModelManager(settings.ollamaUrl)
+  const chat = useChat(settings, workspace)
+  const { activeStream, send: sendMessage, stop: stopStream } = chat
+
+  const showToast = useCallback((message: string) => {
+    toastIdRef.current += 1
+    setToast({ id: toastIdRef.current, message })
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    window.cometflow.app
+      .getInfo()
+      .then((info) => {
+        if (!cancelled) setAppInfo(info)
+      })
+      .catch(() => undefined)
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 3_600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  useEffect(() => {
+    if (workspaceError) showToast(`Could not save your chats: ${workspaceError}`)
+  }, [workspaceError, showToast])
+
+  // Pick the first installed model on first run, or after models are added.
+  useEffect(() => {
+    const catalog = models.catalog
+    if (!catalog?.online || settings.selectedModel !== null) return
+
+    const firstModel = catalog.models[0]
+    if (!firstModel || autoSelectingRef.current) return
+
+    autoSelectingRef.current = true
+    void saveSettings({ ...settings, selectedModel: firstModel.name })
+      .then(() => {
+        showToast(`Selected ${firstModel.name}`)
+      })
+      .catch((caught: unknown) => {
+        showToast(userMessageFromError(caught))
+      })
+      .finally(() => {
+        autoSelectingRef.current = false
+      })
+  }, [models.catalog, settings, saveSettings, showToast])
+
+  const handleSelectModel = useCallback(
+    (name: string) => {
+      if (settings.selectedModel === name) return
+      void saveSettings({ ...settings, selectedModel: name }).catch((caught: unknown) => {
+        showToast(userMessageFromError(caught))
+      })
+    },
+    [settings, saveSettings, showToast]
+  )
+
+  const handleSaveSettings = useCallback(
+    async (next: AppSettings): Promise<void> => {
+      await saveSettings(next)
+      showToast('Settings saved on this device.')
+    },
+    [saveSettings, showToast]
+  )
+
+  const handleSelectThread = useCallback(
+    (id: string) => {
+      if (id === workspaceState.activeThreadId) return
+      setDraft('')
+      selectThread(id)
+      setFocusToken((value) => value + 1)
+    },
+    [workspaceState.activeThreadId, selectThread]
+  )
+
+  const handleNewChat = useCallback(() => {
+    startNewChat()
+    setDraft('')
+    setFocusToken((value) => value + 1)
+  }, [startNewChat])
+
+  const handlePickPrompt = useCallback((prompt: string) => {
+    setDraft(prompt)
+    setFocusToken((value) => value + 1)
+  }, [])
+
+  const handleDeleteThread = useCallback(
+    (id: string) => {
+      if (activeStream?.threadId === id) stopStream()
+      deleteThread(id)
+    },
+    [activeStream?.threadId, stopStream, deleteThread]
+  )
+
+  const catalog = models.catalog
+  const selectedModel = settings.selectedModel
+  const selectedModelInstalled = Boolean(
+    catalog?.online && selectedModel && catalog.models.some((model) => model.name === selectedModel)
+  )
+
+  const streamingHere =
+    activeStream !== null && activeThread !== null && activeStream.threadId === activeThread.id
+
+  let blockedReason: string | null = null
+  if (activeStream && activeStream.threadId !== activeThread?.id) {
+    blockedReason = 'A reply is still finishing in another chat. Open that chat to stop it.'
+  } else if (!catalog) {
+    blockedReason = 'Looking for Ollama on this computer…'
+  } else if (!catalog.online) {
+    blockedReason = 'Ollama is offline. Start it, then check again in the model picker.'
+  } else if (!selectedModel) {
+    blockedReason =
+      catalog.models.length === 0
+        ? 'No models installed yet. Pull one with Ollama, then refresh the model picker.'
+        : 'Choose an installed model from the picker to start.'
+  } else if (!selectedModelInstalled) {
+    blockedReason = `The selected model "${selectedModel}" is not installed. Choose another model.`
+  }
+
+  const canSend = blockedReason === null && activeStream === null
+
+  const handleSend = useCallback(() => {
+    if (!canSend) return
+    setDraft('')
+    sendMessage(draft)
+    setFocusToken((value) => value + 1)
+  }, [canSend, draft, sendMessage])
+
+  if (!workspaceReady) {
+    return (
+      <div className="splash" role="status">
+        <CometMark size={52} />
+        <p className="splash__text">Opening your workspace…</p>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="app__layout">
+        <Sidebar
+          threads={workspaceState.threads}
+          activeThreadId={workspaceState.activeThreadId}
+          streamingThreadId={activeStream?.threadId ?? null}
+          onSelectThread={handleSelectThread}
+          onDeleteThread={handleDeleteThread}
+          onNewChat={handleNewChat}
+          onOpenSettings={() => setSettingsOpen(true)}
+          modelPicker={
+            <ModelPicker
+              catalog={catalog}
+              checking={models.checking}
+              selectedModel={selectedModel}
+              disabled={activeStream !== null}
+              onSelect={handleSelectModel}
+              onRefresh={() => void models.refresh()}
+            />
+          }
+        />
+
+        <main className="main">
+          <header className="main__header">
+            <div className="main__heading">
+              <span
+                className={`main__title${activeThread ? '' : ' main__title--quiet'}`}
+                title={activeThread?.title}
+              >
+                {activeThread ? activeThread.title : 'New conversation'}
+              </span>
+            </div>
+
+            {activeThread && (
+              <button type="button" className="btn btn--ghost btn--small" onClick={handleNewChat}>
+                <Plus size={15} aria-hidden="true" />
+                New chat
+              </button>
+            )}
+          </header>
+
+          <div className="main__scroll">
+            {activeThread ? (
+              <ChatView key={activeThread.id} thread={activeThread} />
+            ) : (
+              <EmptyState onPickPrompt={handlePickPrompt} />
+            )}
+          </div>
+
+          <Composer
+            draft={draft}
+            onDraftChange={setDraft}
+            onSend={handleSend}
+            onStop={stopStream}
+            canSend={canSend}
+            blockedReason={blockedReason}
+            streaming={streamingHere}
+            modelName={selectedModel}
+            modelReady={selectedModelInstalled}
+            sendOnEnter={settings.sendOnEnter}
+            focusToken={focusToken}
+          />
+        </main>
+      </div>
+
+      {settingsOpen && (
+        <SettingsDialog
+          initialSettings={settings}
+          dataPath={appInfo?.dataPath}
+          onSave={handleSaveSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {toast && <Toast key={toast.id} message={toast.message} />}
+    </>
+  )
+}
+
+function Splash() {
+  return (
+    <div className="splash" role="status">
+      <CometMark size={52} />
+      <p className="splash__text">Opening your workspace…</p>
+    </div>
+  )
+}
+
+function StartupError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="splash">
+      <div className="startup-error" role="alert">
+        <CometMark size={46} />
+        <h1 className="startup-error__title">Cometflow could not load your settings.</h1>
+        <p className="startup-error__copy">{message}</p>
+        <button type="button" className="btn btn--primary" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** App root: loads settings before mounting the workspace. */
+export function App() {
+  const settingsController = useSettings()
+  const isWindows = window.cometflow.platform === 'win32'
+
+  return (
+    <div className={`app${isWindows ? ' app--windows' : ''}`}>
+      <TitleBar />
+
+      {settingsController.settings ? (
+        <WorkspaceApp
+          settings={settingsController.settings}
+          saveSettings={settingsController.save}
+        />
+      ) : settingsController.loading ? (
+        <Splash />
+      ) : (
+        <StartupError
+          message={settingsController.error ?? 'Settings could not be loaded.'}
+          onRetry={() => {
+            void settingsController.reload()
+          }}
+        />
+      )}
+    </div>
+  )
+}

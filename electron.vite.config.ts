@@ -1,0 +1,63 @@
+import { resolve } from 'node:path'
+import react from '@vitejs/plugin-react'
+import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import type { Plugin } from 'vite'
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "connect-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'"
+].join('; ')
+
+/**
+ * The production renderer never talks to the network directly: all Ollama
+ * requests go through the main process. This policy enforces that rule.
+ * It is injected only into production builds so Vite's dev server can work.
+ */
+const productionCspPlugin: Plugin = {
+  name: 'cometflow-production-csp',
+  apply: 'build',
+  transformIndexHtml() {
+    return [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy },
+        injectTo: 'head-prepend'
+      }
+    ]
+  }
+}
+
+const sharedAlias = { '@shared': resolve(__dirname, 'src/shared') }
+
+export default defineConfig({
+  main: {
+    plugins: [externalizeDepsPlugin()],
+    resolve: { alias: sharedAlias }
+  },
+  preload: {
+    plugins: [externalizeDepsPlugin()],
+    resolve: { alias: sharedAlias }
+  },
+  renderer: {
+    root: resolve(__dirname, 'src/renderer'),
+    resolve: {
+      alias: {
+        ...sharedAlias,
+        '@renderer': resolve(__dirname, 'src/renderer/src')
+      }
+    },
+    plugins: [react(), productionCspPlugin],
+    build: {
+      rollupOptions: {
+        input: resolve(__dirname, 'src/renderer/index.html')
+      }
+    }
+  }
+})
