@@ -2,6 +2,11 @@ name: Build Windows app
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Upload the built EXE files to the GitHub Release that matches the version in package.json'
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
@@ -34,3 +39,27 @@ jobs:
           name: cometflow-ide-windows
           path: release/*.exe
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' || inputs.publish_release
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Download the EXE files
+        uses: actions/download-artifact@v4
+        with:
+          name: cometflow-ide-windows
+          path: release
+
+      - name: Upload the EXE files to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          gh release upload "v${version}" release/*.exe --clobber
