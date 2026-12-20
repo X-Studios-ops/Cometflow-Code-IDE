@@ -3,10 +3,13 @@ import { RotateCcw, X } from 'lucide-react'
 import type { AppSettings } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import {
+  clampEditorFontSize,
   createDefaultSettings,
   DEFAULT_OLLAMA_URL,
   isLoopbackUrl,
+  MAX_EDITOR_FONT_SIZE,
   MAX_SYSTEM_PROMPT_LENGTH,
+  MIN_EDITOR_FONT_SIZE,
   normalizeOllamaUrl
 } from '@shared/settings'
 import './settings.css'
@@ -81,7 +84,8 @@ export function SettingsDialog({
         ...draft,
         ollamaUrl: normalizedUrl,
         systemPrompt: draft.systemPrompt.slice(0, MAX_SYSTEM_PROMPT_LENGTH),
-        temperature: Math.round(Math.min(2, Math.max(0, draft.temperature)) * 100) / 100
+        temperature: Math.round(Math.min(2, Math.max(0, draft.temperature)) * 100) / 100,
+        editorFontSize: clampEditorFontSize(draft.editorFontSize)
       })
       onClose()
     } catch (caught) {
@@ -234,6 +238,134 @@ export function SettingsDialog({
                   aria-labelledby="settings-send-enter-label"
                   className={`switch${draft.sendOnEnter ? ' switch--on' : ''}`}
                   onClick={() => updateDraft('sendOnEnter', !draft.sendOnEnter)}
+                  disabled={saving}
+                >
+                  <span className="switch__thumb" />
+                </button>
+              </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-editor-title">
+              <h3 id="settings-editor-title" className="settings-section__title">
+                Editor
+              </h3>
+
+              <div className="field">
+                <span id="settings-editor-theme-label" className="field__label">
+                  Editor theme
+                </span>
+                <div
+                  className="segmented"
+                  role="group"
+                  aria-labelledby="settings-editor-theme-label"
+                >
+                  <button
+                    type="button"
+                    className={`segmented__option${draft.editorTheme === 'light' ? ' segmented__option--active' : ''}`}
+                    aria-pressed={draft.editorTheme === 'light'}
+                    onClick={() => updateDraft('editorTheme', 'light')}
+                    disabled={saving}
+                  >
+                    Light
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__option${draft.editorTheme === 'dark' ? ' segmented__option--active' : ''}`}
+                    aria-pressed={draft.editorTheme === 'dark'}
+                    onClick={() => updateDraft('editorTheme', 'dark')}
+                    disabled={saving}
+                  >
+                    Dark
+                  </button>
+                </div>
+                <p className="field__help">
+                  Changes the code area only. The rest of Cometflow stays light.
+                </p>
+              </div>
+
+              <div className="field">
+                <div className="field__label-row">
+                  <label className="field__label" htmlFor="settings-editor-font-size">
+                    Font size
+                  </label>
+                  <output className="field__value" htmlFor="settings-editor-font-size">
+                    {draft.editorFontSize}px
+                  </output>
+                </div>
+                <input
+                  id="settings-editor-font-size"
+                  className="range"
+                  type="range"
+                  min={MIN_EDITOR_FONT_SIZE}
+                  max={MAX_EDITOR_FONT_SIZE}
+                  step={1}
+                  value={draft.editorFontSize}
+                  onChange={(event) => updateDraft('editorFontSize', Number(event.target.value))}
+                  disabled={saving}
+                />
+                <p className="field__help">The same shortcuts also work from the status bar.</p>
+              </div>
+
+              <div className="setting-row">
+                <div>
+                  <span id="settings-word-wrap-label" className="field__label">
+                    Word wrap
+                  </span>
+                  <p className="field__help">
+                    Long lines wrap at the edge of the editor instead of scrolling sideways.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.editorWordWrap}
+                  aria-labelledby="settings-word-wrap-label"
+                  className={`switch${draft.editorWordWrap ? ' switch--on' : ''}`}
+                  onClick={() => updateDraft('editorWordWrap', !draft.editorWordWrap)}
+                  disabled={saving}
+                >
+                  <span className="switch__thumb" />
+                </button>
+              </div>
+
+              <div className="setting-row">
+                <div>
+                  <span id="settings-minimap-label" className="field__label">
+                    Minimap
+                  </span>
+                  <p className="field__help">
+                    Show the small overview of the file on the right edge of the editor.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.editorMinimap}
+                  aria-labelledby="settings-minimap-label"
+                  className={`switch${draft.editorMinimap ? ' switch--on' : ''}`}
+                  onClick={() => updateDraft('editorMinimap', !draft.editorMinimap)}
+                  disabled={saving}
+                >
+                  <span className="switch__thumb" />
+                </button>
+              </div>
+
+              <div className="setting-row">
+                <div>
+                  <span id="settings-ignored-label" className="field__label">
+                    Show ignored folders
+                  </span>
+                  <p className="field__help">
+                    Also list node_modules, .git, dist, and build in the explorer and quick open.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.showIgnoredFolders}
+                  aria-labelledby="settings-ignored-label"
+                  className={`switch${draft.showIgnoredFolders ? ' switch--on' : ''}`}
+                  onClick={() => updateDraft('showIgnoredFolders', !draft.showIgnoredFolders)}
                   disabled={saving}
                 >
                   <span className="switch__thumb" />

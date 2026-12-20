@@ -5,12 +5,15 @@ import { userMessageFromError } from '@shared/errors'
 import { ChatView } from '@renderer/chat/ChatView'
 import { Composer } from '@renderer/chat/Composer'
 import { useChat } from '@renderer/chat/useChat'
+import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
+import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
 import { useModelManager } from '@renderer/model-manager/useModelManager'
 import { SettingsDialog } from '@renderer/settings/SettingsDialog'
 import { useSettings } from '@renderer/settings/useSettings'
 import { EmptyState } from '@renderer/workspace/EmptyState'
 import { useWorkspace } from '@renderer/workspace/useWorkspace'
+import { ActivityBar, type WorkspaceMode } from './ActivityBar'
 import { CometMark } from './Brand'
 import { Sidebar } from './Sidebar'
 import { TitleBar } from './TitleBar'
@@ -23,10 +26,11 @@ interface WorkspaceAppProps {
 
 /**
  * The working app, mounted once settings are loaded. Holds the workspace,
- * model catalog, and chat controller together so switching threads or models
- * never drops the conversation.
+ * model catalog, chat controller, and editor state together so switching
+ * chats, models, or views never drops work in progress.
  */
 function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
+  const [mode, setMode] = useState<WorkspaceMode>('chat')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
   const [draft, setDraft] = useState('')
@@ -35,6 +39,11 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
 
   const toastIdRef = useRef(0)
   const autoSelectingRef = useRef(false)
+
+  const showToast = useCallback((message: string) => {
+    toastIdRef.current += 1
+    setToast({ id: toastIdRef.current, message })
+  }, [])
 
   const workspace = useWorkspace()
   const {
@@ -51,10 +60,11 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   const chat = useChat(settings, workspace)
   const { activeStream, send: sendMessage, stop: stopStream } = chat
 
-  const showToast = useCallback((message: string) => {
-    toastIdRef.current += 1
-    setToast({ id: toastIdRef.current, message })
-  }, [])
+  // The editor state lives here so switching to Chat keeps open tabs, buffers, and the folder.
+  const editor = useEditorWorkspace({
+    showIgnoredFolders: settings.showIgnoredFolders,
+    onError: showToast
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -117,6 +127,16 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
       showToast('Settings saved on this device.')
     },
     [saveSettings, showToast]
+  )
+
+  // Quick editor toggles (status bar, command palette) save straight away.
+  const handleChangeSettings = useCallback(
+    (patch: Partial<AppSettings>) => {
+      void saveSettings({ ...settings, ...patch }).catch((caught: unknown) => {
+        showToast(userMessageFromError(caught))
+      })
+    },
+    [settings, saveSettings, showToast]
   )
 
   const handleSelectThread = useCallback(
@@ -194,67 +214,84 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   return (
     <>
       <div className="app__layout">
-        <Sidebar
-          threads={workspaceState.threads}
-          activeThreadId={workspaceState.activeThreadId}
-          streamingThreadId={activeStream?.threadId ?? null}
-          onSelectThread={handleSelectThread}
-          onDeleteThread={handleDeleteThread}
-          onNewChat={handleNewChat}
-          onOpenSettings={() => setSettingsOpen(true)}
-          modelPicker={
-            <ModelPicker
-              catalog={catalog}
-              checking={models.checking}
-              selectedModel={selectedModel}
-              disabled={activeStream !== null}
-              onSelect={handleSelectModel}
-              onRefresh={() => void models.refresh()}
-            />
-          }
-        />
+        <ActivityBar mode={mode} onChange={setMode} />
 
-        <main className="main">
-          <header className="main__header">
-            <div className="main__heading">
-              <span
-                className={`main__title${activeThread ? '' : ' main__title--quiet'}`}
-                title={activeThread?.title}
-              >
-                {activeThread ? activeThread.title : 'New conversation'}
-              </span>
-            </div>
-
-            {activeThread && (
-              <button type="button" className="btn btn--ghost btn--small" onClick={handleNewChat}>
-                <Plus size={15} aria-hidden="true" />
-                New chat
-              </button>
-            )}
-          </header>
-
-          <div className="main__scroll">
-            {activeThread ? (
-              <ChatView key={activeThread.id} thread={activeThread} />
-            ) : (
-              <EmptyState onPickPrompt={handlePickPrompt} />
-            )}
-          </div>
-
-          <Composer
-            draft={draft}
-            onDraftChange={setDraft}
-            onSend={handleSend}
-            onStop={stopStream}
-            canSend={canSend}
-            blockedReason={blockedReason}
-            streaming={streamingHere}
-            modelName={selectedModel}
-            modelReady={selectedModelInstalled}
-            sendOnEnter={settings.sendOnEnter}
-            focusToken={focusToken}
+        {mode === 'code' ? (
+          <EditorWorkspace
+            controller={editor}
+            settings={settings}
+            onChangeSettings={handleChangeSettings}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
-        </main>
+        ) : (
+          <>
+            <Sidebar
+              threads={workspaceState.threads}
+              activeThreadId={workspaceState.activeThreadId}
+              streamingThreadId={activeStream?.threadId ?? null}
+              onSelectThread={handleSelectThread}
+              onDeleteThread={handleDeleteThread}
+              onNewChat={handleNewChat}
+              onOpenSettings={() => setSettingsOpen(true)}
+              modelPicker={
+                <ModelPicker
+                  catalog={catalog}
+                  checking={models.checking}
+                  selectedModel={selectedModel}
+                  disabled={activeStream !== null}
+                  onSelect={handleSelectModel}
+                  onRefresh={() => void models.refresh()}
+                />
+              }
+            />
+
+            <main className="main">
+              <header className="main__header">
+                <div className="main__heading">
+                  <span
+                    className={`main__title${activeThread ? '' : ' main__title--quiet'}`}
+                    title={activeThread?.title}
+                  >
+                    {activeThread ? activeThread.title : 'New conversation'}
+                  </span>
+                </div>
+
+                {activeThread && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small"
+                    onClick={handleNewChat}
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                    New chat
+                  </button>
+                )}
+              </header>
+
+              <div className="main__scroll">
+                {activeThread ? (
+                  <ChatView key={activeThread.id} thread={activeThread} />
+                ) : (
+                  <EmptyState onPickPrompt={handlePickPrompt} />
+                )}
+              </div>
+
+              <Composer
+                draft={draft}
+                onDraftChange={setDraft}
+                onSend={handleSend}
+                onStop={stopStream}
+                canSend={canSend}
+                blockedReason={blockedReason}
+                streaming={streamingHere}
+                modelName={selectedModel}
+                modelReady={selectedModelInstalled}
+                sendOnEnter={settings.sendOnEnter}
+                focusToken={focusToken}
+              />
+            </main>
+          </>
+        )}
       </div>
 
       {settingsOpen && (

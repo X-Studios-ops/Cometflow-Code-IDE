@@ -31,7 +31,9 @@ Use `COMETFLOW_USER_DATA=/tmp/cometflow-dev npm run dev` to keep test settings a
 | --- | --- |
 | `src/main/app-shell/` | Window, title bar, right-click menu, external links |
 | `src/main/ai-providers/` | Provider contract and provider clients (Ollama today) |
+| `src/main/files/` | Project folder access: listing, read/write, search, path containment |
 | `src/main/model-manager/` | Chooses the provider, detects models, prepares chat context |
+| `src/main/session/` | Local editor session store (last folder and open tabs) |
 | `src/main/settings/` | Local settings store |
 | `src/main/workspace/` | Local chat history store |
 | `src/main/ipc/` | IPC handlers, streaming, input validation |
@@ -40,8 +42,9 @@ Use `COMETFLOW_USER_DATA=/tmp/cometflow-dev npm run dev` to keep test settings a
 | `src/renderer/src/model-manager/` | Model picker and model state |
 | `src/renderer/src/workspace/` | Empty state, thread list, thread state |
 | `src/renderer/src/chat/` | Messages, Markdown, composer, streaming state |
+| `src/renderer/src/editor/` | Monaco setup, explorer, tabs, status bar, quick pick, problems, dialogs |
 | `src/renderer/src/settings/` | Settings dialog and state |
-| `src/shared/` | Types and helpers used by both sides |
+| `src/shared/` | Types and helpers used by both sides; tests live next to the logic they cover |
 
 ## Adding another local provider
 
@@ -58,6 +61,8 @@ Run:
 
 ```bash
 npm run typecheck
+npm run lint
+npm test
 npm run build
 ```
 
@@ -70,6 +75,11 @@ Then test by hand with Ollama running and stopped:
 - Chats: start a new chat, switch between chats, delete one, then restart the app and confirm history returns.
 - Settings: change the address, system prompt, temperature, and Enter-to-send; save, restart, and confirm they persist.
 - Errors: pulling the selected model from Ollama and sending a message shows a clear error, not a crash.
+- Editor: open a folder, expand it, and open a file from the tree. Edit it, confirm the dirty dot appears, save with `Ctrl+S`, and check the file on disk. Reload the app and confirm the folder and tabs return.
+- Editor guards: try a file over 1.5 MB, a binary file (for example a PNG), and a folder with `node_modules`. The first two show a clear message; the third stays hidden until you turn on **Settings → Editor → Show ignored folders**.
+- Editor file actions: create a file and a folder, rename one, delete one (confirm first), and refresh the explorer.
+- Editor shortcuts: `Ctrl+P`, `Ctrl+F`, `Ctrl+Shift+P`, `Ctrl+W` on a tab with unsaved changes, word wrap, font size, minimap, and the theme switch.
+- Problems: open a TypeScript or JSON file with a real mistake and confirm the problems panel lists it with the correct line; fix it and confirm the entry goes away.
 
 ## Style
 

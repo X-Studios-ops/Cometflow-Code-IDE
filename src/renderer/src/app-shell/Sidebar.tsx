@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Plus, Settings2 } from 'lucide-react'
 import type { ChatThread } from '@shared/contracts'
 import { ThreadList } from '@renderer/workspace/ThreadList'
-import { CometMark } from './Brand'
 import './app.css'
 
 interface SidebarProps {
@@ -29,12 +28,6 @@ export function Sidebar({
 }: SidebarProps) {
   return (
     <aside className="sidebar" aria-label="Workspace">
-      <div className="sidebar__brand">
-        <CometMark size={36} />
-        <span className="sidebar__brand-name">Cometflow</span>
-        <span className="sidebar__brand-edition">IDE</span>
-      </div>
-
       <button type="button" className="sidebar__new-chat" onClick={onNewChat}>
         <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
         <span>New chat</span>

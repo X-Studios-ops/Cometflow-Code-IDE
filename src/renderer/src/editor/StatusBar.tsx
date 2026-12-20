@@ -1,0 +1,114 @@
+import { CircleExclamationPoint, Map as MapIcon, Moon, Sun, TextWrap } from 'lucide-react'
+import type { EditorTheme } from '@shared/contracts'
+import { formatFileSize, languageLabel, type LanguageId } from '@shared/project'
+import type { EditorCursor, EditorProblem } from './MonacoEditor'
+import './editor.css'
+
+interface StatusBarProps {
+  cursor: EditorCursor | null
+  language: LanguageId | null
+  sizeBytes: number | null
+  problems: EditorProblem[]
+  problemsOpen: boolean
+  theme: EditorTheme
+  wordWrap: boolean
+  minimap: boolean
+  hasTab: boolean
+  onToggleTheme: () => void
+  onToggleWordWrap: () => void
+  onToggleMinimap: () => void
+  onToggleProblems: () => void
+}
+
+function problemSummary(problems: EditorProblem[]): string {
+  if (problems.length === 0) return 'No problems'
+
+  const errors = problems.filter((problem) => problem.severity === 'error').length
+  const warnings = problems.filter((problem) => problem.severity === 'warning').length
+  const others = problems.length - errors - warnings
+
+  const parts: string[] = []
+  if (errors > 0) parts.push(`${errors} ${errors === 1 ? 'error' : 'errors'}`)
+  if (warnings > 0) parts.push(`${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`)
+  if (others > 0 || parts.length === 0) parts.push(`${others} ${others === 1 ? 'note' : 'notes'}`)
+  return parts.join(', ')
+}
+
+/** The bottom strip: cursor position, language, file size, and view toggles. */
+export function StatusBar({
+  cursor,
+  language,
+  sizeBytes,
+  problems,
+  problemsOpen,
+  theme,
+  wordWrap,
+  minimap,
+  hasTab,
+  onToggleTheme,
+  onToggleWordWrap,
+  onToggleMinimap,
+  onToggleProblems
+}: StatusBarProps) {
+  const hasErrors = problems.some((problem) => problem.severity === 'error')
+
+  return (
+    <footer className="status-bar" aria-label="Editor status">
+      <div className="status-bar__group">
+        <span className="status-item status-item--static">
+          {hasTab && cursor ? `Ln ${cursor.line}, Col ${cursor.column}` : 'Ln —, Col —'}
+        </span>
+        <span className="status-item status-item--static">{language ? languageLabel(language) : 'No file'}</span>
+        <span className="status-item status-item--static">
+          {sizeBytes !== null ? formatFileSize(sizeBytes) : '—'}
+        </span>
+      </div>
+
+      <div className="status-bar__group">
+        <button
+          type="button"
+          className={`status-item status-item--button${problemsOpen ? ' status-item--active' : ''}${hasErrors ? ' status-item--error' : ''}`}
+          onClick={onToggleProblems}
+          aria-pressed={problemsOpen}
+          title="Show or hide the problems panel"
+        >
+          <CircleExclamationPoint size={13} aria-hidden="true" />
+          <span>{problemSummary(problems)}</span>
+        </button>
+        <button
+          type="button"
+          className={`status-item status-item--button${wordWrap ? ' status-item--active' : ''}`}
+          onClick={onToggleWordWrap}
+          aria-pressed={wordWrap}
+          title={wordWrap ? 'Word wrap is on' : 'Word wrap is off'}
+        >
+          <TextWrap size={13} aria-hidden="true" />
+          <span>Wrap</span>
+        </button>
+        <button
+          type="button"
+          className={`status-item status-item--button${minimap ? ' status-item--active' : ''}`}
+          onClick={onToggleMinimap}
+          aria-pressed={minimap}
+          title={minimap ? 'Minimap is on' : 'Minimap is off'}
+        >
+          <MapIcon size={13} aria-hidden="true" />
+          <span>Minimap</span>
+        </button>
+        <button
+          type="button"
+          className="status-item status-item--button"
+          onClick={onToggleTheme}
+          title={theme === 'dark' ? 'Switch to the light editor theme' : 'Switch to the dark editor theme'}
+        >
+          {theme === 'dark' ? (
+            <Sun size={13} aria-hidden="true" />
+          ) : (
+            <Moon size={13} aria-hidden="true" />
+          )}
+          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
+      </div>
+    </footer>
+  )
+}
