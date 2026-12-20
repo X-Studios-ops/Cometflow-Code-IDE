@@ -1,7 +1,7 @@
 {
   "name": "cometflow-ide",
   "productName": "Cometflow IDE",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "An open-source, local-first AI development workspace for Windows.",
   "main": "./out/main/index.js",
   "author": "X Studios Ops",

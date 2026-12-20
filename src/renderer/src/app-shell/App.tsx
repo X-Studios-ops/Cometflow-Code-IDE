@@ -10,6 +10,7 @@ import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
+import { ModelsPanel } from '@renderer/models/ModelsPanel'
 import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
 import { useModelManager } from '@renderer/model-manager/useModelManager'
@@ -270,6 +271,8 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
             onChangeSettings={handleChangeSettings}
             onOpenSettings={() => setSettingsOpen(true)}
           />
+        ) : mode === 'models' ? (
+          <ModelsPanel settings={settings} selectedModel={settings.selectedModel} onSelectModel={handleSelectModel} />
         ) : mode === 'packages' ? (
           <PackagesPanel folderPath={editor.folder?.path ?? null} settings={settings} />
         ) : mode === 'git' ? (

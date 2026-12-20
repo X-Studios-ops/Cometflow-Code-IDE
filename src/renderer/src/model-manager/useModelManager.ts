@@ -28,10 +28,12 @@ export function useModelManager(ollamaUrl: string): ModelManagerController {
       if (sequence === requestSequence.current) {
         setCatalog({
           online: false,
+          cliAvailable: false,
           providerLabel: 'Ollama',
           baseUrl: ollamaUrl,
           version: null,
           models: [],
+          totalRamBytes: 0,
           error: userMessageFromError(caught)
         })
       }

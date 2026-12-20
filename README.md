@@ -16,6 +16,7 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 - A GitHub Source Control & Sync panel: GitHub device-flow sign-in, repository detection, clone and init, changes with diffs and staging, commits, push, pull, sync, branches, and history.
 - An integrated terminal: a real shell in the open folder with tabs, run actions for common project commands, clear, kill, and scrollback.
 - A Packages panel for Python (pip) and Node (`package.json` / npm) packages with search, install, upgrade, and uninstall.
+- A Models panel: detects Ollama, lists installed models, and offers a curated free catalogue with one-click pull, delete, and a hardware hint.
 - Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 
@@ -78,6 +79,17 @@ Open **Packages** (the box icon) in the activity bar. It lists packages without 
 - **Search and filter:** filter the installed lists by name, or narrow to Python or Node.
 - Package names are checked before any command runs. Commands are started directly (no shell), with `NO_COLOR=1`, in the open folder for Node packages.
 
+## Models
+
+Open **Models** (the chip icon) in the activity bar. Ollama is not bundled; Cometflow detects it and helps you install models locally.
+
+- **Detection:** shows whether Ollama is running, whether the `ollama` command is on PATH, the server version, and the server address. When it is missing or offline, the panel shows the download link (https://ollama.com/download) and a **Retry** button.
+- **Installed models:** name, size, parameter size, family, and modified time. Actions: **Use** (makes it the chat model, keeping chat context on switch), **Details**, and **Delete** (with confirm).
+- **Curated catalogue:** 17 free coding models grouped by RAM need (Light 4-8 GB, Medium 8-16 GB, Heavy 16 GB+). Filter by All, Coding, Underrated, or Installed, and search by name. A few picks are marked **Underrated**.
+- **One-click pull:** streams real progress (status, bytes, percent), supports cancel, and reports disk-full or network errors honestly. A free-text field lets you pull any tag not in the catalogue.
+- **Hardware hint:** shows total system RAM and which tier fits.
+- Pulling runs in the main process and never blocks the editor UI.
+
 ## Search and replace
 
 Press `Ctrl+Shift+F`, click **Search** in the status bar, or run **Search in Folder…** from the command palette. The search view replaces the explorer sidebar while it is open.
@@ -134,6 +146,7 @@ src/
     search/                 Project-wide search and replace service
     packages/               pip and npm package listing and job runner
     terminal/               Real shell sessions tied to the open folder
+    models/                 Ollama client: list, pull with progress, delete
     model-manager/          Connects settings to providers; detects models
     session/                editor-session.json store (last folder and tabs)
     settings/               settings.json store
@@ -151,6 +164,7 @@ src/
     github/                 GitHub Source Control & Sync panel, diff view, git hook
     packages/               Packages panel and package state hook
     terminal/               Terminal panel, tabs, and terminal state hook
+    models/                 Models panel and model state hook
     settings/               Settings dialog and settings hook
   shared/                   Types, IPC channels, sanitizers, editor and project logic
 build/                      App icon files
@@ -165,6 +179,7 @@ The UI has no Node access and no network access. All Ollama calls and disk write
 - [Ollama](https://ollama.com/download) for local models
 - [Git](https://git-scm.com/downloads) for the GitHub Source Control & Sync panel (the rest of the app works without it)
 - Optional: Python with pip for the Python side of the Packages panel, and Node.js with npm for the Node side and `npm` Run actions. The panel says so with install links when either is missing.
+- [Ollama](https://ollama.com/download) for local models. The Models panel detects it and links to the download when it is missing; Ollama is not bundled so the installer stays small.
 
 ## Setup
 
@@ -197,7 +212,7 @@ Cometflow checks `http://127.0.0.1:11434` by default. Change the address in **Se
 | `npm run dev` | Starts the app in development mode with hot reload |
 | `npm run typecheck` | Type-checks the main/preload code and the renderer |
 | `npm run lint` | Runs ESLint over the whole project |
-| `npm test` | Runs the Vitest tests for editor, file, search, packages, terminal, apply-code, settings, session, git, and GitHub auth logic |
+| `npm test` | Runs the Vitest tests for editor, file, search, packages, terminal, apply-code, models, settings, session, git, and GitHub auth logic |
 | `npm run build` | Type-checks, then builds `out/` |
 | `npm start` | Runs the production build |
 | `npm run dist:win` | Builds the Windows installer and portable EXE into `release/` |

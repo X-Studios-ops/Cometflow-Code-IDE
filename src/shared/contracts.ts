@@ -25,6 +25,10 @@ export const IPC = {
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
   modelsDetect: 'models:detect',
+  modelsPull: 'models:pull',
+  modelsPullCancel: 'models:pull-cancel',
+  modelsDelete: 'models:delete',
+  modelsPullEvent: 'models:pull-event',
   workspaceLoad: 'workspace:load',
   workspaceSave: 'workspace:save',
   chatStart: 'chat:start',
@@ -128,13 +132,33 @@ export interface LocalModel {
 
 export interface ModelCatalogStatus {
   online: boolean
+  /** True when the `ollama` command exists on PATH. */
+  cliAvailable: boolean
   providerLabel: string
   baseUrl: string
   version: string | null
   models: LocalModel[]
+  /** Total system RAM in bytes, used for the hardware hint. */
+  totalRamBytes: number
   /** User-facing reason when the provider is offline. */
   error: string | null
 }
+
+/* -------------------------------------------------------------------------- */
+/* Model catalogue and pulls                                                    */
+/* -------------------------------------------------------------------------- */
+
+export interface ModelPullProgress {
+  status: string
+  completed: number | null
+  total: number | null
+  percent: number | null
+}
+
+export type ModelPullEvent =
+  | { type: 'progress'; model: string; progress: ModelPullProgress }
+  | { type: 'done'; model: string; message: string }
+  | { type: 'error'; model: string; message: string }
 
 /* -------------------------------------------------------------------------- */
 /* Chat                                                                        */
@@ -466,6 +490,11 @@ export interface CometflowBridge {
   }
   models: {
     detect: () => Promise<ModelCatalogStatus>
+    pull: (model: string) => Promise<{ jobId: string }>
+    cancelPull: (jobId: string) => Promise<void>
+    delete: (model: string) => Promise<void>
+    /** Subscribe to model pull progress. Returns an unsubscribe function. */
+    onPullEvent: (listener: (event: ModelPullEvent) => void) => () => void
   }
   workspace: {
     load: () => Promise<WorkspaceState>

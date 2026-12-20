@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from 'electron'
-import { IPC, type ChatStreamRequest, type ChatTurn } from '@shared/contracts'
+import { IPC, type ChatStreamRequest, type ChatTurn, type ModelPullEvent } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import { MAX_COMMIT_MESSAGE_LENGTH } from '@shared/git'
 import type { PackageAction, PackageEcosystem, PackageJobRequest } from '@shared/packages'
@@ -210,6 +210,7 @@ export function registerIpc({
   packageService
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
+  const activeModelPulls = new Map<string, AbortController>()
   const busySenders = new Set<number>()
 
   const runChat = async (
@@ -286,6 +287,53 @@ export function registerIpc({
   ipcMain.handle(IPC.settingsSave, (_event, raw: unknown) => settingsStore.save(raw))
 
   ipcMain.handle(IPC.modelsDetect, () => modelManager.detect())
+
+  ipcMain.handle(IPC.modelsPull, (event, raw: unknown) => {
+    const model = readString(raw, 'model', 200)
+    const sender = event.sender
+    const jobId = `model-pull-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const controller = new AbortController()
+    activeModelPulls.set(jobId, controller)
+
+    void (async () => {
+      try {
+        await modelManager.pullModel(model, (progress) => {
+          if (!sender.isDestroyed()) {
+            sender.send(IPC.modelsPullEvent, {
+              type: 'progress',
+              model,
+              progress: {
+                status: progress.status,
+                completed: progress.completed,
+                total: progress.total,
+                percent: progress.percent
+              }
+            } satisfies ModelPullEvent)
+          }
+        }, controller.signal)
+        if (!sender.isDestroyed()) {
+          sender.send(IPC.modelsPullEvent, { type: 'done', model, message: `Pulled ${model}.` } satisfies ModelPullEvent)
+        }
+      } catch (error) {
+        if (!sender.isDestroyed()) {
+          const message = error instanceof Error ? error.message : 'The pull failed.'
+          sender.send(IPC.modelsPullEvent, { type: 'error', model, message } satisfies ModelPullEvent)
+        }
+      } finally {
+        activeModelPulls.delete(jobId)
+      }
+    })()
+
+    return { jobId }
+  })
+
+  ipcMain.handle(IPC.modelsPullCancel, (_event, raw: unknown) => {
+    const jobId = readString(raw, 'pull job', 80)
+    const controller = activeModelPulls.get(jobId)
+    if (controller) controller.abort()
+  })
+
+  ipcMain.handle(IPC.modelsDelete, (_event, raw: unknown) => modelManager.deleteModel(readString(raw, 'model', 200)))
 
   ipcMain.handle(IPC.workspaceLoad, () => workspaceStore.load())
   ipcMain.handle(IPC.workspaceSave, (_event, raw: unknown) => workspaceStore.save(raw))
@@ -566,6 +614,10 @@ export function registerIpc({
       IPC.settingsGet,
       IPC.settingsSave,
       IPC.modelsDetect,
+      IPC.modelsPull,
+      IPC.modelsPullCancel,
+      IPC.modelsDelete,
+      IPC.modelsPullEvent,
       IPC.workspaceLoad,
       IPC.workspaceSave,
       IPC.chatStart,

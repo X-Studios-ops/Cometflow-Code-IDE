@@ -3,7 +3,8 @@ import {
   IPC,
   type ChatStreamEvent,
   type CometflowBridge,
-  type GitCloneProgress
+  type GitCloneProgress,
+  type ModelPullEvent
 } from '@shared/contracts'
 import type { PackageJobEvent } from '@shared/packages'
 import type { TerminalEvent } from '@shared/terminal'
@@ -26,7 +27,15 @@ const bridge: CometflowBridge = {
     save: (settings) => ipcRenderer.invoke(IPC.settingsSave, settings)
   },
   models: {
-    detect: () => ipcRenderer.invoke(IPC.modelsDetect)
+    detect: () => ipcRenderer.invoke(IPC.modelsDetect),
+    pull: (model: string) => ipcRenderer.invoke(IPC.modelsPull, model),
+    cancelPull: (jobId: string) => ipcRenderer.invoke(IPC.modelsPullCancel, jobId),
+    delete: (model: string) => ipcRenderer.invoke(IPC.modelsDelete, model),
+    onPullEvent: (listener: (event: ModelPullEvent) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: ModelPullEvent) => listener(payload)
+      ipcRenderer.on(IPC.modelsPullEvent, handler)
+      return () => ipcRenderer.removeListener(IPC.modelsPullEvent, handler)
+    }
   },
   workspace: {
     load: () => ipcRenderer.invoke(IPC.workspaceLoad),

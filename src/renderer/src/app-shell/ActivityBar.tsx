@@ -1,8 +1,8 @@
-import { Files, GitBranch, MessageSquare, Package } from 'lucide-react'
+import { Cpu, Files, GitBranch, MessageSquare, Package } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -51,6 +51,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Package size={20} aria-hidden="true" />
         <span className="activity-bar__label">Packages</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('models')}
+        onClick={() => onChange('models')}
+        aria-current={mode === 'models' ? 'page' : undefined}
+        title="Models: detect Ollama and pull free local models"
+      >
+        <Cpu size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Models</span>
       </button>
 
       <button
