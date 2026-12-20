@@ -55,13 +55,7 @@ export function ChatView({ thread }: { thread: ChatThread }) {
     if (!atBottomRef.current) return
 
     scroller.scrollTop = scroller.scrollHeight
-  }, [
-    thread.id,
-    messageCount,
-    lastContentLength,
-    lastMessage?.status,
-    lastUserMessage?.id
-  ])
+  }, [thread.id, messageCount, lastContentLength, lastMessage?.status, lastUserMessage])
 
   return (
     <div className="chat" ref={rootRef}>

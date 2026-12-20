@@ -1,4 +1,4 @@
-import type { AppSettings } from './contracts'
+import type { AppSettings, EditorTheme } from './contracts'
 
 export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434'
 export const DEFAULT_SYSTEM_PROMPT =
@@ -8,13 +8,23 @@ export const MIN_TEMPERATURE = 0
 export const MAX_TEMPERATURE = 2
 export const MAX_SYSTEM_PROMPT_LENGTH = 20_000
 
+export const DEFAULT_EDITOR_THEME: EditorTheme = 'light'
+export const DEFAULT_EDITOR_FONT_SIZE = 13
+export const MIN_EDITOR_FONT_SIZE = 10
+export const MAX_EDITOR_FONT_SIZE = 28
+
 export function createDefaultSettings(): AppSettings {
   return {
     ollamaUrl: DEFAULT_OLLAMA_URL,
     selectedModel: null,
     systemPrompt: DEFAULT_SYSTEM_PROMPT,
     temperature: DEFAULT_TEMPERATURE,
-    sendOnEnter: true
+    sendOnEnter: true,
+    editorTheme: DEFAULT_EDITOR_THEME,
+    editorWordWrap: false,
+    editorMinimap: true,
+    editorFontSize: DEFAULT_EDITOR_FONT_SIZE,
+    showIgnoredFolders: false
   }
 }
 
@@ -73,6 +83,17 @@ function clampTemperature(value: unknown): number {
   return Math.round(clamped * 100) / 100
 }
 
+/** Rounds the font size to a whole pixel inside the allowed range. */
+export function clampEditorFontSize(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_EDITOR_FONT_SIZE
+  const clamped = Math.min(MAX_EDITOR_FONT_SIZE, Math.max(MIN_EDITOR_FONT_SIZE, value))
+  return Math.round(clamped)
+}
+
+function sanitizeEditorTheme(value: unknown): EditorTheme {
+  return value === 'dark' || value === 'light' ? value : DEFAULT_EDITOR_THEME
+}
+
 /**
  * Turns unknown input (a renderer payload or a JSON file) into valid settings.
  * Missing or invalid fields fall back to safe defaults.
@@ -98,6 +119,16 @@ export function sanitizeSettings(input: unknown): AppSettings {
     selectedModel,
     systemPrompt,
     temperature: clampTemperature(input.temperature),
-    sendOnEnter: typeof input.sendOnEnter === 'boolean' ? input.sendOnEnter : defaults.sendOnEnter
+    sendOnEnter: typeof input.sendOnEnter === 'boolean' ? input.sendOnEnter : defaults.sendOnEnter,
+    editorTheme: sanitizeEditorTheme(input.editorTheme),
+    editorWordWrap:
+      typeof input.editorWordWrap === 'boolean' ? input.editorWordWrap : defaults.editorWordWrap,
+    editorMinimap:
+      typeof input.editorMinimap === 'boolean' ? input.editorMinimap : defaults.editorMinimap,
+    editorFontSize: clampEditorFontSize(input.editorFontSize),
+    showIgnoredFolders:
+      typeof input.showIgnoredFolders === 'boolean'
+        ? input.showIgnoredFolders
+        : defaults.showIgnoredFolders
   }
 }

@@ -7,6 +7,9 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
+  // Monaco's bundled workers are inlined by Vite as data: URLs; blob: is kept
+  // for the object-URL worker fallback.
+  "worker-src 'self' blob: data:",
   "img-src 'self' data:",
   "font-src 'self' data:",
   "connect-src 'none'",

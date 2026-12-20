@@ -37,6 +37,27 @@ const bridge: CometflowBridge = {
         ipcRenderer.removeListener(IPC.chatEvent, handler)
       }
     }
+  },
+  project: {
+    openDialog: () => ipcRenderer.invoke(IPC.projectOpenDialog),
+    open: (path) => ipcRenderer.invoke(IPC.projectOpen, path),
+    close: () => ipcRenderer.invoke(IPC.projectClose),
+    list: (relativePath, includeIgnored) =>
+      ipcRenderer.invoke(IPC.projectList, relativePath, includeIgnored),
+    readFile: (relativePath) => ipcRenderer.invoke(IPC.projectReadFile, relativePath),
+    writeFile: (relativePath, content) =>
+      ipcRenderer.invoke(IPC.projectWriteFile, relativePath, content),
+    createFile: (parentDirectory, name) =>
+      ipcRenderer.invoke(IPC.projectCreateFile, parentDirectory, name),
+    createFolder: (parentDirectory, name) =>
+      ipcRenderer.invoke(IPC.projectCreateFolder, parentDirectory, name),
+    rename: (relativePath, newName) => ipcRenderer.invoke(IPC.projectRename, relativePath, newName),
+    remove: (relativePath) => ipcRenderer.invoke(IPC.projectDelete, relativePath),
+    searchFiles: (includeIgnored) => ipcRenderer.invoke(IPC.projectSearchFiles, includeIgnored)
+  },
+  editorSession: {
+    load: () => ipcRenderer.invoke(IPC.editorSessionLoad),
+    save: (session) => ipcRenderer.invoke(IPC.editorSessionSave, session)
   }
 }
 

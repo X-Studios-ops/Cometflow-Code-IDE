@@ -147,7 +147,9 @@ export class OllamaProvider implements AiProvider {
       })
     } catch (error) {
       if (signal.aborted) throw error
-      throw new Error(`Ollama did not answer at ${this.baseUrl}. Start Ollama, then try again.`)
+      throw new Error(`Ollama did not answer at ${this.baseUrl}. Start Ollama, then try again.`, {
+        cause: error
+      })
     }
 
     if (!response.ok) {

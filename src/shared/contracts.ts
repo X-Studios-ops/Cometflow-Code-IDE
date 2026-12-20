@@ -1,3 +1,5 @@
+import type { LanguageId } from './project'
+
 /**
  * The contract between the Electron main process, the preload bridge, and
  * the React renderer. Keep this file free of Node and DOM imports so both
@@ -16,12 +18,27 @@ export const IPC = {
   workspaceSave: 'workspace:save',
   chatStart: 'chat:start',
   chatCancel: 'chat:cancel',
-  chatEvent: 'chat:event'
+  chatEvent: 'chat:event',
+  projectOpenDialog: 'project:open-dialog',
+  projectOpen: 'project:open',
+  projectClose: 'project:close',
+  projectList: 'project:list',
+  projectReadFile: 'project:read-file',
+  projectWriteFile: 'project:write-file',
+  projectCreateFile: 'project:create-file',
+  projectCreateFolder: 'project:create-folder',
+  projectRename: 'project:rename',
+  projectDelete: 'project:delete',
+  projectSearchFiles: 'project:search-files',
+  editorSessionLoad: 'editor-session:load',
+  editorSessionSave: 'editor-session:save'
 } as const
 
 /* -------------------------------------------------------------------------- */
 /* Settings                                                                    */
 /* -------------------------------------------------------------------------- */
+
+export type EditorTheme = 'light' | 'dark'
 
 export interface AppSettings {
   /** Base address of the Ollama server, without a trailing slash. */
@@ -31,6 +48,13 @@ export interface AppSettings {
   systemPrompt: string
   temperature: number
   sendOnEnter: boolean
+  /** Editor color theme. The editor switches; the rest of the app stays light. */
+  editorTheme: EditorTheme
+  editorWordWrap: boolean
+  editorMinimap: boolean
+  editorFontSize: number
+  /** Show node_modules, .git, dist, and build in the explorer and quick open. */
+  showIgnoredFolders: boolean
 }
 
 /* -------------------------------------------------------------------------- */
@@ -110,6 +134,65 @@ export interface WorkspaceState {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Project files                                                               */
+/* -------------------------------------------------------------------------- */
+
+export type ProjectEntryKind = 'file' | 'directory'
+
+export interface ProjectEntry {
+  name: string
+  kind: ProjectEntryKind
+}
+
+export interface OpenedProject {
+  /** Absolute folder path on this computer. */
+  path: string
+  /** The last part of the path. Shown in the explorer header. */
+  name: string
+}
+
+export interface OpenedFile {
+  /** Relative path inside the open folder, with `/` separators. */
+  path: string
+  content: string
+  /** Size of the file on disk, in bytes. */
+  size: number
+}
+
+export interface SavedFile {
+  path: string
+  size: number
+}
+
+export interface FileSearchResult {
+  files: string[]
+  /** True when the folder holds more files than the search limit. */
+  truncated: boolean
+}
+
+/* -------------------------------------------------------------------------- */
+/* Editor                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface EditorTab {
+  /** Relative path inside the open folder, with `/` separators. */
+  path: string
+  /** Current text in the editor buffer. */
+  content: string
+  /** Text that was last loaded from or written to disk. */
+  savedContent: string
+  language: LanguageId
+}
+
+export interface EditorSession {
+  /** Absolute path of the last opened folder, or null. */
+  folderPath: string | null
+  /** Relative paths of the tabs that were open, in tab order. */
+  openTabs: string[]
+  activeTab: string | null
+}
+
+/* -------------------------------------------------------------------------- */
 /* App                                                                         */
 /* -------------------------------------------------------------------------- */
 
@@ -150,5 +233,25 @@ export interface CometflowBridge {
     cancel: (requestId: string) => Promise<void>
     /** Subscribe to stream events. Returns an unsubscribe function. */
     onEvent: (listener: (event: ChatStreamEvent) => void) => () => void
+  }
+  project: {
+    /** Shows the folder picker and opens the chosen folder. Null when cancelled. */
+    openDialog: () => Promise<OpenedProject | null>
+    /** Opens a folder by its absolute path, for example from the last session. */
+    open: (path: string) => Promise<OpenedProject>
+    close: () => Promise<void>
+    /** Lists one folder. `includeIgnored` also returns node_modules, .git, dist, and build. */
+    list: (relativePath: string, includeIgnored: boolean) => Promise<ProjectEntry[]>
+    readFile: (relativePath: string) => Promise<OpenedFile>
+    writeFile: (relativePath: string, content: string) => Promise<SavedFile>
+    createFile: (parentDirectory: string, name: string) => Promise<{ path: string }>
+    createFolder: (parentDirectory: string, name: string) => Promise<{ path: string }>
+    rename: (relativePath: string, newName: string) => Promise<{ path: string }>
+    remove: (relativePath: string) => Promise<void>
+    searchFiles: (includeIgnored: boolean) => Promise<FileSearchResult>
+  }
+  editorSession: {
+    load: () => Promise<EditorSession>
+    save: (session: EditorSession) => Promise<void>
   }
 }

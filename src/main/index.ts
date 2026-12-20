@@ -1,8 +1,10 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { join, resolve } from 'node:path'
 import { createMainWindow } from './app-shell/window'
+import { ProjectFiles } from './files/file-service'
 import { registerIpc } from './ipc/register-ipc'
 import { ModelManager } from './model-manager/model-manager'
+import { EditorSessionStore } from './session/editor-session-store'
 import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
 import { WorkspaceStore } from './workspace/workspace-store'
@@ -22,6 +24,8 @@ app.setPath('userData', dataDir)
 
 const settingsStore = new SettingsStore(new JsonFile(join(dataDir, 'settings.json')))
 const workspaceStore = new WorkspaceStore(new JsonFile(join(dataDir, 'workspace.json')))
+const editorSessionStore = new EditorSessionStore(new JsonFile(join(dataDir, 'editor-session.json')))
+const projectFiles = new ProjectFiles()
 const modelManager = new ModelManager(settingsStore)
 
 let mainWindow: BrowserWindow | null = null
@@ -53,7 +57,13 @@ if (!hasSingleInstanceLock) {
         Menu.setApplicationMenu(null)
       }
 
-      disposeIpc = registerIpc({ settingsStore, workspaceStore, modelManager })
+      disposeIpc = registerIpc({
+        settingsStore,
+        workspaceStore,
+        modelManager,
+        projectFiles,
+        editorSessionStore
+      })
       openMainWindow()
 
       app.on('activate', () => {

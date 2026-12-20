@@ -39,7 +39,7 @@ export function useSettings(): SettingsController {
       setSettings(saved)
       return saved
     } catch (caught) {
-      throw new Error(userMessageFromError(caught))
+      throw new Error(userMessageFromError(caught), { cause: caught })
     }
   }, [])
 
