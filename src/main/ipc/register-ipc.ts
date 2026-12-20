@@ -1,9 +1,12 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from 'electron'
 import { IPC, type ChatStreamRequest, type ChatTurn } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
+import { MAX_COMMIT_MESSAGE_LENGTH } from '@shared/git'
 import { MAX_SAVE_LENGTH } from '@shared/project'
 import { openExternalSafe } from '../app-shell/external-links'
 import type { ProjectFiles } from '../files/file-service'
+import type { GitService } from '../git/git-service'
+import type { GitHubAuthService } from '../github/github-auth'
 import type { ChatContext, ModelManager } from '../model-manager/model-manager'
 import type { ProviderMessage } from '../ai-providers/provider'
 import type { EditorSessionStore } from '../session/editor-session-store'
@@ -21,6 +24,8 @@ interface RegisterIpcOptions {
   modelManager: ModelManager
   projectFiles: ProjectFiles
   editorSessionStore: EditorSessionStore
+  gitService: GitService
+  githubAuth: GitHubAuthService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -32,6 +37,14 @@ function readString(raw: unknown, label: string, maxLength: number, allowEmpty =
     throw new Error(`The ${label} is not valid.`)
   }
   return raw
+}
+
+/** Validates a list of repo-relative paths from the renderer. */
+function readStringArray(raw: unknown, label: string, maxItems: number): string[] {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > maxItems) {
+    throw new Error(`The ${label} is not valid.`)
+  }
+  return raw.map((item) => readString(item, 'file path', MAX_PATH_LENGTH))
 }
 
 interface ActiveChat {
@@ -104,7 +117,9 @@ export function registerIpc({
   workspaceStore,
   modelManager,
   projectFiles,
-  editorSessionStore
+  editorSessionStore,
+  gitService,
+  githubAuth
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const busySenders = new Set<number>()
@@ -302,10 +317,90 @@ export function registerIpc({
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())
   ipcMain.handle(IPC.editorSessionSave, (_event, raw: unknown) => editorSessionStore.save(raw))
 
+  /* ------------------------------------------------------------------------ */
+  /* GitHub account and git source control                                    */
+  /* ------------------------------------------------------------------------ */
+
+  // Every git action works on the folder the user opened, never on a path from the renderer.
+  const gitRoot = (): string | null => projectFiles.rootPath
+
+  ipcMain.handle(IPC.githubStatus, () => githubAuth.status())
+  ipcMain.handle(IPC.githubStartDevice, () => githubAuth.startDeviceFlow())
+  ipcMain.handle(IPC.githubPollDevice, (_event, raw: unknown) =>
+    githubAuth.pollDeviceFlow(readString(raw, 'sign-in flow', 100))
+  )
+  ipcMain.handle(IPC.githubCancelDevice, (_event, raw: unknown) => {
+    if (typeof raw === 'string' && raw.length <= 100) githubAuth.cancelDeviceFlow(raw)
+  })
+  ipcMain.handle(IPC.githubSignOut, () => githubAuth.signOut())
+
+  ipcMain.handle(IPC.gitSnapshot, () => gitService.snapshot(gitRoot()))
+  ipcMain.handle(IPC.gitHistory, (_event, raw: unknown) =>
+    gitService.history(gitRoot(), typeof raw === 'number' ? raw : 15)
+  )
+  ipcMain.handle(IPC.gitDiff, (_event, rawPath: unknown, rawStaged: unknown) =>
+    gitService.diff(gitRoot(), readString(rawPath, 'file path', MAX_PATH_LENGTH), rawStaged === true)
+  )
+  ipcMain.handle(IPC.gitStage, (_event, rawPaths: unknown) =>
+    gitService.stage(gitRoot(), readStringArray(rawPaths, 'file list', 500))
+  )
+  ipcMain.handle(IPC.gitUnstage, (_event, rawPaths: unknown) =>
+    gitService.unstage(gitRoot(), readStringArray(rawPaths, 'file list', 500))
+  )
+  ipcMain.handle(IPC.gitStageAll, () => gitService.stageAll(gitRoot()))
+  ipcMain.handle(IPC.gitUnstageAll, () => gitService.unstageAll(gitRoot()))
+  ipcMain.handle(IPC.gitCommit, (_event, raw: unknown) =>
+    gitService.commit(gitRoot(), readString(raw, 'commit message', MAX_COMMIT_MESSAGE_LENGTH, true))
+  )
+  ipcMain.handle(IPC.gitCommitAndPush, (_event, raw: unknown) =>
+    gitService.commitAndPush(gitRoot(), readString(raw, 'commit message', MAX_COMMIT_MESSAGE_LENGTH, true))
+  )
+  ipcMain.handle(IPC.gitPush, () => gitService.push(gitRoot()))
+  ipcMain.handle(IPC.gitPull, () => gitService.pull(gitRoot()))
+  ipcMain.handle(IPC.gitSync, () => gitService.sync(gitRoot()))
+  ipcMain.handle(IPC.gitFetch, () => gitService.fetch(gitRoot()))
+  ipcMain.handle(IPC.gitAbortMerge, () => gitService.abortMerge(gitRoot()))
+  ipcMain.handle(IPC.gitCreateBranch, (_event, raw: unknown) =>
+    gitService.createBranch(gitRoot(), readString(raw, 'branch name', 300))
+  )
+  ipcMain.handle(IPC.gitSwitchBranch, (_event, raw: unknown) =>
+    gitService.switchBranch(gitRoot(), readString(raw, 'branch name', 300))
+  )
+  ipcMain.handle(IPC.gitInit, () => gitService.init(gitRoot()))
+  ipcMain.handle(IPC.gitSetRemote, (_event, raw: unknown) =>
+    gitService.setRemote(gitRoot(), readString(raw, 'remote URL', 2048))
+  )
+
+  ipcMain.handle(IPC.gitChooseCloneTarget, async (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const options: Electron.OpenDialogOptions = {
+      title: 'Choose where to clone the repository',
+      buttonLabel: 'Clone here',
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled) return null
+    return result.filePaths[0] ?? null
+  })
+
+  ipcMain.handle(IPC.gitClone, (event, rawUrl: unknown, rawParent: unknown) => {
+    const sender = event.sender
+    return gitService.clone(
+      readString(rawUrl, 'repository URL', 2048),
+      readString(rawParent, 'target folder', MAX_PATH_LENGTH),
+      (progress) => {
+        if (!sender.isDestroyed()) sender.send(IPC.gitCloneProgress, progress)
+      }
+    )
+  })
+
   return () => {
     for (const chat of activeChats.values()) chat.controller.abort()
     activeChats.clear()
     busySenders.clear()
+    githubAuth.dispose()
     projectFiles.close()
 
     for (const channel of [
@@ -331,7 +426,32 @@ export function registerIpc({
       IPC.projectDelete,
       IPC.projectSearchFiles,
       IPC.editorSessionLoad,
-      IPC.editorSessionSave
+      IPC.editorSessionSave,
+      IPC.githubStatus,
+      IPC.githubStartDevice,
+      IPC.githubPollDevice,
+      IPC.githubCancelDevice,
+      IPC.githubSignOut,
+      IPC.gitSnapshot,
+      IPC.gitHistory,
+      IPC.gitDiff,
+      IPC.gitStage,
+      IPC.gitUnstage,
+      IPC.gitStageAll,
+      IPC.gitUnstageAll,
+      IPC.gitCommit,
+      IPC.gitCommitAndPush,
+      IPC.gitPush,
+      IPC.gitPull,
+      IPC.gitSync,
+      IPC.gitFetch,
+      IPC.gitAbortMerge,
+      IPC.gitCreateBranch,
+      IPC.gitSwitchBranch,
+      IPC.gitInit,
+      IPC.gitSetRemote,
+      IPC.gitChooseCloneTarget,
+      IPC.gitClone
     ]) {
       ipcMain.removeHandler(channel)
     }

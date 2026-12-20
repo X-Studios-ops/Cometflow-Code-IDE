@@ -32,6 +32,8 @@ Use `COMETFLOW_USER_DATA=/tmp/cometflow-dev npm run dev` to keep test settings a
 | `src/main/app-shell/` | Window, title bar, right-click menu, external links |
 | `src/main/ai-providers/` | Provider contract and provider clients (Ollama today) |
 | `src/main/files/` | Project folder access: listing, read/write, search, path containment |
+| `src/main/git/` | System git runner, askpass helper, `GitService` (status, diffs, staging, commit, push/pull/sync, branches, clone) |
+| `src/main/github/` | GitHub device-flow sign-in and the encrypted token store |
 | `src/main/model-manager/` | Chooses the provider, detects models, prepares chat context |
 | `src/main/session/` | Local editor session store (last folder and open tabs) |
 | `src/main/settings/` | Local settings store |
@@ -43,6 +45,7 @@ Use `COMETFLOW_USER_DATA=/tmp/cometflow-dev npm run dev` to keep test settings a
 | `src/renderer/src/workspace/` | Empty state, thread list, thread state |
 | `src/renderer/src/chat/` | Messages, Markdown, composer, streaming state |
 | `src/renderer/src/editor/` | Monaco setup, explorer, tabs, status bar, quick pick, problems, dialogs |
+| `src/renderer/src/github/` | GitHub Source Control & Sync panel, diff view, git state hook |
 | `src/renderer/src/settings/` | Settings dialog and state |
 | `src/shared/` | Types and helpers used by both sides; tests live next to the logic they cover |
 
@@ -80,6 +83,11 @@ Then test by hand with Ollama running and stopped:
 - Editor file actions: create a file and a folder, rename one, delete one (confirm first), and refresh the explorer.
 - Editor shortcuts: `Ctrl+P`, `Ctrl+F`, `Ctrl+Shift+P`, `Ctrl+W` on a tab with unsaved changes, word wrap, font size, minimap, and the theme switch.
 - Problems: open a TypeScript or JSON file with a real mistake and confirm the problems panel lists it with the correct line; fix it and confirm the entry goes away.
+- Source Control sign-in: with no client ID configured, the panel shows the setup steps. With a client ID, **Connect GitHub** shows a device code, opens `github.com/login/device`, and finishes with your avatar after you approve. **Sign out** asks first and removes the saved sign-in.
+- Source Control repository: open a folder that is a git repository and confirm the branch, remote, and ahead/behind counts. Open a plain folder and confirm **Initialize repository** works, and **Clone Repository** clones a GitHub repository with progress and opens the new folder. Remove git from `PATH` and confirm the panel says git is missing and links to the download.
+- Source Control changes: edit, add, and delete files; confirm the groups, status letters, and diff previews. Stage and unstage single files and all files. Commit with an empty message and with nothing staged and confirm both are refused. Run **Commit & push** and check the remote.
+- Source Control remote: **Push**, **Pull**, **Fetch**, and **Sync** against a real remote. Change the same file in two clones to create a conflict and confirm Pull reports the conflict, lists the files, and **Abort merge** asks first.
+- Source Control branches and history: create a branch, switch branches, check out a remote-only branch, and pull the latest. Select commits in History and confirm author, time, message, and changed files.
 
 ## Style
 

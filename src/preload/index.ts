@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type ChatStreamEvent, type CometflowBridge } from '@shared/contracts'
+import {
+  IPC,
+  type ChatStreamEvent,
+  type CometflowBridge,
+  type GitCloneProgress
+} from '@shared/contracts'
 
 /**
  * The only bridge between the renderer and the main process. The renderer
@@ -58,6 +63,44 @@ const bridge: CometflowBridge = {
   editorSession: {
     load: () => ipcRenderer.invoke(IPC.editorSessionLoad),
     save: (session) => ipcRenderer.invoke(IPC.editorSessionSave, session)
+  },
+  github: {
+    status: () => ipcRenderer.invoke(IPC.githubStatus),
+    startDevice: () => ipcRenderer.invoke(IPC.githubStartDevice),
+    pollDevice: (flowId) => ipcRenderer.invoke(IPC.githubPollDevice, flowId),
+    cancelDevice: (flowId) => ipcRenderer.invoke(IPC.githubCancelDevice, flowId),
+    signOut: () => ipcRenderer.invoke(IPC.githubSignOut)
+  },
+  git: {
+    snapshot: () => ipcRenderer.invoke(IPC.gitSnapshot),
+    history: (limit) => ipcRenderer.invoke(IPC.gitHistory, limit),
+    diff: (path, staged) => ipcRenderer.invoke(IPC.gitDiff, path, staged),
+    stage: (paths) => ipcRenderer.invoke(IPC.gitStage, paths),
+    unstage: (paths) => ipcRenderer.invoke(IPC.gitUnstage, paths),
+    stageAll: () => ipcRenderer.invoke(IPC.gitStageAll),
+    unstageAll: () => ipcRenderer.invoke(IPC.gitUnstageAll),
+    commit: (message) => ipcRenderer.invoke(IPC.gitCommit, message),
+    commitAndPush: (message) => ipcRenderer.invoke(IPC.gitCommitAndPush, message),
+    push: () => ipcRenderer.invoke(IPC.gitPush),
+    pull: () => ipcRenderer.invoke(IPC.gitPull),
+    sync: () => ipcRenderer.invoke(IPC.gitSync),
+    fetch: () => ipcRenderer.invoke(IPC.gitFetch),
+    abortMerge: () => ipcRenderer.invoke(IPC.gitAbortMerge),
+    createBranch: (name) => ipcRenderer.invoke(IPC.gitCreateBranch, name),
+    switchBranch: (name) => ipcRenderer.invoke(IPC.gitSwitchBranch, name),
+    init: () => ipcRenderer.invoke(IPC.gitInit),
+    setRemote: (url) => ipcRenderer.invoke(IPC.gitSetRemote, url),
+    chooseCloneTarget: () => ipcRenderer.invoke(IPC.gitChooseCloneTarget),
+    clone: (url, parentDirectory) => ipcRenderer.invoke(IPC.gitClone, url, parentDirectory),
+    onCloneProgress: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: GitCloneProgress): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC.gitCloneProgress, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC.gitCloneProgress, handler)
+      }
+    }
   }
 }
 

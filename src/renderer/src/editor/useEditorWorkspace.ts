@@ -61,6 +61,8 @@ export interface EditorWorkspaceController {
   dismissNotice: () => void
   showNotice: (title: string, detail: string) => void
   openFolderDialog: () => Promise<boolean>
+  /** Opens a known folder path, for example the folder a clone created. */
+  openFolderPath: (path: string) => Promise<boolean>
   closeFolder: () => Promise<void>
   openFile: (relativePath: string) => Promise<void>
   createFile: (parentDirectory: string, name: string) => Promise<string | null>
@@ -316,6 +318,20 @@ export function useEditorWorkspace({
       return false
     }
   }, [adoptFolder, onError])
+
+  const openFolderPath = useCallback(
+    async (rawPath: string): Promise<boolean> => {
+      try {
+        const project = await window.cometflow.project.open(rawPath)
+        await adoptFolder(project, [], null)
+        return true
+      } catch (caught) {
+        onError(userMessageFromError(caught))
+        return false
+      }
+    },
+    [adoptFolder, onError]
+  )
 
   const closeFolder = useCallback(async (): Promise<void> => {
     try {
@@ -637,6 +653,7 @@ export function useEditorWorkspace({
     dismissNotice,
     showNotice,
     openFolderDialog,
+    openFolderPath,
     closeFolder,
     openFile,
     createFile,

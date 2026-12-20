@@ -6,6 +6,7 @@ import {
   MIN_EDITOR_FONT_SIZE,
   clampEditorFontSize,
   createDefaultSettings,
+  normalizeGithubClientId,
   sanitizeSettings
 } from './settings'
 
@@ -75,5 +76,24 @@ describe('editor settings', () => {
     expect(clampEditorFontSize(13.6)).toBe(14)
     expect(clampEditorFontSize(Number.NaN)).toBe(DEFAULT_EDITOR_FONT_SIZE)
     expect(sanitizeSettings({ editorFontSize: 4 }).editorFontSize).toBe(MIN_EDITOR_FONT_SIZE)
+  })
+})
+
+describe('GitHub client ID setting', () => {
+  it('defaults to null and stays null for missing or invalid values', () => {
+    expect(createDefaultSettings().githubClientId).toBeNull()
+    expect(sanitizeSettings({}).githubClientId).toBeNull()
+    expect(sanitizeSettings({ githubClientId: '   ' }).githubClientId).toBeNull()
+    expect(sanitizeSettings({ githubClientId: 'bad id with spaces' }).githubClientId).toBeNull()
+    expect(sanitizeSettings({ githubClientId: 'abc' }).githubClientId).toBeNull()
+    expect(sanitizeSettings({ githubClientId: 12345 }).githubClientId).toBeNull()
+  })
+
+  it('keeps a valid client ID and trims it', () => {
+    expect(sanitizeSettings({ githubClientId: '  Ov23liAbCdEf12345678  ' }).githubClientId).toBe(
+      'Ov23liAbCdEf12345678'
+    )
+    expect(normalizeGithubClientId('Iv23liExample_01')).toBe('Iv23liExample_01')
+    expect(normalizeGithubClientId(null)).toBeNull()
   })
 })

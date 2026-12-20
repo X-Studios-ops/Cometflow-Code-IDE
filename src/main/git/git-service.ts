@@ -1,0 +1,949 @@
+import { constants, type Stats } from 'node:fs'
+import { access, readFile, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, isAbsolute, join, relative, resolve } from 'node:path'
+import type {
+  GitBranch,
+  GitChange,
+  GitCloneProgress,
+  GitCloneResult,
+  GitCommit,
+  GitDiffPreview,
+  GitFailure,
+  GitFailureKind,
+  GitOperationResult,
+  GitRepositoryInfo,
+  GitSnapshot
+} from '@shared/contracts'
+import {
+  CLONE_URL_EXAMPLE,
+  GIT_DOWNLOAD_URL,
+  MAX_COMMIT_MESSAGE_LENGTH,
+  MAX_DIFF_CHARS,
+  classifyGitFailure,
+  conflictingFilesFromOutput,
+  normalizeCloneUrl,
+  parseAheadBehind,
+  parseBranchList,
+  parseCloneProgress,
+  parseCommitLog,
+  parseGitHubRemote,
+  parsePorcelainStatus,
+  parseRemotes,
+  validateBranchName
+} from '@shared/git'
+import { AskpassHelper } from './askpass'
+import { GitMissingError, GitRunner, GitTimeoutError, type GitRunResult } from './git-runner'
+
+export const GIT_MISSING_MESSAGE = `Git is not installed or not found on PATH. Install Git from ${GIT_DOWNLOAD_URL}, then try again.`
+
+const SNAPSHOT_HISTORY_LIMIT = 15
+const MAX_HISTORY_LIMIT = 100
+const MAX_PATHS_PER_CALL = 500
+const MAX_PREVIEW_FILE_BYTES = 1_500_000
+const LOCAL_TIMEOUT_MS = 60_000
+const COMMIT_TIMEOUT_MS = 120_000
+const NETWORK_TIMEOUT_MS = 180_000
+const CLONE_TIMEOUT_MS = 900_000
+const GIT_VERSION_TIMEOUT_MS = 10_000
+
+export interface GitServiceOptions {
+  gitPath?: string
+  /** Returns the stored GitHub token, or null when signed out. */
+  getToken?: () => Promise<string | null>
+  /** Folder where the git askpass script is written. */
+  askpassDir: string
+  /** Test seam: lets tests clone from a local repository instead of GitHub. */
+  normalizeCloneUrl?: (raw: string) => string | null
+}
+
+interface InternalResult {
+  ok: boolean
+  message: string
+  conflicts: string[]
+  failure: GitFailureKind | null
+}
+
+/** Validates a path that is relative to the repository root. */
+function checkRepoPath(raw: unknown): string {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 4096 || raw.includes('\0')) {
+    throw new Error('The file path is not valid.')
+  }
+  const normalized = raw.replace(/\\/g, '/')
+  if (isAbsolute(normalized) || /^[a-zA-Z]:/.test(normalized)) {
+    throw new Error('The file path is not valid.')
+  }
+  if (normalized.split('/').includes('..')) throw new Error('The file path is not valid.')
+  return normalized
+}
+
+function combineOutput(result: GitRunResult): string {
+  return `${result.stdout}\n${result.stderr}`
+}
+
+/**
+ * All git work for the Source Control panel happens here, through the system
+ * `git` on the open folder's repository. Read paths never leave the folder
+ * the user opened, and no command is ever written, committed, or pushed
+ * unless the renderer calls the matching action.
+ */
+export class GitService {
+  private readonly runner: GitRunner
+  private readonly askpass: AskpassHelper
+  private readonly normalizeClone: (raw: string) => string | null
+  private queue: Promise<unknown> = Promise.resolve()
+  private cloning = false
+
+  constructor(private readonly options: GitServiceOptions) {
+    this.runner = new GitRunner(options.gitPath ?? 'git')
+    this.askpass = new AskpassHelper(options.askpassDir)
+    this.normalizeClone = options.normalizeCloneUrl ?? normalizeCloneUrl
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Process helpers                                                          */
+  /* ------------------------------------------------------------------------ */
+
+  /** Runs mutating git work one at a time so two actions never fight over the index. */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task)
+    this.queue = run.then(
+      () => undefined,
+      () => undefined
+    )
+    return run
+  }
+
+  private async guard<T>(task: () => Promise<T>): Promise<T> {
+    try {
+      return await task()
+    } catch (error) {
+      if (error instanceof GitMissingError) throw new Error(GIT_MISSING_MESSAGE, { cause: error })
+      if (error instanceof GitTimeoutError) throw new Error(error.message, { cause: error })
+      throw error
+    }
+  }
+
+  private local(root: string, args: string[], timeoutMs = LOCAL_TIMEOUT_MS): Promise<GitRunResult> {
+    return this.runner.run(
+      root,
+      ['-c', 'core.quotepath=false', '-c', 'color.ui=false', ...args],
+      {
+        timeoutMs,
+        env: { ...process.env, LC_ALL: 'C', LANG: 'C', GIT_TERMINAL_PROMPT: '0' }
+      }
+    )
+  }
+
+  private async network(
+    cwd: string,
+    args: string[],
+    timeoutMs = NETWORK_TIMEOUT_MS,
+    onStderr?: (chunk: string) => void
+  ): Promise<GitRunResult> {
+    const token = (await this.options.getToken?.()) ?? null
+    const env = await this.askpass.env(token)
+    return this.runner.run(
+      cwd,
+      ['-c', 'core.quotepath=false', '-c', 'color.ui=false', '-c', 'credential.helper=', ...args],
+      { timeoutMs, env, onStderr }
+    )
+  }
+
+  private async checkGit(): Promise<{ available: boolean; version: string | null }> {
+    try {
+      const result = await this.runner.run(tmpdir(), ['--version'], {
+        timeoutMs: GIT_VERSION_TIMEOUT_MS,
+        env: { ...process.env, LC_ALL: 'C', LANG: 'C' }
+      })
+      if (result.code !== 0) return { available: false, version: null }
+      const match = /git version (\S+)/.exec(result.stdout)
+      return { available: true, version: match?.[1] ?? result.stdout.trim() }
+    } catch {
+      return { available: false, version: null }
+    }
+  }
+
+  private async repoRoot(folderPath: string | null): Promise<string | null> {
+    if (!folderPath) return null
+    try {
+      const info = await stat(folderPath)
+      if (!info.isDirectory()) return null
+    } catch {
+      return null
+    }
+    try {
+      const result = await this.local(folderPath, ['rev-parse', '--show-toplevel'])
+      if (result.code !== 0) return null
+      const top = result.stdout.trim()
+      return top.length > 0 ? resolve(top) : null
+    } catch (error) {
+      // A timeout or a missing git program must reach the caller, not look like "no repo".
+      if (error instanceof GitMissingError || error instanceof GitTimeoutError) throw error
+      return null
+    }
+  }
+
+  private async requireRepo(folderPath: string | null): Promise<string> {
+    const root = await this.repoRoot(folderPath)
+    if (!root) throw new Error('Open a folder with a git repository first.')
+    return root
+  }
+
+  private async hasHead(root: string): Promise<boolean> {
+    const result = await this.local(root, ['rev-parse', '--verify', '--quiet', 'HEAD'])
+    return result.code === 0 && result.stdout.trim().length > 0
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Reading the repository                                                   */
+  /* ------------------------------------------------------------------------ */
+
+  private async readRepoInfo(root: string): Promise<GitRepositoryInfo> {
+    const [sym, head, upstreamResult, remoteResult] = await Promise.all([
+      this.local(root, ['symbolic-ref', '--quiet', '--short', 'HEAD']),
+      this.local(root, ['rev-parse', '--verify', '--quiet', 'HEAD']),
+      this.local(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}']),
+      this.local(root, ['remote', '-v'])
+    ])
+
+    const unborn = head.code !== 0 || head.stdout.trim().length === 0
+    const detached = sym.code !== 0
+    const branch = detached ? null : sym.stdout.trim() || null
+    const upstream = upstreamResult.code === 0 ? upstreamResult.stdout.trim() || null : null
+
+    let ahead = 0
+    let behind = 0
+    if (upstream && !unborn) {
+      const counts = await this.local(root, ['rev-list', '--left-right', '--count', 'HEAD...@{upstream}'])
+      if (counts.code === 0) {
+        const parsed = parseAheadBehind(counts.stdout)
+        if (parsed) {
+          ahead = parsed.ahead
+          behind = parsed.behind
+        }
+      }
+    }
+
+    const remotes = parseRemotes(remoteResult.stdout)
+    const preferred = remotes.find((remote) => remote.name === 'origin') ?? remotes[0] ?? null
+
+    return {
+      root,
+      name: basename(root) || root,
+      branch,
+      detached,
+      unborn,
+      headShort: unborn ? null : head.stdout.trim().slice(0, 7),
+      upstream,
+      ahead,
+      behind,
+      remoteName: preferred?.name ?? null,
+      remoteUrl: preferred?.url ?? null,
+      github: preferred ? parseGitHubRemote(preferred.url) : null
+    }
+  }
+
+  private async readChanges(root: string): Promise<GitChange[]> {
+    const result = await this.local(root, [
+      'status',
+      '--porcelain=v1',
+      '-z',
+      '--untracked-files=all'
+    ])
+    if (result.code !== 0) {
+      const failure = classifyGitFailure(combineOutput(result), 'Git could not read the status of this repository.')
+      throw new Error(failure.message)
+    }
+    return parsePorcelainStatus(result.stdout)
+  }
+
+  private async readBranches(root: string): Promise<GitBranch[]> {
+    const result = await this.local(root, [
+      'for-each-ref',
+      '--format=%(refname)%09%(objectname:short)%09%(upstream:short)%09%(upstream:track)%09%(HEAD)%09%(subject)',
+      'refs/heads',
+      'refs/remotes'
+    ])
+    if (result.code !== 0) return []
+    return parseBranchList(result.stdout)
+  }
+
+  private async readHistory(root: string, limit: number): Promise<GitCommit[]> {
+    const result = await this.local(root, [
+      'log',
+      `--max-count=${limit}`,
+      '--date=iso-strict',
+      '--format=%x1e%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1f',
+      '--name-status',
+      '--diff-merges=first-parent',
+      '--no-color'
+    ])
+    // An unborn branch has no log yet; that is an empty history, not an error.
+    if (result.code !== 0) return []
+    return parseCommitLog(result.stdout)
+  }
+
+  /** One call for everything the panel shows. Never changes the repository. */
+  async snapshot(folderPath: string | null): Promise<GitSnapshot> {
+    const { available, version } = await this.checkGit()
+    const empty: GitSnapshot = {
+      gitAvailable: available,
+      gitVersion: available ? version : null,
+      gitDownloadUrl: GIT_DOWNLOAD_URL,
+      repo: null,
+      changes: [],
+      branches: [],
+      history: [],
+      conflicted: false
+    }
+    if (!available) return empty
+
+    const root = await this.guard(() => this.repoRoot(folderPath))
+    if (!root) return empty
+
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const [repo, changes, branches, history] = await Promise.all([
+          this.readRepoInfo(root),
+          this.readChanges(root),
+          this.readBranches(root),
+          this.readHistory(root, SNAPSHOT_HISTORY_LIMIT)
+        ])
+        return {
+          ...empty,
+          repo,
+          changes,
+          branches,
+          history,
+          conflicted: changes.some((change) => change.kind === 'conflicted')
+        }
+      })
+    )
+  }
+
+  /** More of the commit history for the current branch, with files changed. */
+  async history(folderPath: string | null, rawLimit: unknown): Promise<GitCommit[]> {
+    const limit =
+      typeof rawLimit === 'number' && Number.isFinite(rawLimit)
+        ? Math.min(MAX_HISTORY_LIMIT, Math.max(1, Math.trunc(rawLimit)))
+        : SNAPSHOT_HISTORY_LIMIT
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.repoRoot(folderPath)
+        return root ? this.readHistory(root, limit) : []
+      })
+    )
+  }
+
+  /** Text diff for one file, staged or unstaged. Untracked files show their whole text as added. */
+  async diff(folderPath: string | null, rawPath: unknown, rawStaged: unknown): Promise<GitDiffPreview> {
+    const path = checkRepoPath(rawPath)
+    const staged = rawStaged === true
+    const root = await this.requireRepo(folderPath)
+
+    return this.exclusive(() =>
+      this.guard(async () => {
+        if (!staged) {
+          const status = await this.local(root, [
+            'status',
+            '--porcelain=v1',
+            '-z',
+            '--untracked-files=all',
+            '--',
+            path
+          ])
+          const entries = status.code === 0 ? parsePorcelainStatus(status.stdout) : []
+          const untracked = entries.some((entry) => entry.path === path && entry.kind === 'untracked')
+          if (untracked) return this.previewUntracked(root, path)
+        }
+
+        const result = await this.local(root, [
+          'diff',
+          '--no-color',
+          '--no-ext-diff',
+          ...(staged ? ['--cached'] : []),
+          '--',
+          path
+        ])
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not read the diff for this file.')
+          throw new Error(failure.message)
+        }
+
+        const raw = result.stdout
+        const binary = /^Binary files .* differ$|^GIT binary patch$/m.test(raw)
+        let text = raw
+        let truncated = false
+        if (text.length > MAX_DIFF_CHARS) {
+          text = `${text.slice(0, MAX_DIFF_CHARS)}\n… The diff is longer than the preview can show.`
+          truncated = true
+        }
+        return { path, staged, diff: text, truncated, binary }
+      })
+    )
+  }
+
+  private async previewUntracked(root: string, path: string): Promise<GitDiffPreview> {
+    const absolute = resolve(root, path)
+    const rel = relative(root, absolute)
+    if (rel.length === 0 || rel.startsWith('..') || isAbsolute(rel)) {
+      throw new Error('The file path is not valid.')
+    }
+
+    const info = await stat(absolute)
+    if (!info.isFile()) throw new Error('That is not a file.')
+
+    if (info.size > MAX_PREVIEW_FILE_BYTES) {
+      return { path, staged: false, diff: '', truncated: true, binary: false }
+    }
+
+    const buffer = await readFile(absolute)
+    if (buffer.subarray(0, 8000).includes(0)) {
+      return { path, staged: false, diff: '', truncated: false, binary: true }
+    }
+
+    let content = buffer.toString('utf8')
+    let truncated = false
+    if (content.length > MAX_DIFF_CHARS) {
+      content = content.slice(0, MAX_DIFF_CHARS)
+      truncated = true
+    }
+
+    const lines = content.split(/\r?\n/)
+    if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()
+    const body = lines.map((line) => `+${line}`).join('\n')
+    const diff = [
+      `diff --git a/${path} b/${path}`,
+      'new file',
+      '--- /dev/null',
+      `+++ b/${path}`,
+      `@@ -0,0 +1,${lines.length} @@`,
+      body
+    ].join('\n')
+
+    return { path, staged: false, diff, truncated, binary: false }
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Staging                                                                  */
+  /* ------------------------------------------------------------------------ */
+
+  private async assertPaths(rawPaths: unknown): Promise<string[]> {
+    if (!Array.isArray(rawPaths) || rawPaths.length === 0 || rawPaths.length > MAX_PATHS_PER_CALL) {
+      throw new Error('Choose at least one file.')
+    }
+    return rawPaths.map((entry) => checkRepoPath(entry))
+  }
+
+  private async runUnstage(root: string, paths: string[]): Promise<GitRunResult> {
+    if (await this.hasHead(root)) {
+      const result = await this.local(root, ['restore', '--staged', '--', ...paths])
+      if (result.code === 0) return result
+      if (/is not a git command|unknown command/i.test(result.stderr)) {
+        return this.local(root, ['reset', '-q', 'HEAD', '--', ...paths])
+      }
+      return result
+    }
+    // No commits yet: removing the entry from the index unstages it.
+    return this.local(root, ['rm', '--cached', '-r', '-q', '--', ...paths])
+  }
+
+  async stage(folderPath: string | null, rawPaths: unknown): Promise<GitSnapshot> {
+    const paths = await this.assertPaths(rawPaths)
+    await this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['add', '-A', '--', ...paths])
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not stage these files.')
+          throw new Error(failure.message)
+        }
+      })
+    )
+    return this.snapshot(folderPath)
+  }
+
+  async unstage(folderPath: string | null, rawPaths: unknown): Promise<GitSnapshot> {
+    const paths = await this.assertPaths(rawPaths)
+    await this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.runUnstage(root, paths)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not unstage these files.')
+          throw new Error(failure.message)
+        }
+      })
+    )
+    return this.snapshot(folderPath)
+  }
+
+  async stageAll(folderPath: string | null): Promise<GitSnapshot> {
+    await this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['add', '-A', '--', '.'])
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not stage the changes.')
+          throw new Error(failure.message)
+        }
+      })
+    )
+    return this.snapshot(folderPath)
+  }
+
+  async unstageAll(folderPath: string | null): Promise<GitSnapshot> {
+    await this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.runUnstage(root, ['.'])
+        // On an unborn branch with nothing staged, git says the pathspec matched nothing.
+        if (result.code !== 0 && !/did not match any files/i.test(result.stderr)) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not unstage the changes.')
+          throw new Error(failure.message)
+        }
+      })
+    )
+    return this.snapshot(folderPath)
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Commit, push, pull, sync                                                 */
+  /* ------------------------------------------------------------------------ */
+
+  private success(message: string): InternalResult {
+    return { ok: true, message, conflicts: [], failure: null }
+  }
+
+  private failure(kind: GitFailureKind, message: string, conflicts: string[] = []): InternalResult {
+    return { ok: false, message, conflicts, failure: kind }
+  }
+
+  private toOperationResult(result: InternalResult): GitOperationResult {
+    return {
+      ok: result.ok,
+      message: result.message,
+      conflicts: result.conflicts,
+      failure: result.failure
+    }
+  }
+
+  private async runCommit(root: string, rawMessage: unknown): Promise<InternalResult> {
+    const message = typeof rawMessage === 'string' ? rawMessage.trim() : ''
+    if (message.length === 0) return this.failure('other', 'Write a commit message first.')
+    if (message.length > MAX_COMMIT_MESSAGE_LENGTH) {
+      return this.failure(
+        'other',
+        `The commit message is too long. Keep it under ${MAX_COMMIT_MESSAGE_LENGTH} characters.`
+      )
+    }
+
+    const changes = await this.readChanges(root)
+    if (!changes.some((change) => change.staged)) {
+      return this.failure('nothing-to-commit', 'Nothing is staged. Stage at least one file before you commit.')
+    }
+
+    const result = await this.local(root, ['commit', '-m', message], COMMIT_TIMEOUT_MS)
+    const text = combineOutput(result)
+    if (result.code !== 0) {
+      const failure = classifyGitFailure(text, 'Git could not create the commit.')
+      return this.failure(failure.kind, failure.message)
+    }
+
+    const head = await this.local(root, ['rev-parse', '--short', 'HEAD'])
+    const short = head.stdout.trim()
+    const subject = (message.split(/\r?\n/)[0] ?? '').slice(0, 72)
+    return this.success(short.length > 0 ? `Committed ${short}: ${subject}` : 'Commit created.')
+  }
+
+  private async runPush(root: string): Promise<InternalResult> {
+    const info = await this.readRepoInfo(root)
+    if (info.detached || !info.branch) {
+      return this.failure('other', 'You are not on a branch. Switch to a branch before you push.')
+    }
+    if (!info.remoteName) {
+      return this.failure('no-remote', 'No remote is set. Add a GitHub remote URL in the Repository section first.')
+    }
+
+    const args = info.upstream
+      ? ['push']
+      : ['push', '--set-upstream', info.remoteName, info.branch]
+    const result = await this.network(root, args)
+    const text = combineOutput(result)
+
+    if (result.code !== 0) {
+      const failure = classifyGitFailure(text, 'Git could not push to the remote.')
+      return this.failure(failure.kind, failure.message)
+    }
+    if (/Everything up-to-date/i.test(text)) {
+      return this.success(
+        `Already up to date with ${info.upstream ?? `${info.remoteName}/${info.branch}`}. Nothing to push.`
+      )
+    }
+    return this.success(
+      info.upstream
+        ? `Pushed to ${info.upstream}.`
+        : `Pushed ${info.branch} and set the upstream to ${info.remoteName}/${info.branch}.`
+    )
+  }
+
+  private async runPull(root: string): Promise<InternalResult> {
+    const info = await this.readRepoInfo(root)
+    if (info.detached || !info.branch) {
+      return this.failure('other', 'You are not on a branch. Switch to a branch before you pull.')
+    }
+    if (!info.upstream) {
+      return this.failure('no-upstream', 'This branch has no upstream branch on GitHub yet. Push it first to set one.')
+    }
+
+    const before = await this.readChanges(root)
+    const alreadyConflicted = before.filter((change) => change.kind === 'conflicted').map((change) => change.path)
+    if (alreadyConflicted.length > 0) {
+      return this.failure(
+        'conflict',
+        'A merge is already in progress with conflicts. Resolve the files and commit, or abort the merge.',
+        alreadyConflicted
+      )
+    }
+
+    const result = await this.network(root, ['pull', '--no-rebase', '--no-edit'])
+    const text = combineOutput(result)
+
+    if (result.code !== 0) {
+      const failure: GitFailure = classifyGitFailure(text, 'Git could not pull from the remote.')
+      if (failure.kind === 'conflict') {
+        const after = await this.readChanges(root)
+        const conflicts = Array.from(
+          new Set([
+            ...after.filter((change) => change.kind === 'conflicted').map((change) => change.path),
+            ...conflictingFilesFromOutput(text)
+          ])
+        )
+        return this.failure(
+          'conflict',
+          'Pull stopped with a merge conflict. Open the files listed below, fix the conflict markers, then stage them and commit.',
+          conflicts
+        )
+      }
+      return this.failure(failure.kind, failure.message)
+    }
+
+    if (/Already up[- ]to[- ]date/i.test(text)) return this.success(`Already up to date with ${info.upstream}.`)
+    return this.success(`Pulled the latest commits from ${info.upstream}.`)
+  }
+
+  async commit(folderPath: string | null, message: unknown): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => this.toOperationResult(await this.runCommit(await this.requireRepo(folderPath), message)))
+    )
+  }
+
+  async commitAndPush(folderPath: string | null, message: unknown): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const commit = await this.runCommit(root, message)
+        if (!commit.ok) return this.toOperationResult(commit)
+
+        const push = await this.runPush(root)
+        if (!push.ok) {
+          return this.toOperationResult(
+            this.failure(
+              push.failure ?? 'other',
+              `${commit.message} The push failed. ${push.message}`
+            )
+          )
+        }
+        return this.toOperationResult(this.success(`${commit.message} ${push.message}`))
+      })
+    )
+  }
+
+  async push(folderPath: string | null): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => this.toOperationResult(await this.runPush(await this.requireRepo(folderPath))))
+    )
+  }
+
+  async pull(folderPath: string | null): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => this.toOperationResult(await this.runPull(await this.requireRepo(folderPath))))
+    )
+  }
+
+  /** Sync = pull first, then push. A conflict stops the sync before anything is pushed. */
+  async sync(folderPath: string | null): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const pull = await this.runPull(root)
+        if (!pull.ok) {
+          return this.toOperationResult(
+            this.failure(
+              pull.failure ?? 'other',
+              `Sync stopped. Pull: ${pull.message}`,
+              pull.conflicts
+            )
+          )
+        }
+        const push = await this.runPush(root)
+        if (!push.ok) {
+          return this.toOperationResult(
+            this.failure(
+              push.failure ?? 'other',
+              `Sync stopped after the pull. Push: ${push.message}`
+            )
+          )
+        }
+        return this.toOperationResult(this.success(`${pull.message} ${push.message}`))
+      })
+    )
+  }
+
+  /** Updates remote-tracking branches and ahead/behind counts without merging anything. */
+  async fetch(folderPath: string | null): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const info = await this.readRepoInfo(root)
+        if (!info.remoteName) {
+          return this.toOperationResult(
+            this.failure('no-remote', 'No remote is set. Add a GitHub remote URL in the Repository section first.')
+          )
+        }
+        const result = await this.network(root, ['fetch', '--prune', '--all'])
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not fetch from the remote.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(
+          this.success(`Fetched the latest branches and commits from ${info.remoteName}.`)
+        )
+      })
+    )
+  }
+
+  /** Aborts an in-progress merge. Only offered when git reports a conflict. */
+  async abortMerge(folderPath: string | null): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['merge', '--abort'])
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          if (/no merge to abort|There is no merge to abort/i.test(text)) {
+            return this.toOperationResult(this.failure('other', 'There is no merge in progress.'))
+          }
+          const failure = classifyGitFailure(text, 'Git could not abort the merge.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Merge aborted. The branch is back at its last commit.'))
+      })
+    )
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Branches, init, remote                                                   */
+  /* ------------------------------------------------------------------------ */
+
+  async createBranch(folderPath: string | null, rawName: unknown): Promise<GitOperationResult> {
+    const nameError = validateBranchName(rawName)
+    if (nameError) return this.toOperationResult(this.failure('other', nameError))
+    const name = (rawName as string).trim()
+
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['checkout', '-b', name])
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          if (/already exists/i.test(text)) {
+            return this.toOperationResult(this.failure('other', `A branch named "${name}" already exists.`))
+          }
+          const failure = classifyGitFailure(text, 'Git could not create the branch.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success(`Created and switched to branch ${name}.`))
+      })
+    )
+  }
+
+  async switchBranch(folderPath: string | null, rawName: unknown): Promise<GitOperationResult> {
+    const nameError = validateBranchName(rawName)
+    if (nameError) return this.toOperationResult(this.failure('other', nameError))
+    const name = (rawName as string).trim()
+
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const branches = await this.readBranches(root)
+        const localBranch = branches.find((branch) => !branch.remote && branch.name === name)
+        const remoteBranch = branches.find((branch) => branch.remote && branch.name === name)
+        if (!localBranch && !remoteBranch) {
+          return this.toOperationResult(this.failure('other', `Branch "${name}" was not found.`))
+        }
+
+        // A local branch with the same short name wins. A remote-only branch
+        // becomes a local branch that tracks it.
+        const args = localBranch ? ['checkout', localBranch.name] : ['checkout', '--track', name]
+        const result = await this.local(root, args)
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(text, 'Git could not switch branches.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        const target = localBranch ? localBranch.name : name.slice(name.indexOf('/') + 1)
+        return this.toOperationResult(this.success(`Switched to branch ${target}.`))
+      })
+    )
+  }
+
+  async init(folderPath: string | null): Promise<GitOperationResult> {
+    if (!folderPath) return this.toOperationResult(this.failure('other', 'Open a folder first.'))
+    try {
+      const info = await stat(folderPath)
+      if (!info.isDirectory()) return this.toOperationResult(this.failure('other', 'Open a folder first.'))
+    } catch {
+      return this.toOperationResult(this.failure('other', 'The open folder no longer exists.'))
+    }
+
+    return this.exclusive(() =>
+      this.guard(async () => {
+        if (await this.repoRoot(folderPath)) {
+          return this.toOperationResult(this.failure('other', 'This folder is already a git repository.'))
+        }
+
+        let result = await this.local(folderPath, ['init', '-b', 'main'])
+        if (result.code !== 0 && /unknown switch|usage: git init/i.test(result.stderr)) {
+          result = await this.local(folderPath, ['init'])
+        }
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not create a repository here.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Created a new git repository on branch main.'))
+      })
+    )
+  }
+
+  async setRemote(folderPath: string | null, rawUrl: unknown): Promise<GitOperationResult> {
+    const url = this.normalizeClone(typeof rawUrl === 'string' ? rawUrl : '')
+    if (!url) {
+      return this.toOperationResult(this.failure('other', `Enter a GitHub repository URL, like ${CLONE_URL_EXAMPLE}.`))
+    }
+
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const remotes = parseRemotes((await this.local(root, ['remote', '-v'])).stdout)
+        const exists = remotes.some((remote) => remote.name === 'origin')
+        const result = await this.local(root, [
+          'remote',
+          exists ? 'set-url' : 'add',
+          'origin',
+          url
+        ])
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(combineOutput(result), 'Git could not save the remote URL.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success(`Remote origin is set to ${url}.`))
+      })
+    )
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Clone                                                                    */
+  /* ------------------------------------------------------------------------ */
+
+  private folderNameFromUrl(url: string): string | null {
+    const match = /\/([^/]+?)(?:\.git)?\/?$/.exec(url)
+    const name = (match?.[1] ?? '').replace(/\.git$/i, '')
+    if (name.length === 0 || name.length > 200) return null
+    return /^[A-Za-z0-9._-]+$/.test(name) && name !== '.' && name !== '..' ? name : null
+  }
+
+  /**
+   * Clones a GitHub repository into a new folder under the chosen parent
+   * folder. Refuses to touch an existing folder. Progress goes to onProgress.
+   */
+  async clone(
+    rawUrl: unknown,
+    rawParent: unknown,
+    onProgress?: (progress: GitCloneProgress) => void
+  ): Promise<GitCloneResult> {
+    if (this.cloning) return { ok: false, path: null, message: 'A clone is already running. Wait for it to finish.' }
+    if (typeof rawParent !== 'string' || rawParent.length === 0 || rawParent.length > 4096) {
+      return { ok: false, path: null, message: 'Choose a folder for the clone first.' }
+    }
+
+    const normalized = this.normalizeClone(typeof rawUrl === 'string' ? rawUrl : '')
+    if (!normalized) {
+      return { ok: false, path: null, message: `Enter a GitHub repository URL, like ${CLONE_URL_EXAMPLE}.` }
+    }
+
+    let parentInfo: Stats
+    try {
+      parentInfo = await stat(rawParent)
+    } catch {
+      return { ok: false, path: null, message: 'The chosen folder no longer exists.' }
+    }
+    if (!parentInfo.isDirectory()) {
+      return { ok: false, path: null, message: 'The chosen location is not a folder.' }
+    }
+
+    const folderName = this.folderNameFromUrl(normalized)
+    if (!folderName) {
+      return { ok: false, path: null, message: `Enter a GitHub repository URL, like ${CLONE_URL_EXAMPLE}.` }
+    }
+    const target = join(rawParent, folderName)
+
+    try {
+      await access(target, constants.F_OK)
+      return {
+        ok: false,
+        path: null,
+        message: `A file or folder named "${folderName}" already exists in that location. Choose another folder or rename it first.`
+      }
+    } catch {
+      // The target does not exist yet, which is what clone needs.
+    }
+
+    this.cloning = true
+    try {
+      let buffer = ''
+      let lastPhase = ''
+      let lastPercent: number | null = null
+
+      const result = await this.network(
+        rawParent,
+        ['clone', '--progress', '--', normalized, target],
+        CLONE_TIMEOUT_MS,
+        (chunk) => {
+          buffer = `${buffer}${chunk}`.slice(-4000)
+          const progress = parseCloneProgress(buffer)
+          if (!progress) return
+          if (progress.phase === lastPhase && progress.percent === lastPercent) return
+          lastPhase = progress.phase
+          lastPercent = progress.percent
+          onProgress?.(progress)
+        }
+      )
+
+      if (result.code !== 0) {
+        const failure = classifyGitFailure(combineOutput(result), 'Git could not clone the repository.')
+        return { ok: false, path: null, message: failure.message }
+      }
+
+      onProgress?.({ percent: 100, phase: 'Done' })
+      return { ok: true, path: target, message: `Cloned ${folderName} into ${rawParent}.` }
+    } catch (error) {
+      if (error instanceof GitMissingError) return { ok: false, path: null, message: GIT_MISSING_MESSAGE }
+      if (error instanceof GitTimeoutError) return { ok: false, path: null, message: error.message }
+      throw error
+    } finally {
+      this.cloning = false
+    }
+  }
+}

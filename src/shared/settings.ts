@@ -8,6 +8,9 @@ export const MIN_TEMPERATURE = 0
 export const MAX_TEMPERATURE = 2
 export const MAX_SYSTEM_PROMPT_LENGTH = 20_000
 
+/** GitHub OAuth app client IDs are short public strings such as `Ov23li...`. */
+export const GITHUB_CLIENT_ID_PATTERN = /^[A-Za-z0-9._-]{6,100}$/
+
 export const DEFAULT_EDITOR_THEME: EditorTheme = 'light'
 export const DEFAULT_EDITOR_FONT_SIZE = 13
 export const MIN_EDITOR_FONT_SIZE = 10
@@ -20,6 +23,7 @@ export function createDefaultSettings(): AppSettings {
     systemPrompt: DEFAULT_SYSTEM_PROMPT,
     temperature: DEFAULT_TEMPERATURE,
     sendOnEnter: true,
+    githubClientId: null,
     editorTheme: DEFAULT_EDITOR_THEME,
     editorWordWrap: false,
     editorMinimap: true,
@@ -90,6 +94,17 @@ export function clampEditorFontSize(value: unknown): number {
   return Math.round(clamped)
 }
 
+/**
+ * Accepts a public GitHub OAuth client ID. Returns null for empty or invalid
+ * input, which makes the app show the setup instructions instead.
+ */
+export function normalizeGithubClientId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (trimmed.length === 0 || !GITHUB_CLIENT_ID_PATTERN.test(trimmed)) return null
+  return trimmed
+}
+
 function sanitizeEditorTheme(value: unknown): EditorTheme {
   return value === 'dark' || value === 'light' ? value : DEFAULT_EDITOR_THEME
 }
@@ -120,6 +135,7 @@ export function sanitizeSettings(input: unknown): AppSettings {
     systemPrompt,
     temperature: clampTemperature(input.temperature),
     sendOnEnter: typeof input.sendOnEnter === 'boolean' ? input.sendOnEnter : defaults.sendOnEnter,
+    githubClientId: normalizeGithubClientId(input.githubClientId),
     editorTheme: sanitizeEditorTheme(input.editorTheme),
     editorWordWrap:
       typeof input.editorWordWrap === 'boolean' ? input.editorWordWrap : defaults.editorWordWrap,

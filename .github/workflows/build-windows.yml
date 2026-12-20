@@ -56,10 +56,57 @@ jobs:
           name: cometflow-ide-windows
           path: release
 
-      - name: Upload the EXE files to the GitHub Release
+      - name: Write the checksum file
+        run: |
+          cd release
+          sha256sum *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the GitHub Release when it does not exist yet
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           version="$(node -p "require('./package.json').version")"
-          gh release upload "v${version}" release/*.exe --clobber
+          tag="v${version}"
+          notes="docs/releases/${tag}.md"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+          elif [ -f "$notes" ]; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Cometflow IDE ${tag}" --notes-file "$notes"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Cometflow IDE ${tag}" --notes "Cometflow IDE ${tag}"
+          fi
+
+      - name: Upload the EXE files and checksums to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          gh release upload "v${version}" release/*.exe release/SHA256SUMS.txt --clobber
+
+      - name: Add the checksum table to the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const files = fs.readdirSync("release").filter((name) => name.endsWith(".exe")).sort();
+            const rows = files.map((name) => {
+              const data = fs.readFileSync("release/" + name);
+              return "| " + name + " | " + data.length + " | `" + crypto.createHash("sha256").update(data).digest("hex") + "` |";
+            });
+            const lines = ["## Checksums (SHA-256)", "", "| Asset | Size (bytes) | SHA-256 |", "| --- | --- | --- |", ...rows, ""];
+            fs.writeFileSync("release/checksums.md", lines.join("\n"));
+          '
+          existing="$(gh release view "$tag" --json body --jq .body)"
+          # Drop an earlier checksum section so a re-run never duplicates it.
+          printf '%s\n' "$existing" | awk '/^## Checksums \(SHA-256\)/{exit} {print}' > release/body.md
+          printf '\n' >> release/body.md
+          cat release/checksums.md >> release/body.md
+          gh release edit "$tag" --notes-file release/body.md

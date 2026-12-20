@@ -7,6 +7,7 @@ import { Composer } from '@renderer/chat/Composer'
 import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
+import { GitHubPanel } from '@renderer/github/GitHubPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
 import { useModelManager } from '@renderer/model-manager/useModelManager'
 import { SettingsDialog } from '@renderer/settings/SettingsDialog'
@@ -139,6 +140,32 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     [settings, saveSettings, showToast]
   )
 
+  // Opens the folder a clone just created, then shows it in Code mode.
+  const openFolderPath = editor.openFolderPath
+  const handleOpenFolderFromGit = useCallback(
+    async (path: string): Promise<void> => {
+      const opened = await openFolderPath(path)
+      if (opened) setMode('code')
+    },
+    [openFolderPath]
+  )
+
+  const handleSaveGithubClientId = useCallback(
+    async (clientId: string | null): Promise<void> => {
+      await saveSettings({ ...settings, githubClientId: clientId })
+      showToast(clientId ? 'GitHub client ID saved.' : 'GitHub client ID removed.')
+    },
+    [saveSettings, settings, showToast]
+  )
+
+  const openEditorFile = editor.openFile
+  const handleOpenFileFromGit = useCallback(
+    (path: string): void => {
+      void openEditorFile(path)
+    },
+    [openEditorFile]
+  )
+
   const handleSelectThread = useCallback(
     (id: string) => {
       if (id === workspaceState.activeThreadId) return
@@ -222,6 +249,14 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
             settings={settings}
             onChangeSettings={handleChangeSettings}
             onOpenSettings={() => setSettingsOpen(true)}
+          />
+        ) : mode === 'git' ? (
+          <GitHubPanel
+            folderPath={editor.folder?.path ?? null}
+            settings={settings}
+            onOpenFolder={handleOpenFolderFromGit}
+            onOpenFile={handleOpenFileFromGit}
+            onSaveClientId={handleSaveGithubClientId}
           />
         ) : (
           <>

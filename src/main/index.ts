@@ -1,7 +1,12 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { join, resolve } from 'node:path'
+import { normalizeGithubClientId } from '@shared/settings'
 import { createMainWindow } from './app-shell/window'
 import { ProjectFiles } from './files/file-service'
+import { GitService } from './git/git-service'
+import { GitHubAuthService } from './github/github-auth'
+import { electronSafeStorageCipher } from './github/safe-storage-cipher'
+import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
 import { ModelManager } from './model-manager/model-manager'
 import { EditorSessionStore } from './session/editor-session-store'
@@ -27,6 +32,27 @@ const workspaceStore = new WorkspaceStore(new JsonFile(join(dataDir, 'workspace.
 const editorSessionStore = new EditorSessionStore(new JsonFile(join(dataDir, 'editor-session.json')))
 const projectFiles = new ProjectFiles()
 const modelManager = new ModelManager(settingsStore)
+
+// GitHub sign-in: the token is stored encrypted with Electron safeStorage.
+const githubTokenStore = new GitHubTokenStore(
+  new JsonFile(join(dataDir, 'github-auth.json')),
+  electronSafeStorageCipher
+)
+const githubAuth = new GitHubAuthService({
+  tokenStore: githubTokenStore,
+  getClientConfig: async () => {
+    const settings = await settingsStore.get()
+    const fromSettings = normalizeGithubClientId(settings.githubClientId)
+    if (fromSettings) return { clientId: fromSettings, source: 'settings' as const }
+    const fromEnvironment = normalizeGithubClientId(process.env.COMETFLOW_GITHUB_CLIENT_ID)
+    if (fromEnvironment) return { clientId: fromEnvironment, source: 'environment' as const }
+    return { clientId: null, source: null }
+  }
+})
+const gitService = new GitService({
+  getToken: () => githubAuth.getToken(),
+  askpassDir: join(dataDir, 'git')
+})
 
 let mainWindow: BrowserWindow | null = null
 let disposeIpc: (() => void) | null = null
@@ -62,7 +88,9 @@ if (!hasSingleInstanceLock) {
         workspaceStore,
         modelManager,
         projectFiles,
-        editorSessionStore
+        editorSessionStore,
+        gitService,
+        githubAuth
       })
       openMainWindow()
 

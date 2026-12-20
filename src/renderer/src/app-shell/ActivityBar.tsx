@@ -1,15 +1,15 @@
-import { Files, MessageSquare } from 'lucide-react'
+import { Files, GitBranch, MessageSquare } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code'
+export type WorkspaceMode = 'chat' | 'code' | 'git'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
   onChange: (mode: WorkspaceMode) => void
 }
 
-/** The far-left rail: app mark and the switch between Chat and Code. */
+/** The far-left rail: app mark and the switch between Code, Source, and Chat. */
 export function ActivityBar({ mode, onChange }: ActivityBarProps) {
   const itemClass = (target: WorkspaceMode): string =>
     `activity-bar__item${mode === target ? ' activity-bar__item--active' : ''}`
@@ -29,6 +29,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Files size={20} aria-hidden="true" />
         <span className="activity-bar__label">Code</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('git')}
+        onClick={() => onChange('git')}
+        aria-current={mode === 'git' ? 'page' : undefined}
+        title="GitHub Source Control &amp; Sync"
+      >
+        <GitBranch size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Source</span>
       </button>
 
       <button
