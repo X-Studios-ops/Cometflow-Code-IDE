@@ -65,6 +65,8 @@ export interface EditorWorkspaceController {
   openFolderPath: (path: string) => Promise<boolean>
   closeFolder: () => Promise<void>
   openFile: (relativePath: string) => Promise<void>
+  /** Reloads an open, clean tab from disk after the file changed outside the editor. */
+  reloadFile: (relativePath: string) => Promise<void>
   createFile: (parentDirectory: string, name: string) => Promise<string | null>
   createFolder: (parentDirectory: string, name: string) => Promise<string | null>
   renameEntry: (relativePath: string, newName: string) => Promise<string | null>
@@ -447,6 +449,36 @@ export function useEditorWorkspace({
     [showNotice]
   )
 
+  const reloadFile = useCallback(
+    async (rawRelativePath: string): Promise<void> => {
+      const relativePath = normalizeRelativePath(rawRelativePath)
+      if (relativePath.length === 0 || !folderRef.current) return
+      const existing = tabsRef.current.tabs.find((tab) => tab.path === relativePath)
+      if (!existing) return
+      if (isTabDirty(existing)) {
+        showNotice(
+          baseName(relativePath),
+          'The file changed on disk, but this tab has unsaved changes. Save or discard them, then reopen the file.'
+        )
+        return
+      }
+      try {
+        const file = await window.cometflow.project.readFile(relativePath)
+        setTabsState((previous) => ({
+          ...previous,
+          tabs: previous.tabs.map((tab) =>
+            tab.path === relativePath
+              ? { ...tab, content: file.content, savedContent: file.content, language: languageForFile(relativePath) }
+              : tab
+          )
+        }))
+      } catch (caught) {
+        showNotice(baseName(relativePath), userMessageFromError(caught))
+      }
+    },
+    [showNotice]
+  )
+
   const createFile = useCallback(
     async (parentDir: string, name: string): Promise<string | null> => {
       try {
@@ -656,6 +688,7 @@ export function useEditorWorkspace({
     openFolderPath,
     closeFolder,
     openFile,
+    reloadFile,
     createFile,
     createFolder,
     renameEntry,

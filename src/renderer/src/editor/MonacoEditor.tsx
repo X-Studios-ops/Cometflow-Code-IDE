@@ -38,6 +38,7 @@ interface MonacoEditorProps {
   onCloseTab: () => void
   onQuickOpen: () => void
   onCommandPalette: () => void
+  onSearchProject: () => void
   ref?: Ref<EditorHandle>
 }
 
@@ -60,6 +61,7 @@ export function MonacoEditor({
   onCloseTab,
   onQuickOpen,
   onCommandPalette,
+  onSearchProject,
   ref
 }: MonacoEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -76,7 +78,8 @@ export function MonacoEditor({
     onSaveAll,
     onCloseTab,
     onQuickOpen,
-    onCommandPalette
+    onCommandPalette,
+    onSearchProject
   })
   useEffect(() => {
     handlersRef.current = {
@@ -87,7 +90,8 @@ export function MonacoEditor({
       onSaveAll,
       onCloseTab,
       onQuickOpen,
-      onCommandPalette
+      onCommandPalette,
+      onSearchProject
     }
   })
 
@@ -198,6 +202,9 @@ export function MonacoEditor({
     )
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyP, () =>
       handlersRef.current.onCommandPalette()
+    )
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, () =>
+      handlersRef.current.onSearchProject()
     )
 
     return () => {

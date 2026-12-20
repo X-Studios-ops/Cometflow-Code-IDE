@@ -125,11 +125,17 @@ describe('GitHubAuthService status and setup', () => {
       signedIn: false,
       user: null,
       encryptionAvailable: true,
-      deviceFlowUrl: 'https://github.com/login/device',
-      developerSettingsUrl: 'https://github.com/settings/developers'
+      deviceFlowUrl: 'https://github.com/login/device'
     })
     await expect(auth.startDeviceFlow()).rejects.toThrow(/OAuth client ID/)
     expect(calls).toHaveLength(0)
+  })
+
+  it('reports the built-in default as the client ID source', async () => {
+    clientConfig = { clientId: 'Ov23lidKdXlZn6oTCYlj', source: 'default' }
+    const status = await auth.status()
+    expect(status.configured).toBe(true)
+    expect(status.configSource).toBe('default')
   })
 
   it('reports the environment as the client ID source when it comes from there', async () => {

@@ -1,8 +1,8 @@
-import { Files, GitBranch, MessageSquare } from 'lucide-react'
+import { Files, GitBranch, MessageSquare, Package } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -40,6 +40,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <GitBranch size={20} aria-hidden="true" />
         <span className="activity-bar__label">Source</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('packages')}
+        onClick={() => onChange('packages')}
+        aria-current={mode === 'packages' ? 'page' : undefined}
+        title="Packages: install and manage Python and Node packages"
+      >
+        <Package size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Packages</span>
       </button>
 
       <button

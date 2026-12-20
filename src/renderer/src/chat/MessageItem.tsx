@@ -2,10 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy } from 'lucide-react'
 import type { ChatMessage } from '@shared/contracts'
 import { CometMark } from '@renderer/app-shell/Brand'
-import { MarkdownContent } from './MarkdownContent'
+import { MarkdownContent, type ApplyCodeHandler } from './MarkdownContent'
 
 /** One message in a conversation: a dark user bubble or a Markdown reply. */
-export function MessageItem({ message }: { message: ChatMessage }) {
+export function MessageItem({
+  message,
+  onApplyCode
+}: {
+  message: ChatMessage
+  onApplyCode?: ApplyCodeHandler
+}) {
   const [copied, setCopied] = useState(false)
   const timerRef = useRef<number | null>(null)
 
@@ -64,7 +70,7 @@ export function MessageItem({ message }: { message: ChatMessage }) {
 
         {message.content.length > 0 && (
           <div className="message__content">
-            <MarkdownContent content={message.content} />
+            <MarkdownContent content={message.content} onApplyCode={isStreaming ? undefined : onApplyCode} />
           </div>
         )}
 

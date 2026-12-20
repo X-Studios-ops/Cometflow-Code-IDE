@@ -2,15 +2,30 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from
 import { IPC, type ChatStreamRequest, type ChatTurn } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import { MAX_COMMIT_MESSAGE_LENGTH } from '@shared/git'
+import type { PackageAction, PackageEcosystem, PackageJobRequest } from '@shared/packages'
 import { MAX_SAVE_LENGTH } from '@shared/project'
+import {
+  MAX_GLOB_LENGTH,
+  MAX_GLOB_PATTERNS,
+  MAX_REPLACEMENT_LENGTH,
+  MAX_SEARCH_QUERY_LENGTH,
+  parseGlobPatterns,
+  type ProjectReplaceOneRequest,
+  type ProjectReplaceRequest,
+  type ProjectSearchRequest
+} from '@shared/search'
+import { MAX_TERMINAL_INPUT } from '@shared/terminal'
 import { openExternalSafe } from '../app-shell/external-links'
 import type { ProjectFiles } from '../files/file-service'
 import type { GitService } from '../git/git-service'
 import type { GitHubAuthService } from '../github/github-auth'
 import type { ChatContext, ModelManager } from '../model-manager/model-manager'
 import type { ProviderMessage } from '../ai-providers/provider'
+import type { PackageService } from '../packages/package-service'
+import type { SearchService } from '../search/search-service'
 import type { EditorSessionStore } from '../session/editor-session-store'
 import type { SettingsStore } from '../settings/settings-store'
+import type { TerminalService } from '../terminal/terminal-service'
 import type { WorkspaceStore } from '../workspace/workspace-store'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
@@ -26,6 +41,9 @@ interface RegisterIpcOptions {
   editorSessionStore: EditorSessionStore
   gitService: GitService
   githubAuth: GitHubAuthService
+  searchService: SearchService
+  terminalService: TerminalService
+  packageService: PackageService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -45,6 +63,73 @@ function readStringArray(raw: unknown, label: string, maxItems: number): string[
     throw new Error(`The ${label} is not valid.`)
   }
   return raw.map((item) => readString(item, 'file path', MAX_PATH_LENGTH))
+}
+
+/** Validates a whole number argument, for example a line or column number. */
+function readInteger(raw: unknown, label: string, min: number, max: number): number {
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < min || raw > max) {
+    throw new Error(`The ${label} is not valid.`)
+  }
+  return raw
+}
+
+function readGlobField(raw: unknown, label: string): string {
+  const value = raw === undefined || raw === null ? '' : raw
+  const text = readString(value, label, MAX_GLOB_LENGTH * MAX_GLOB_PATTERNS, true)
+  if (text.split(',').length > MAX_GLOB_PATTERNS * 2) throw new Error(`The ${label} is not valid.`)
+  return parseGlobPatterns(text).join(',')
+}
+
+/** Validates an untrusted search payload. */
+function parseSearchRequest(raw: unknown): ProjectSearchRequest {
+  if (!isRecord(raw)) throw new Error('The search request is not valid.')
+  return {
+    query: readString(raw.query, 'search text', MAX_SEARCH_QUERY_LENGTH, true),
+    include: readGlobField(raw.include, 'include pattern'),
+    exclude: readGlobField(raw.exclude, 'exclude pattern'),
+    caseSensitive: raw.caseSensitive === true,
+    regex: raw.regex === true
+  }
+}
+
+function parseReplaceAllRequest(raw: unknown): ProjectReplaceRequest {
+  const base = parseSearchRequest(raw)
+  if (!isRecord(raw)) throw new Error('The replace request is not valid.')
+  return { ...base, replacement: readString(raw.replacement, 'replacement text', MAX_REPLACEMENT_LENGTH, true) }
+}
+
+function parseReplaceOneRequest(raw: unknown): ProjectReplaceOneRequest {
+  if (!isRecord(raw)) throw new Error('The replace request is not valid.')
+  return {
+    path: readString(raw.path, 'file path', MAX_PATH_LENGTH),
+    line: readInteger(raw.line, 'line number', 1, 10_000_000),
+    column: readInteger(raw.column, 'column number', 1, 10_000_000),
+    length: readInteger(raw.length, 'match length', 0, 10_000),
+    query: readString(raw.query, 'search text', MAX_SEARCH_QUERY_LENGTH),
+    caseSensitive: raw.caseSensitive === true,
+    regex: raw.regex === true,
+    replacement: readString(raw.replacement, 'replacement text', MAX_REPLACEMENT_LENGTH, true)
+  }
+}
+
+const PACKAGE_ECOSYSTEMS: PackageEcosystem[] = ['python', 'node']
+const PACKAGE_ACTIONS: PackageAction[] = ['install', 'uninstall', 'upgrade']
+
+function parsePackageJobRequest(raw: unknown): PackageJobRequest {
+  if (!isRecord(raw)) throw new Error('The package request is not valid.')
+  const ecosystem = raw.ecosystem
+  const action = raw.action
+  if (typeof ecosystem !== 'string' || !(PACKAGE_ECOSYSTEMS as string[]).includes(ecosystem)) {
+    throw new Error('The package request is not valid.')
+  }
+  if (typeof action !== 'string' || !(PACKAGE_ACTIONS as string[]).includes(action)) {
+    throw new Error('The package request is not valid.')
+  }
+  return {
+    ecosystem: ecosystem as PackageEcosystem,
+    action: action as PackageAction,
+    name: readString(raw.name, 'package name', 300).trim()
+  }
 }
 
 interface ActiveChat {
@@ -119,7 +204,10 @@ export function registerIpc({
   projectFiles,
   editorSessionStore,
   gitService,
-  githubAuth
+  githubAuth,
+  searchService,
+  terminalService,
+  packageService
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const busySenders = new Set<number>()
@@ -256,14 +344,21 @@ export function registerIpc({
 
     const selected = result.filePaths[0]
     if (!selected) return null
-    return projectFiles.open(selected)
+    const previous = projectFiles.rootPath
+    const opened = await projectFiles.open(selected)
+    if (opened.path !== previous) terminalService.killAll()
+    return opened
   })
 
-  ipcMain.handle(IPC.projectOpen, (_event, raw: unknown) =>
-    projectFiles.open(readString(raw, 'folder path', MAX_PATH_LENGTH))
-  )
+  ipcMain.handle(IPC.projectOpen, async (_event, raw: unknown) => {
+    const previous = projectFiles.rootPath
+    const opened = await projectFiles.open(readString(raw, 'folder path', MAX_PATH_LENGTH))
+    if (opened.path !== previous) terminalService.killAll()
+    return opened
+  })
 
   ipcMain.handle(IPC.projectClose, () => {
+    terminalService.killAll()
     projectFiles.close()
   })
 
@@ -313,6 +408,66 @@ export function registerIpc({
   ipcMain.handle(IPC.projectSearchFiles, (_event, rawIncludeIgnored: unknown) =>
     projectFiles.searchFiles(rawIncludeIgnored === true)
   )
+
+  ipcMain.handle(IPC.projectPreviewWrite, (_event, rawPath: unknown, rawContent: unknown) =>
+    projectFiles.previewWrite(
+      readString(rawPath, 'file path', MAX_PATH_LENGTH),
+      readString(rawContent, 'file text', MAX_SAVE_LENGTH, true)
+    )
+  )
+
+  ipcMain.handle(IPC.projectApplyWrite, (_event, rawPath: unknown, rawContent: unknown) =>
+    projectFiles.applyWrite(
+      readString(rawPath, 'file path', MAX_PATH_LENGTH),
+      readString(rawContent, 'file text', MAX_SAVE_LENGTH, true)
+    )
+  )
+
+  /* ------------------------------------------------------------------------ */
+  /* Project-wide search and replace                                          */
+  /* ------------------------------------------------------------------------ */
+
+  ipcMain.handle(IPC.searchProject, (_event, raw: unknown) => searchService.search(parseSearchRequest(raw)))
+  ipcMain.handle(IPC.searchReplaceAll, (_event, raw: unknown) =>
+    searchService.replaceAll(parseReplaceAllRequest(raw))
+  )
+  ipcMain.handle(IPC.searchReplaceOne, (_event, raw: unknown) =>
+    searchService.replaceOne(parseReplaceOneRequest(raw))
+  )
+
+  /* ------------------------------------------------------------------------ */
+  /* Integrated terminal                                                      */
+  /* ------------------------------------------------------------------------ */
+
+  ipcMain.handle(IPC.terminalCreate, (event) => {
+    const sender = event.sender
+    return terminalService.create((terminalEvent) => {
+      if (!sender.isDestroyed()) sender.send(IPC.terminalEvent, terminalEvent)
+    })
+  })
+  ipcMain.handle(IPC.terminalWrite, (_event, rawId: unknown, rawData: unknown) =>
+    terminalService.write(
+      readString(rawId, 'terminal', 64),
+      readString(rawData, 'terminal input', MAX_TERMINAL_INPUT, true)
+    )
+  )
+  ipcMain.handle(IPC.terminalKill, (_event, rawId: unknown) => {
+    terminalService.kill(readString(rawId, 'terminal', 64))
+  })
+  ipcMain.handle(IPC.terminalRunCommands, () => terminalService.runCommands())
+
+  /* ------------------------------------------------------------------------ */
+  /* Packages                                                                 */
+  /* ------------------------------------------------------------------------ */
+
+  ipcMain.handle(IPC.packagesList, () => packageService.list())
+  ipcMain.handle(IPC.packagesRun, (event, raw: unknown) => {
+    const sender = event.sender
+    const request = parsePackageJobRequest(raw)
+    return packageService.startJob(request, (jobEvent) => {
+      if (!sender.isDestroyed()) sender.send(IPC.packagesEvent, jobEvent)
+    })
+  })
 
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())
   ipcMain.handle(IPC.editorSessionSave, (_event, raw: unknown) => editorSessionStore.save(raw))
@@ -401,6 +556,7 @@ export function registerIpc({
     activeChats.clear()
     busySenders.clear()
     githubAuth.dispose()
+    terminalService.killAll()
     projectFiles.close()
 
     for (const channel of [
@@ -451,7 +607,18 @@ export function registerIpc({
       IPC.gitInit,
       IPC.gitSetRemote,
       IPC.gitChooseCloneTarget,
-      IPC.gitClone
+      IPC.gitClone,
+      IPC.projectPreviewWrite,
+      IPC.projectApplyWrite,
+      IPC.searchProject,
+      IPC.searchReplaceAll,
+      IPC.searchReplaceOne,
+      IPC.terminalCreate,
+      IPC.terminalWrite,
+      IPC.terminalKill,
+      IPC.terminalRunCommands,
+      IPC.packagesList,
+      IPC.packagesRun
     ]) {
       ipcMain.removeHandler(channel)
     }

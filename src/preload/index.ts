@@ -5,6 +5,8 @@ import {
   type CometflowBridge,
   type GitCloneProgress
 } from '@shared/contracts'
+import type { PackageJobEvent } from '@shared/packages'
+import type { TerminalEvent } from '@shared/terminal'
 
 /**
  * The only bridge between the renderer and the main process. The renderer
@@ -58,7 +60,10 @@ const bridge: CometflowBridge = {
       ipcRenderer.invoke(IPC.projectCreateFolder, parentDirectory, name),
     rename: (relativePath, newName) => ipcRenderer.invoke(IPC.projectRename, relativePath, newName),
     remove: (relativePath) => ipcRenderer.invoke(IPC.projectDelete, relativePath),
-    searchFiles: (includeIgnored) => ipcRenderer.invoke(IPC.projectSearchFiles, includeIgnored)
+    searchFiles: (includeIgnored) => ipcRenderer.invoke(IPC.projectSearchFiles, includeIgnored),
+    previewWrite: (relativePath, content) =>
+      ipcRenderer.invoke(IPC.projectPreviewWrite, relativePath, content),
+    applyWrite: (relativePath, content) => ipcRenderer.invoke(IPC.projectApplyWrite, relativePath, content)
   },
   editorSession: {
     load: () => ipcRenderer.invoke(IPC.editorSessionLoad),
@@ -99,6 +104,39 @@ const bridge: CometflowBridge = {
       ipcRenderer.on(IPC.gitCloneProgress, handler)
       return () => {
         ipcRenderer.removeListener(IPC.gitCloneProgress, handler)
+      }
+    }
+  },
+  search: {
+    project: (request) => ipcRenderer.invoke(IPC.searchProject, request),
+    replaceAll: (request) => ipcRenderer.invoke(IPC.searchReplaceAll, request),
+    replaceOne: (request) => ipcRenderer.invoke(IPC.searchReplaceOne, request)
+  },
+  terminal: {
+    create: () => ipcRenderer.invoke(IPC.terminalCreate),
+    write: (id, data) => ipcRenderer.invoke(IPC.terminalWrite, id, data),
+    kill: (id) => ipcRenderer.invoke(IPC.terminalKill, id),
+    runCommands: () => ipcRenderer.invoke(IPC.terminalRunCommands),
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: TerminalEvent): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC.terminalEvent, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC.terminalEvent, handler)
+      }
+    }
+  },
+  packages: {
+    list: () => ipcRenderer.invoke(IPC.packagesList),
+    run: (request) => ipcRenderer.invoke(IPC.packagesRun, request),
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: PackageJobEvent): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC.packagesEvent, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC.packagesEvent, handler)
       }
     }
   }

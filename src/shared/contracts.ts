@@ -1,4 +1,15 @@
+import type { ApplyPreview } from './code-apply'
+import type { GitHubClientSource } from './github-client'
+import type { PackagesListing, PackageJobEvent, PackageJobRequest } from './packages'
 import type { LanguageId } from './project'
+import type {
+  ProjectReplaceOneRequest,
+  ProjectReplaceRequest,
+  ProjectReplaceResult,
+  ProjectSearchRequest,
+  ProjectSearchResponse
+} from './search'
+import type { RunCommand, TerminalCreateResult, TerminalEvent } from './terminal'
 
 /**
  * The contract between the Electron main process, the preload bridge, and
@@ -57,7 +68,20 @@ export const IPC = {
   gitSetRemote: 'git:set-remote',
   gitChooseCloneTarget: 'git:choose-clone-target',
   gitClone: 'git:clone',
-  gitCloneProgress: 'git:clone-progress'
+  gitCloneProgress: 'git:clone-progress',
+  projectPreviewWrite: 'project:preview-write',
+  projectApplyWrite: 'project:apply-write',
+  searchProject: 'search:project',
+  searchReplaceAll: 'search:replace-all',
+  searchReplaceOne: 'search:replace-one',
+  terminalCreate: 'terminal:create',
+  terminalWrite: 'terminal:write',
+  terminalKill: 'terminal:kill',
+  terminalRunCommands: 'terminal:run-commands',
+  terminalEvent: 'terminal:event',
+  packagesList: 'packages:list',
+  packagesRun: 'packages:run',
+  packagesEvent: 'packages:event'
 } as const
 
 /* -------------------------------------------------------------------------- */
@@ -236,15 +260,14 @@ export interface GitHubUser {
 }
 
 export interface GitHubAuthStatus {
-  /** True when a GitHub OAuth client ID is available from settings or the environment. */
+  /** True when a GitHub OAuth client ID is available (env, settings, or the built-in default). */
   configured: boolean
-  configSource: 'settings' | 'environment' | null
+  configSource: GitHubClientSource | null
   signedIn: boolean
   user: GitHubUser | null
   /** False when Electron safeStorage cannot encrypt on this computer. */
   encryptionAvailable: boolean
   deviceFlowUrl: string
-  developerSettingsUrl: string
 }
 
 export interface DeviceFlowStart {
@@ -469,6 +492,10 @@ export interface CometflowBridge {
     rename: (relativePath: string, newName: string) => Promise<{ path: string }>
     remove: (relativePath: string) => Promise<void>
     searchFiles: (includeIgnored: boolean) => Promise<FileSearchResult>
+    /** Builds a diff preview for AI code without writing anything. */
+    previewWrite: (relativePath: string, content: string) => Promise<ApplyPreview>
+    /** Writes AI code to an existing file or creates a new file inside the open folder. */
+    applyWrite: (relativePath: string, content: string) => Promise<SavedFile>
   }
   editorSession: {
     load: () => Promise<EditorSession>
@@ -504,5 +531,24 @@ export interface CometflowBridge {
     clone: (url: string, parentDirectory: string) => Promise<GitCloneResult>
     /** Subscribe to clone progress. Returns an unsubscribe function. */
     onCloneProgress: (listener: (progress: GitCloneProgress) => void) => () => void
+  }
+  search: {
+    project: (request: ProjectSearchRequest) => Promise<ProjectSearchResponse>
+    replaceAll: (request: ProjectReplaceRequest) => Promise<ProjectReplaceResult>
+    replaceOne: (request: ProjectReplaceOneRequest) => Promise<ProjectReplaceResult>
+  }
+  terminal: {
+    create: () => Promise<TerminalCreateResult>
+    write: (id: string, data: string) => Promise<boolean>
+    kill: (id: string) => Promise<void>
+    runCommands: () => Promise<RunCommand[]>
+    /** Subscribe to terminal output and exit events. Returns an unsubscribe function. */
+    onEvent: (listener: (event: TerminalEvent) => void) => () => void
+  }
+  packages: {
+    list: () => Promise<PackagesListing>
+    run: (request: PackageJobRequest) => Promise<{ jobId: string }>
+    /** Subscribe to package job progress. Returns an unsubscribe function. */
+    onEvent: (listener: (event: PackageJobEvent) => void) => () => void
   }
 }

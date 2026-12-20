@@ -1,6 +1,6 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { join, resolve } from 'node:path'
-import { normalizeGithubClientId } from '@shared/settings'
+import { resolveGithubClientId } from '@shared/github-client'
 import { createMainWindow } from './app-shell/window'
 import { ProjectFiles } from './files/file-service'
 import { GitService } from './git/git-service'
@@ -9,9 +9,12 @@ import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
 import { ModelManager } from './model-manager/model-manager'
+import { PackageService } from './packages/package-service'
+import { SearchService } from './search/search-service'
 import { EditorSessionStore } from './session/editor-session-store'
 import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
+import { TerminalService } from './terminal/terminal-service'
 import { WorkspaceStore } from './workspace/workspace-store'
 
 const APP_NAME = 'Cometflow IDE'
@@ -42,17 +45,19 @@ const githubAuth = new GitHubAuthService({
   tokenStore: githubTokenStore,
   getClientConfig: async () => {
     const settings = await settingsStore.get()
-    const fromSettings = normalizeGithubClientId(settings.githubClientId)
-    if (fromSettings) return { clientId: fromSettings, source: 'settings' as const }
-    const fromEnvironment = normalizeGithubClientId(process.env.COMETFLOW_GITHUB_CLIENT_ID)
-    if (fromEnvironment) return { clientId: fromEnvironment, source: 'environment' as const }
-    return { clientId: null, source: null }
+    return resolveGithubClientId({
+      env: process.env.COMETFLOW_GITHUB_CLIENT_ID,
+      settings: settings.githubClientId
+    })
   }
 })
 const gitService = new GitService({
   getToken: () => githubAuth.getToken(),
   askpassDir: join(dataDir, 'git')
 })
+const searchService = new SearchService({ getRoot: () => projectFiles.rootPath })
+const terminalService = new TerminalService({ getRoot: () => projectFiles.rootPath })
+const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
 
 let mainWindow: BrowserWindow | null = null
 let disposeIpc: (() => void) | null = null
@@ -90,7 +95,10 @@ if (!hasSingleInstanceLock) {
         projectFiles,
         editorSessionStore,
         gitService,
-        githubAuth
+        githubAuth,
+        searchService,
+        terminalService,
+        packageService
       })
       openMainWindow()
 

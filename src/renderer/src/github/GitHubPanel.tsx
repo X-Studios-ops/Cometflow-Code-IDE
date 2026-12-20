@@ -19,11 +19,7 @@ import {
   X
 } from 'lucide-react'
 import type { AppSettings, GitBranch as GitBranchInfo, GitChange, GitCommit } from '@shared/contracts'
-import {
-  CLONE_URL_EXAMPLE,
-  GITHUB_DEVELOPER_SETTINGS_URL,
-  GITHUB_DEVICE_LOGIN_URL
-} from '@shared/git'
+import { CLONE_URL_EXAMPLE, GITHUB_DEVICE_LOGIN_URL } from '@shared/git'
 import { ConfirmDialog } from '@renderer/editor/dialogs'
 import { FileTypeIcon } from '@renderer/editor/fileIcons'
 import { DiffView } from './DiffView'
@@ -282,17 +278,12 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
       )
     }
 
-    const connectButton = (
-      <button
-        type="button"
-        className="btn btn--primary btn--small"
-        disabled={locked || !auth.encryptionAvailable}
-        onClick={() => void git.startSignIn()}
-      >
-        <GitBranch size={14} aria-hidden="true" />
-        Connect GitHub
-      </button>
-    )
+    const sourceLabel =
+      auth.configSource === 'environment'
+        ? 'the COMETFLOW_GITHUB_CLIENT_ID environment variable'
+        : auth.configSource === 'settings'
+          ? 'your saved client ID in Cometflow settings'
+          : 'the Cometflow GitHub app built into this version'
 
     return (
       <section className="git-section" aria-label="GitHub account">
@@ -316,87 +307,62 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
           </p>
         )}
 
-        {auth.configured && (
-          <>
-            <p className="git-copy">
-              Sign in with GitHub&apos;s device code. You never type a token into Cometflow.
-            </p>
-            <div className="git-actions">
-              {connectButton}
+        <p className="git-copy">
+          Sign in with GitHub&apos;s device code. You never type a token into Cometflow.
+        </p>
+        <div className="git-actions">
+          <button
+            type="button"
+            className="btn btn--primary btn--small"
+            disabled={locked || !auth.encryptionAvailable}
+            onClick={() => void git.startSignIn()}
+          >
+            <GitBranch size={14} aria-hidden="true" />
+            Connect GitHub
+          </button>
+          <button
+            type="button"
+            className="git-link"
+            style={{ alignSelf: 'center' }}
+            onClick={() => setClientFormOpen((open) => !open)}
+          >
+            {clientFormOpen ? 'Cancel' : 'Use a different client ID'}
+          </button>
+        </div>
+        <p className="git-hint" style={{ marginTop: 8 }}>
+          Sign-in uses {sourceLabel}. No setup is needed.
+        </p>
+
+        {clientFormOpen && (
+          <form className="git-form" onSubmit={submitClientId}>
+            <label className="git-hint" htmlFor="git-client-id">
+              GitHub OAuth client ID
+            </label>
+            <div className="git-form__row">
+              <input
+                id="git-client-id"
+                className="git-input"
+                type="text"
+                value={clientIdInput}
+                placeholder="Iv1.0123456789abcdef"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={locked}
+                onChange={(event) => setClientIdInput(event.target.value)}
+              />
               <button
-                type="button"
-                className="git-link"
-                style={{ alignSelf: 'center' }}
-                onClick={() => setClientFormOpen((open) => !open)}
+                type="submit"
+                className="btn btn--primary btn--small"
+                disabled={locked || !auth.encryptionAvailable}
               >
-                {clientFormOpen ? 'Hide client ID' : 'Change client ID'}
+                {clientIdInput.trim().length === 0 ? 'Reset to default' : 'Save & connect'}
               </button>
             </div>
-            <p className="git-hint" style={{ marginTop: 8 }}>
-              Client ID from {auth.configSource === 'environment' ? 'the COMETFLOW_GITHUB_CLIENT_ID environment variable' : 'Cometflow settings'}.
+            <p className="git-hint">
+              Only needed for a different OAuth app. The client ID is public. Leave it empty and save to go back to the
+              built-in client ID. <code>COMETFLOW_GITHUB_CLIENT_ID</code> overrides both.
             </p>
-          </>
-        )}
-
-        {(!auth.configured || clientFormOpen) && (
-          <>
-            {!auth.configured && (
-              <>
-                <p className="git-copy">
-                  GitHub sign-in needs a GitHub OAuth app client ID first. This is a one-time setup by the owner:
-                </p>
-                <ol className="git-steps">
-                  <li>
-                    Open{' '}
-                    <button
-                      type="button"
-                      className="git-link"
-                      onClick={() => openExternal(auth.developerSettingsUrl || GITHUB_DEVELOPER_SETTINGS_URL)}
-                    >
-                      GitHub developer settings
-                    </button>{' '}
-                    and choose <strong>New OAuth App</strong>.
-                  </li>
-                  <li>
-                    Give it any name and homepage URL, set the callback URL to <code>http://localhost</code>, then tick{' '}
-                    <strong>Enable Device Flow</strong> and create it.
-                  </li>
-                  <li>
-                    Copy the app&apos;s <strong>Client ID</strong> and paste it here.
-                  </li>
-                </ol>
-              </>
-            )}
-            <form className="git-form" onSubmit={submitClientId}>
-              <label className="git-hint" htmlFor="git-client-id">
-                GitHub OAuth client ID
-              </label>
-              <div className="git-form__row">
-                <input
-                  id="git-client-id"
-                  className="git-input"
-                  type="text"
-                  value={clientIdInput}
-                  placeholder="Iv1.0123456789abcdef"
-                  autoComplete="off"
-                  spellCheck={false}
-                  disabled={locked}
-                  onChange={(event) => setClientIdInput(event.target.value)}
-                />
-                <button
-                  type="submit"
-                  className="btn btn--primary btn--small"
-                  disabled={locked || !auth.encryptionAvailable || clientIdInput.trim().length === 0}
-                >
-                  Save &amp; connect
-                </button>
-              </div>
-              <p className="git-hint">
-                The client ID is public and is saved in your Cometflow settings. You can also set{' '}
-                <code>COMETFLOW_GITHUB_CLIENT_ID</code> before starting the app.
-              </p>
-            </form>
-          </>
+          </form>
         )}
       </section>
     )

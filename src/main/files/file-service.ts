@@ -1,4 +1,4 @@
-import { mkdir, open, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -9,6 +9,7 @@ import type {
   ProjectEntry,
   SavedFile
 } from '@shared/contracts'
+import { createLineDiff, type ApplyPreview } from '@shared/code-apply'
 import {
   BINARY_SNIFF_BYTES,
   MAX_SAVE_LENGTH,
@@ -245,6 +246,111 @@ export class ProjectFiles {
       if (!info.isFile()) throw new Error('That is a folder, not a file.')
 
       await writeFile(target, content, 'utf8')
+      const saved = await stat(target)
+      return { path: this.toRelative(target), size: saved.size }
+    } catch (error) {
+      rethrow(error, name)
+    }
+  }
+
+  /**
+   * Builds a diff preview for writing AI-supplied text to a file, without
+   * writing anything. A missing file is previewed as a new file when its
+   * folder already exists inside the open folder.
+   */
+  async previewWrite(relativePath: string, content: string): Promise<ApplyPreview> {
+    const target = this.resolveInside(relativePath, false)
+    const name = this.displayName(relativePath)
+    const normalized = this.toRelative(target)
+    if (content.length > MAX_SAVE_LENGTH) {
+      throw new Error('The code is too large to write from the chat.')
+    }
+
+    let exists = false
+    let oldText: string | null = null
+    let missing = false
+    try {
+      const info = await lstat(target)
+      exists = true
+      if (!info.isFile() && !info.isSymbolicLink()) throw new Error('That is a folder, not a file.')
+      await this.assertRealInside(target)
+      const real = await stat(target)
+      if (!real.isFile()) throw new Error('That is a folder, not a file.')
+      if (!isEditableFileSize(real.size)) {
+        throw new Error(`"${name}" is too large to compare here. Open it in the editor instead.`)
+      }
+      const buffer = await readFile(target)
+      if (bytesLookBinary(buffer.subarray(0, BINARY_SNIFF_BYTES))) {
+        throw new Error(`"${name}" looks like a binary file. AI code is only applied to text files.`)
+      }
+      try {
+        oldText = new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+      } catch {
+        throw new Error(`"${name}" is not saved as UTF-8 text, so AI code cannot be applied to it.`)
+      }
+    } catch (error) {
+      if (isFsError(error) && error.code === 'ENOENT') {
+        missing = true
+      } else {
+        rethrow(error, name)
+      }
+    }
+
+    if (missing) {
+      const parent = dirname(target)
+      const parentName = this.displayName(dirname(relativePath) === '.' ? '' : dirname(relativePath)) || 'folder'
+      try {
+        await this.assertRealInside(parent)
+        const parentInfo = await stat(parent)
+        if (!parentInfo.isDirectory()) throw new Error(`"${parentName}" is not a folder.`)
+      } catch (error) {
+        if (isFsError(error) && error.code === 'ENOENT') {
+          throw new Error(`The folder for "${name}" does not exist. Create it in the explorer first.`, { cause: error })
+        }
+        rethrow(error, parentName)
+      }
+    }
+
+    const diff = createLineDiff(normalized, oldText, content)
+    return {
+      path: normalized,
+      exists,
+      additions: diff.additions,
+      deletions: diff.deletions,
+      diff: diff.diff,
+      truncated: diff.truncated
+    }
+  }
+
+  /** Writes AI-supplied text to an existing file or creates a new file inside the open folder. */
+  async applyWrite(relativePath: string, content: string): Promise<SavedFile> {
+    const target = this.resolveInside(relativePath, false)
+    const name = this.displayName(relativePath)
+    if (content.length > MAX_SAVE_LENGTH) {
+      throw new Error('The code is too large to write from the chat.')
+    }
+
+    try {
+      if (await pathExists(target)) {
+        await this.assertRealInside(target)
+        const info = await stat(target)
+        if (!info.isFile()) throw new Error('That is a folder, not a file.')
+        await writeFile(target, content, 'utf8')
+      } else {
+        const parent = dirname(target)
+        const parentName = this.displayName(dirname(relativePath) === '.' ? '' : dirname(relativePath)) || 'folder'
+        try {
+          await this.assertRealInside(parent)
+        } catch (error) {
+          if (isFsError(error) && error.code === 'ENOENT') {
+            throw new Error(`The folder for "${name}" does not exist. Create it in the explorer first.`, { cause: error })
+          }
+          rethrow(error, parentName)
+        }
+        const parentInfo = await stat(parent)
+        if (!parentInfo.isDirectory()) throw new Error(`"${parentName}" is not a folder.`)
+        await writeFile(target, content, { encoding: 'utf8', flag: 'wx' })
+      }
       const saved = await stat(target)
       return { path: this.toRelative(target), size: saved.size }
     } catch (error) {

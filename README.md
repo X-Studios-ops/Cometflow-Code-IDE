@@ -14,8 +14,14 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 - Settings dialog for the Ollama address, system prompt, temperature, Enter-to-send, and editor options. Settings are saved locally.
 - Code mode with a real Monaco editor, a real folder tree opened from disk, tabs, quick open, find, a command palette, word wrap, font size, and a problems panel.
 - A GitHub Source Control & Sync panel: GitHub device-flow sign-in, repository detection, clone and init, changes with diffs and staging, commits, push, pull, sync, branches, and history.
+- An integrated terminal: a real shell in the open folder with tabs, run actions for common project commands, clear, kill, and scrollback.
+- A Packages panel for Python (pip) and Node (`package.json` / npm) packages with search, install, upgrade, and uninstall.
+- Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
+- Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 
-Not built yet: a terminal, tool use or AI edits in the editor, model downloads inside the app, and providers other than Ollama.
+GitHub sign-in works out of the box: the app ships with Cometflow's public GitHub OAuth client ID, so you do not need to create an OAuth app.
+
+Not built yet: tool use or autonomous AI edits in the editor, model downloads inside the app, and providers other than Ollama.
 
 ## Code editor
 
@@ -25,7 +31,8 @@ Switch to **Code** from the activity bar. Chat keeps running in the background; 
 - **Open Folder** uses the native folder picker. The explorer shows the real tree with expand/collapse, icons by file type, a filter box, and refresh. You can create files and folders, rename, and delete (with a confirm first).
 - **Guards instead of broken tabs.** Files over 1.5 MB, binary files, and files that are not UTF-8 text are not opened; the editor shows a clear message instead.
 - **Tabs** with a dirty dot per file, a close button that asks before dropping unsaved changes, and a saved session that reopens the last folder and tabs on start.
-- **Quick open** (`Ctrl+P`) jumps to a file by name; **find** (`Ctrl+F`) searches inside the current file; the **command palette** (`Ctrl+Shift+P`) runs the editor actions from this batch.
+- **Quick open** (`Ctrl+P`) jumps to a file by name; **find** (`Ctrl+F`) searches inside the current file; **search in folder** (`Ctrl+Shift+F`) opens project-wide search and replace; the **command palette** (`Ctrl+Shift+P`) runs the editor actions, including the terminal commands.
+- **Status bar** toggles for Problems, Search, and Terminal, next to the theme, word wrap, minimap, and language controls.
 - **Problems panel** shows real diagnostics from Monaco's own language services for open TypeScript, JavaScript, JSON, CSS, and HTML files. It never invents errors, and it says so when a file type is not checked.
 - **Settings → Editor** controls the editor theme, word wrap, minimap, font size (10 to 28), and whether `node_modules`, `.git`, `dist`, and `build` appear in the explorer and quick open (hidden by default).
 
@@ -36,6 +43,8 @@ Switch to **Code** from the activity bar. Chat keeps running in the background; 
 | `Ctrl+P` | Quick open a file by name |
 | `Ctrl+Shift+P` | Command palette |
 | `Ctrl+F` | Find in the current file |
+| `Ctrl+Shift+F` | Search and replace across the open folder |
+| `Ctrl+\`` | Show or hide the terminal |
 | `Ctrl+S` | Save the current file |
 | `Ctrl+Shift+S` | Save all unsaved files |
 | `Ctrl+W` | Close the current tab (asks if it has unsaved changes) |
@@ -48,12 +57,53 @@ On macOS, use `Cmd` instead of `Ctrl`.
 - One file can be up to 1.5 MB to open and 4 MB of text to save. Quick open scans up to 20,000 files, and up to 50 tabs stay open at once.
 - Editor settings and the last session are saved in separate local files. Nothing is uploaded.
 
+## Integrated terminal
+
+Open the terminal with the **Terminal** button in the status bar, the command palette (**Toggle Terminal**), or `Ctrl+\``. It runs a real shell in the open folder and starts in that folder as its working directory.
+
+- **Shells:** PowerShell on Windows, and `$SHELL` (or `bash`/`zsh`) on macOS and Linux. If the shell cannot start, the panel says so with the real error and a link to the shell's download page instead of showing a dead prompt.
+- **Tabs:** create as many terminal instances as you need, switch between them, clear the scrollback with **Clear**, and stop the running shell with **Kill**; the tab then shows the exit message.
+- **Run actions:** the toolbar offers one-click commands detected from the open folder: `npm run dev` (when `package.json` has a `dev` script), `npm start` (when `package.json` has a `start` script), `npm test` (when `package.json` has a `test` script), and `python main.py` (when `main.py` exists).
+- **Input and output:** the panel is a scrollback view with a line-based input row. Type a command, press Enter, and its output streams into the scrollback. The terminal is not a full TTY emulator; interactive full-screen programs are not supported.
+- Terminals are tied to the open folder's working directory and close when the folder closes or changes. You can resize the panel by dragging its top edge, and the scrollback reflows to the new size.
+
+## Packages
+
+Open **Packages** (the box icon) in the activity bar. It lists packages without needing a terminal:
+
+- **Python packages** from `pip list --format=json` and **Node packages** from the `dependencies` and `devDependencies` in the open folder's `package.json`.
+- **Install** with `pip install <name>` or `npm install <name>`, **Upgrade** (`pip install --upgrade <name>` / `npm install <name>@latest`), and **Uninstall** (`pip uninstall -y <name>` / `npm uninstall <name>`).
+- **Live progress and real output:** the job card streams the command's real stdout and stderr and then shows the real exit result. Successful and failed commands are reported exactly as they happened.
+- **Honest missing-tool messages:** when Python, pip, Node.js, or npm is not found, the panel says which one is missing, how to install it, and links to the download page. It never pretends a list is empty when the tool is absent.
+- **Search and filter:** filter the installed lists by name, or narrow to Python or Node.
+- Package names are checked before any command runs. Commands are started directly (no shell), with `NO_COLOR=1`, in the open folder for Node packages.
+
+## Search and replace
+
+Press `Ctrl+Shift+F`, click **Search** in the status bar, or run **Search in Folder…** from the command palette. The search view replaces the explorer sidebar while it is open.
+
+- **Query options:** case-sensitive and regular-expression toggles, plus comma-separated **include** and **exclude** globs (`*` matches inside one folder, `**` across folders, `?` matches one character). `node_modules`, `.git`, `dist`, and `build` are always skipped, along with binary files, non-UTF-8 files, and files over 1.5 MB.
+- **Results** are grouped by file with a match count and line numbers. The matching text is highlighted. Click a result to open the file at that line and column.
+- **Replace:** enter replacement text, then **Replace all** or the per-result replace button. A confirm dialog shows the exact number of files and matches that will change before anything is written. After replacing, open tabs are reloaded; a tab with unsaved changes is left alone and you are told why.
+- Search and replace run in the main process against the real files in the open folder, so nothing outside the folder can be read or changed.
+
+## Apply AI code to files
+
+When a chat reply contains a fenced code block whose info string names a file, the block shows an **Apply to file** button next to **Copy**. Accepted info strings include `ts title="src/app.ts"`, `ts file=src/app.ts`, `ts path: src/app.ts`, and a bare path such as `ts src/app.ts`.
+
+1. Click **Apply to file**. Cometflow reads the current file and builds a line-by-line diff.
+2. The preview shows whether this changes an existing file or creates a new one (only inside an open folder, and only inside an existing parent folder), with `+`/`-` counts and colored diff lines.
+3. Nothing is written until you press **Apply to file** in the dialog. **Cancel** (or Escape) closes the preview without touching the file.
+4. After applying, the file on disk is written and an open, clean tab for it reloads. A tab with unsaved changes is not overwritten; you are told to save or discard it first.
+
+The button appears only when a folder is open in Code mode and the reply has finished streaming. Absolute paths, `..`, and URL-like targets are rejected by the shared parser and by the main process.
+
 ## GitHub Source Control
 
 Switch to **Source** (the branch icon) in the activity bar to open **GitHub Source Control & Sync**. It uses the `git` program on your computer. If git is missing, the panel says so and links to the download; it never fakes a result.
 
 - **Connect GitHub** signs in with GitHub's official device flow. Cometflow shows a code and a button that opens `github.com/login/device`, polls until you approve, and then shows your avatar and a Sign out action. The token is stored encrypted with Electron `safeStorage` and never appears in logs, arguments, or the UI. You never type a token into the app.
-  - Sign-in needs a GitHub OAuth app **Client ID** (public, no secret). Create one at [GitHub developer settings](https://github.com/settings/developers) with **Enable Device Flow** ticked, then paste the Client ID under Connect GitHub. You can also set `COMETFLOW_GITHUB_CLIENT_ID` before starting the app. Without a client ID, the panel shows these setup steps instead of a dead button.
+  - **No setup is needed:** Cometflow ships with its public GitHub OAuth app Client ID, so **Connect GitHub** works out of the box. The client ID is public and there is no client secret. The environment variable `COMETFLOW_GITHUB_CLIENT_ID` overrides the default, and the panel's optional **Use a different client ID** form saves another ID in local settings (leave it empty and save to return to the default). The panel shows which source is in use: default, settings, or environment.
 - **Repository** detects the git repository of the folder open in Code mode (including a parent repository) and shows the current branch, remote URL, and ahead/behind counts. When the folder is not a repository, you can **Clone Repository** (GitHub URL, target folder picker, live progress) or **Initialize repository**. Remote URLs can be added or changed in the panel.
 - **Changes** lists staged, modified, untracked, deleted, renamed, and conflicting files. Tick a file to stage or unstage it, use **Stage all** / **Unstage all**, and click a file to see its real git diff.
 - **Commit** takes a message and creates a commit from the staged files. **Commit & push** commits and pushes in one action. Nothing is committed until you click.
@@ -81,6 +131,9 @@ src/
     files/                  Project folder access, path checks, file guards
     git/                    System git runner, askpass helper, GitService (status, diff, commit, push/pull/sync, clone)
     github/                 GitHub device-flow sign-in, encrypted token store
+    search/                 Project-wide search and replace service
+    packages/               pip and npm package listing and job runner
+    terminal/               Real shell sessions tied to the open folder
     model-manager/          Connects settings to providers; detects models
     session/                editor-session.json store (last folder and tabs)
     settings/               settings.json store
@@ -93,9 +146,11 @@ src/
     app-shell/              App layout, sidebar, title bar, theme, toast
     model-manager/          Model picker and catalog hook
     workspace/              Empty state, thread list, workspace state hook
-    chat/                   Chat view, Markdown rendering, composer, chat hook
-    editor/                 Monaco setup, explorer, tabs, status bar, quick pick, problems
+    chat/                   Chat view, Markdown rendering, composer, apply-code diff dialog, chat hook
+    editor/                 Monaco setup, explorer, tabs, search view, status bar, quick pick, problems
     github/                 GitHub Source Control & Sync panel, diff view, git hook
+    packages/               Packages panel and package state hook
+    terminal/               Terminal panel, tabs, and terminal state hook
     settings/               Settings dialog and settings hook
   shared/                   Types, IPC channels, sanitizers, editor and project logic
 build/                      App icon files
@@ -109,6 +164,7 @@ The UI has no Node access and no network access. All Ollama calls and disk write
 - Node.js 22.12 or newer and npm
 - [Ollama](https://ollama.com/download) for local models
 - [Git](https://git-scm.com/downloads) for the GitHub Source Control & Sync panel (the rest of the app works without it)
+- Optional: Python with pip for the Python side of the Packages panel, and Node.js with npm for the Node side and `npm` Run actions. The panel says so with install links when either is missing.
 
 ## Setup
 
@@ -141,7 +197,7 @@ Cometflow checks `http://127.0.0.1:11434` by default. Change the address in **Se
 | `npm run dev` | Starts the app in development mode with hot reload |
 | `npm run typecheck` | Type-checks the main/preload code and the renderer |
 | `npm run lint` | Runs ESLint over the whole project |
-| `npm test` | Runs the Vitest tests for editor, file, settings, session, git, and GitHub auth logic |
+| `npm test` | Runs the Vitest tests for editor, file, search, packages, terminal, apply-code, settings, session, git, and GitHub auth logic |
 | `npm run build` | Type-checks, then builds `out/` |
 | `npm start` | Runs the production build |
 | `npm run dist:win` | Builds the Windows installer and portable EXE into `release/` |
@@ -165,7 +221,7 @@ On Linux: `~/.config/Cometflow IDE/`. On macOS: `~/Library/Application Support/C
 
 `github-auth.json` holds the GitHub sign-in. The token inside it is encrypted with Electron `safeStorage` (the system keyring) and cannot be read on another computer. The `git` folder holds the small askpass helper script that git calls for HTTPS credentials; the script contains no token.
 
-Set `COMETFLOW_USER_DATA` to use a different folder, for example while developing or testing. Set `COMETFLOW_GITHUB_CLIENT_ID` to supply the GitHub OAuth app client ID without saving it in settings.
+Set `COMETFLOW_USER_DATA` to use a different folder, for example while developing or testing. The app ships with a default GitHub OAuth client ID, so sign-in works without configuration; set `COMETFLOW_GITHUB_CLIENT_ID` only to override that default.
 
 If you point the Ollama address at a server on another machine, chats go to that server. The Settings dialog warns when the address is not on this computer.
 

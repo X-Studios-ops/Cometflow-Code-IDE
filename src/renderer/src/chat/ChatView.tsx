@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ChatThread } from '@shared/contracts'
+import type { ApplyCodeHandler } from './MarkdownContent'
 import { MessageItem } from './MessageItem'
 import './chat.css'
 
@@ -7,7 +8,7 @@ import './chat.css'
  * Shows the messages of one conversation. It stays pinned to the bottom
  * while a reply streams, unless the user scrolls up to read.
  */
-export function ChatView({ thread }: { thread: ChatThread }) {
+export function ChatView({ thread, onApplyCode }: { thread: ChatThread; onApplyCode?: ApplyCodeHandler }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const atBottomRef = useRef(true)
   const lastUserMessageIdRef = useRef<string | null>(null)
@@ -61,7 +62,7 @@ export function ChatView({ thread }: { thread: ChatThread }) {
     <div className="chat" ref={rootRef}>
       <div className="chat__inner">
         {thread.messages.map((message) => (
-          <MessageItem key={message.id} message={message} />
+          <MessageItem key={message.id} message={message} onApplyCode={onApplyCode} />
         ))}
       </div>
     </div>

@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  SquareTerminal,
   Sun,
   TextWrap,
   Trash2,
@@ -36,8 +37,11 @@ import { Explorer } from './Explorer'
 import { MonacoEditor, type EditorCursor, type EditorHandle, type EditorProblem } from './MonacoEditor'
 import { ProblemsPanel } from './ProblemsPanel'
 import { QuickPick, type QuickPickItem } from './QuickPick'
+import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TabBar } from './TabBar'
+import { TerminalPanel } from '@renderer/terminal/TerminalPanel'
+import { useTerminal } from '@renderer/terminal/useTerminal'
 import { FileTypeIcon } from './fileIcons'
 import type { EditorWorkspaceController } from './useEditorWorkspace'
 import './editor.css'
@@ -97,6 +101,8 @@ export function EditorWorkspace({
   const [cursor, setCursor] = useState<EditorCursor | null>(null)
   const [problems, setProblems] = useState<EditorProblem[]>([])
   const [problemsOpen, setProblemsOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const terminal = useTerminal(folder?.path ?? null)
   const [quickOpenOpen, setQuickOpenOpen] = useState(false)
   const [quickFiles, setQuickFiles] = useState<string[] | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -172,6 +178,36 @@ export function EditorWorkspace({
     setQuickOpenOpen(false)
     setPaletteOpen(true)
   }, [])
+
+  const openSearch = useCallback(() => {
+    if (!folder) return
+    setSearchOpen(true)
+  }, [folder])
+
+  const closeSearch = useCallback(() => setSearchOpen(false), [])
+
+  const handleOpenMatch = useCallback(
+    (path: string, line: number, column: number) => {
+      void controller.openFile(path).then(() => {
+        void controller.revealPath(path)
+        setPendingLocation({ path, line, column })
+      })
+    },
+    [controller]
+  )
+
+  const handleSearchReplaced = useCallback(
+    (paths: string[]) => {
+      void controller.refreshTree()
+      for (const path of paths) void controller.reloadFile(path)
+    },
+    [controller]
+  )
+
+  // Project search belongs to the open folder; leave it when the folder closes.
+  useEffect(() => {
+    if (!folder) setSearchOpen(false)
+  }, [folder])
 
   const quickItems = useMemo<QuickPickItem[]>(
     () =>
@@ -584,9 +620,40 @@ export function EditorWorkspace({
         icon: <FolderOpen size={15} />,
         keywords: 'node_modules git dist build noise',
         run: () => onChangeSettings({ showIgnoredFolders: !settings.showIgnoredFolders })
-      }
+      },
+      {
+        id: 'search-folder',
+        label: 'Search in Folder…',
+        group: 'Search',
+        shortcut: `${MOD_KEY}+${IS_MAC ? '⇧' : 'Shift'}+F`,
+        icon: <Search size={15} />,
+        keywords: 'find replace grep project',
+        run: openSearch
+      },
+      {
+        id: 'toggle-terminal',
+        label: 'Toggle Terminal',
+        group: 'Terminal',
+        shortcut: `${MOD_KEY}+\``,
+        icon: <SquareTerminal size={15} />,
+        keywords: 'shell console powershell bash',
+        run: () => terminal.toggle()
+      },
+      ...terminal.commands.map((command) => ({
+        id: `run-${command.id}`,
+        label: `Run: ${command.label}`,
+        group: 'Terminal',
+        icon: <SquareTerminal size={15} />,
+        keywords: `terminal run ${command.description}`,
+        run: () => {
+          void terminal.runCommand(command.command)
+        }
+      }))
     ]
       .filter((command) => {
+        if (command.id === 'search-folder' || command.id === 'toggle-terminal' || command.id.startsWith('run-')) {
+          return hasFolder
+        }
         switch (command.id) {
           case 'save':
           case 'close-tab':
@@ -629,6 +696,7 @@ export function EditorWorkspace({
     handleRename,
     onChangeSettings,
     openQuickOpen,
+    openSearch,
     selection,
     settings.editorFontSize,
     settings.editorMinimap,
@@ -637,6 +705,7 @@ export function EditorWorkspace({
     settings.showIgnoredFolders,
     tabs.length,
     tabsState,
+    terminal,
     toggleMinimap,
     toggleTheme,
     toggleWordWrap
@@ -678,6 +747,8 @@ export function EditorWorkspace({
     closeTab: (_path: string) => undefined as void,
     openQuickOpen: () => undefined as void,
     openPalette: () => undefined as void,
+    openSearch: () => undefined as void,
+    toggleTerminal: () => undefined as void,
     find: () => undefined as void
   })
 
@@ -697,6 +768,8 @@ export function EditorWorkspace({
       },
       openQuickOpen,
       openPalette,
+      openSearch,
+      toggleTerminal: () => terminal.toggle(),
       find: () => editorRef.current?.find()
     }
   })
@@ -725,10 +798,20 @@ export function EditorWorkspace({
         if (event.shiftKey) actions.openPalette()
         else actions.openQuickOpen()
       } else if (key === 'f') {
+        if (event.shiftKey) {
+          event.preventDefault()
+          event.stopPropagation()
+          actions.openSearch()
+          return
+        }
         if (!actions.hasActiveTab) return
         event.preventDefault()
         event.stopPropagation()
         actions.find()
+      } else if (key === '`') {
+        event.preventDefault()
+        event.stopPropagation()
+        actions.toggleTerminal()
       }
     }
 
@@ -750,6 +833,9 @@ export function EditorWorkspace({
 
   return (
     <>
+      {searchOpen ? (
+        <SearchView onClose={closeSearch} onOpenMatch={handleOpenMatch} onReplaced={handleSearchReplaced} />
+      ) : (
       <Explorer
         folder={folder}
         tree={tree}
@@ -787,6 +873,7 @@ export function EditorWorkspace({
         onSearchFiles={controller.searchFiles}
         onOpenSettings={onOpenSettings}
       />
+      )}
 
       <main className={`editor-main${dark ? ' editor-shell--dark' : ''}`} aria-label="Editor">
         <TabBar
@@ -821,6 +908,7 @@ export function EditorWorkspace({
             }}
             onQuickOpen={openQuickOpen}
             onCommandPalette={openPalette}
+            onSearchProject={openSearch}
           />
 
           {tabs.length === 0 && (
@@ -910,6 +998,20 @@ export function EditorWorkspace({
                     </dt>
                     <dd>Find in the current file</dd>
                   </div>
+                  <div>
+                    <dt>
+                      <kbd>
+                        {MOD_KEY}+{IS_MAC ? '⇧' : 'Shift'}+F
+                      </kbd>
+                    </dt>
+                    <dd>Search and replace across the folder</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <kbd>{MOD_KEY}+`</kbd>
+                    </dt>
+                    <dd>Show or hide the terminal</dd>
+                  </div>
                 </dl>
               </div>
             </div>
@@ -943,12 +1045,16 @@ export function EditorWorkspace({
           />
         )}
 
+        <TerminalPanel controller={terminal} />
+
         <StatusBar
           cursor={cursor}
           language={activeTab?.language ?? null}
           sizeBytes={sizeBytes}
           problems={problems}
           problemsOpen={problemsOpen}
+          searchOpen={searchOpen}
+          terminalOpen={terminal.open}
           theme={settings.editorTheme}
           wordWrap={settings.editorWordWrap}
           minimap={settings.editorMinimap}
@@ -957,6 +1063,11 @@ export function EditorWorkspace({
           onToggleWordWrap={toggleWordWrap}
           onToggleMinimap={toggleMinimap}
           onToggleProblems={() => setProblemsOpen((value) => !value)}
+          onToggleSearch={() => {
+            if (searchOpen) setSearchOpen(false)
+            else openSearch()
+          }}
+          onToggleTerminal={() => terminal.toggle()}
         />
       </main>
 

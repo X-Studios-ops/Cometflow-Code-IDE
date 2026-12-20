@@ -5,7 +5,8 @@ import type {
   GitHubAuthStatus,
   GitHubUser
 } from '@shared/contracts'
-import { GITHUB_DEVELOPER_SETTINGS_URL, GITHUB_DEVICE_LOGIN_URL } from '@shared/git'
+import { GITHUB_DEVICE_LOGIN_URL } from '@shared/git'
+import type { GitHubClientSource } from '@shared/github-client'
 import type { GitHubTokenStore } from './token-store'
 
 export const GITHUB_DEVICE_CODE_URL = 'https://github.com/login/device/code'
@@ -20,7 +21,7 @@ const USER_AGENT = 'Cometflow-IDE'
 
 export interface GitHubClientConfig {
   clientId: string | null
-  source: 'settings' | 'environment' | null
+  source: GitHubClientSource | null
 }
 
 export interface GitHubAuthOptions {
@@ -77,8 +78,7 @@ export class GitHubAuthService {
       signedIn: stored !== null,
       user: stored?.user ?? null,
       encryptionAvailable: this.options.tokenStore.isEncryptionAvailable(),
-      deviceFlowUrl: GITHUB_DEVICE_LOGIN_URL,
-      developerSettingsUrl: GITHUB_DEVELOPER_SETTINGS_URL
+      deviceFlowUrl: GITHUB_DEVICE_LOGIN_URL
     }
   }
 
@@ -92,7 +92,7 @@ export class GitHubAuthService {
     const config = await this.options.getClientConfig()
     if (!config.clientId) {
       throw new Error(
-        'GitHub sign-in is not set up yet. Add a GitHub OAuth client ID in the panel, or set COMETFLOW_GITHUB_CLIENT_ID.'
+        'GitHub sign-in is not available because no GitHub OAuth client ID is configured. Set COMETFLOW_GITHUB_CLIENT_ID and restart the app.'
       )
     }
 

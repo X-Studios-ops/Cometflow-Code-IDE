@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import type { AppInfo, AppSettings } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
+import { ApplyCodeDialog } from '@renderer/chat/ApplyCodeDialog'
 import { ChatView } from '@renderer/chat/ChatView'
+import type { ApplyCodeRequest } from '@renderer/chat/MarkdownContent'
 import { Composer } from '@renderer/chat/Composer'
 import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
+import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
 import { useModelManager } from '@renderer/model-manager/useModelManager'
 import { SettingsDialog } from '@renderer/settings/SettingsDialog'
@@ -37,6 +40,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   const [draft, setDraft] = useState('')
   const [focusToken, setFocusToken] = useState(0)
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [applyRequest, setApplyRequest] = useState<ApplyCodeRequest | null>(null)
 
   const toastIdRef = useRef(0)
   const autoSelectingRef = useRef(false)
@@ -166,6 +170,22 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     [openEditorFile]
   )
 
+  // AI code blocks can only be applied to files inside an open folder.
+  const canApplyCode = editor.folder !== null
+  const handleRequestApply = useCallback((request: ApplyCodeRequest) => {
+    setApplyRequest(request)
+  }, [])
+
+  const reloadEditorFile = editor.reloadFile
+  const handleCodeApplied = useCallback(
+    (saved: { path: string }) => {
+      setApplyRequest(null)
+      showToast(`Applied to ${saved.path}`)
+      void reloadEditorFile(saved.path)
+    },
+    [reloadEditorFile, showToast]
+  )
+
   const handleSelectThread = useCallback(
     (id: string) => {
       if (id === workspaceState.activeThreadId) return
@@ -250,6 +270,8 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
             onChangeSettings={handleChangeSettings}
             onOpenSettings={() => setSettingsOpen(true)}
           />
+        ) : mode === 'packages' ? (
+          <PackagesPanel folderPath={editor.folder?.path ?? null} settings={settings} />
         ) : mode === 'git' ? (
           <GitHubPanel
             folderPath={editor.folder?.path ?? null}
@@ -305,7 +327,11 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
 
               <div className="main__scroll">
                 {activeThread ? (
-                  <ChatView key={activeThread.id} thread={activeThread} />
+                  <ChatView
+                    key={activeThread.id}
+                    thread={activeThread}
+                    onApplyCode={canApplyCode ? handleRequestApply : undefined}
+                  />
                 ) : (
                   <EmptyState onPickPrompt={handlePickPrompt} />
                 )}
@@ -335,6 +361,14 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
           dataPath={appInfo?.dataPath}
           onSave={handleSaveSettings}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {applyRequest && (
+        <ApplyCodeDialog
+          request={applyRequest}
+          onClose={() => setApplyRequest(null)}
+          onApplied={handleCodeApplied}
         />
       )}
 

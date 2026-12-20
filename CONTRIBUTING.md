@@ -34,6 +34,9 @@ Use `COMETFLOW_USER_DATA=/tmp/cometflow-dev npm run dev` to keep test settings a
 | `src/main/files/` | Project folder access: listing, read/write, search, path containment |
 | `src/main/git/` | System git runner, askpass helper, `GitService` (status, diffs, staging, commit, push/pull/sync, branches, clone) |
 | `src/main/github/` | GitHub device-flow sign-in and the encrypted token store |
+| `src/main/search/` | Project-wide search and replace over the open folder |
+| `src/main/packages/` | pip and npm package listing, install, upgrade, and uninstall jobs |
+| `src/main/terminal/` | Real shell sessions tied to the open folder |
 | `src/main/model-manager/` | Chooses the provider, detects models, prepares chat context |
 | `src/main/session/` | Local editor session store (last folder and open tabs) |
 | `src/main/settings/` | Local settings store |
@@ -46,6 +49,8 @@ Use `COMETFLOW_USER_DATA=/tmp/cometflow-dev npm run dev` to keep test settings a
 | `src/renderer/src/chat/` | Messages, Markdown, composer, streaming state |
 | `src/renderer/src/editor/` | Monaco setup, explorer, tabs, status bar, quick pick, problems, dialogs |
 | `src/renderer/src/github/` | GitHub Source Control & Sync panel, diff view, git state hook |
+| `src/renderer/src/packages/` | Packages panel and package state hook |
+| `src/renderer/src/terminal/` | Terminal panel, tabs, and terminal state hook |
 | `src/renderer/src/settings/` | Settings dialog and state |
 | `src/shared/` | Types and helpers used by both sides; tests live next to the logic they cover |
 
@@ -83,7 +88,11 @@ Then test by hand with Ollama running and stopped:
 - Editor file actions: create a file and a folder, rename one, delete one (confirm first), and refresh the explorer.
 - Editor shortcuts: `Ctrl+P`, `Ctrl+F`, `Ctrl+Shift+P`, `Ctrl+W` on a tab with unsaved changes, word wrap, font size, minimap, and the theme switch.
 - Problems: open a TypeScript or JSON file with a real mistake and confirm the problems panel lists it with the correct line; fix it and confirm the entry goes away.
-- Source Control sign-in: with no client ID configured, the panel shows the setup steps. With a client ID, **Connect GitHub** shows a device code, opens `github.com/login/device`, and finishes with your avatar after you approve. **Sign out** asks first and removes the saved sign-in.
+- Source Control sign-in: with no configuration, the panel says the default client ID is in use (no OAuth-app setup text is shown). **Connect GitHub** shows a device code, opens `github.com/login/device`, and finishes with your avatar after you approve. **Sign out** asks first and removes the saved sign-in. Set `COMETFLOW_GITHUB_CLIENT_ID` and confirm the panel reports the environment as the source.
+- Terminal: open it from the status bar and with `Ctrl+\``. Run a command, confirm output streams into the scrollback, create a second tab, switch tabs, **Clear**, **Kill**, and confirm the tab ends. Use a Run action (`npm run dev`, `npm start`, `npm test`, `python main.py`). Confirm the working directory is the open folder, change folders and confirm terminals close. Drag the panel edge to resize.
+- Packages: open **Packages** and confirm the pip list appears, the Node list appears when the folder has `package.json`, and search and the manager filter work. Install a small package, upgrade it, and uninstall it while watching live output. Rename or hide `python`/`npm` from `PATH` and confirm the panel states what is missing with an install link.
+- Search and replace: press `Ctrl+Shift+F`, search with include/exclude globs, case and regex toggles, click a result and confirm the file opens at the line, then **Replace all** and **Replace one** with the confirm dialog's file and match counts. Confirm open tabs reload and a dirty tab is left untouched.
+- Apply AI code: ask the model for a code block with a file path (for example ` ```ts title="src/demo.ts" `), confirm **Apply to file** appears only after the reply finishes, open the diff preview, press **Cancel** and confirm the file is unchanged, then apply and confirm the file on disk and the open tab update. Test an existing file and a new file.
 - Source Control repository: open a folder that is a git repository and confirm the branch, remote, and ahead/behind counts. Open a plain folder and confirm **Initialize repository** works, and **Clone Repository** clones a GitHub repository with progress and opens the new folder. Remove git from `PATH` and confirm the panel says git is missing and links to the download.
 - Source Control changes: edit, add, and delete files; confirm the groups, status letters, and diff previews. Stage and unstage single files and all files. Commit with an empty message and with nothing staged and confirm both are refused. Run **Commit & push** and check the remote.
 - Source Control remote: **Push**, **Pull**, **Fetch**, and **Sync** against a real remote. Change the same file in two clones to create a conflict and confirm Pull reports the conflict, lists the files, and **Abort merge** asks first.

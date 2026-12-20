@@ -1,4 +1,4 @@
-import { CircleExclamationPoint, Map as MapIcon, Moon, Sun, TextWrap } from 'lucide-react'
+import { CircleExclamationPoint, Map as MapIcon, Moon, Search, SquareTerminal, Sun, TextWrap } from 'lucide-react'
 import type { EditorTheme } from '@shared/contracts'
 import { formatFileSize, languageLabel, type LanguageId } from '@shared/project'
 import type { EditorCursor, EditorProblem } from './MonacoEditor'
@@ -10,6 +10,8 @@ interface StatusBarProps {
   sizeBytes: number | null
   problems: EditorProblem[]
   problemsOpen: boolean
+  searchOpen: boolean
+  terminalOpen: boolean
   theme: EditorTheme
   wordWrap: boolean
   minimap: boolean
@@ -18,6 +20,8 @@ interface StatusBarProps {
   onToggleWordWrap: () => void
   onToggleMinimap: () => void
   onToggleProblems: () => void
+  onToggleSearch: () => void
+  onToggleTerminal: () => void
 }
 
 function problemSummary(problems: EditorProblem[]): string {
@@ -41,6 +45,8 @@ export function StatusBar({
   sizeBytes,
   problems,
   problemsOpen,
+  searchOpen,
+  terminalOpen,
   theme,
   wordWrap,
   minimap,
@@ -48,7 +54,9 @@ export function StatusBar({
   onToggleTheme,
   onToggleWordWrap,
   onToggleMinimap,
-  onToggleProblems
+  onToggleProblems,
+  onToggleSearch,
+  onToggleTerminal
 }: StatusBarProps) {
   const hasErrors = problems.some((problem) => problem.severity === 'error')
 
@@ -65,6 +73,26 @@ export function StatusBar({
       </div>
 
       <div className="status-bar__group">
+        <button
+          type="button"
+          className={`status-item status-item--button${searchOpen ? ' status-item--active' : ''}`}
+          onClick={onToggleSearch}
+          aria-pressed={searchOpen}
+          title="Search across the open folder"
+        >
+          <Search size={13} aria-hidden="true" />
+          <span>Search</span>
+        </button>
+        <button
+          type="button"
+          className={`status-item status-item--button${terminalOpen ? ' status-item--active' : ''}`}
+          onClick={onToggleTerminal}
+          aria-pressed={terminalOpen}
+          title="Show or hide the terminal"
+        >
+          <SquareTerminal size={13} aria-hidden="true" />
+          <span>Terminal</span>
+        </button>
         <button
           type="button"
           className={`status-item status-item--button${problemsOpen ? ' status-item--active' : ''}${hasErrors ? ' status-item--error' : ''}`}
