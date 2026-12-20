@@ -24,6 +24,13 @@ GitHub sign-in works out of the box: the app ships with Cometflow's public GitHu
 
 Not built yet: tool use or autonomous AI edits in the editor, model downloads inside the app, and providers other than Ollama.
 
+## Screenshots
+
+![Chat view](docs/screenshots/chat.png)
+![Code editor](docs/screenshots/code.png)
+![Source control](docs/screenshots/source.png)
+![Models panel](docs/screenshots/models.png)
+
 ## Code editor
 
 Switch to **Code** from the activity bar. Chat keeps running in the background; open tabs and the folder stay as you left them.

@@ -15,6 +15,7 @@ import type {
   GitRepositoryInfo,
   GitSnapshot
 } from '@shared/contracts'
+import type { AppSettings } from '@shared/contracts'
 import {
   CLONE_URL_EXAMPLE,
   GIT_DOWNLOAD_URL,
@@ -49,6 +50,7 @@ const GIT_VERSION_TIMEOUT_MS = 10_000
 
 export interface GitServiceOptions {
   gitPath?: string
+  getSettings?: () => Promise<AppSettings>
   /** Returns the stored GitHub token, or null when signed out. */
   getToken?: () => Promise<string | null>
   /** Folder where the git askpass script is written. */
@@ -124,13 +126,18 @@ export class GitService {
     }
   }
 
-  private local(root: string, args: string[], timeoutMs = LOCAL_TIMEOUT_MS): Promise<GitRunResult> {
+  private local(
+    root: string,
+    args: string[],
+    timeoutMs = LOCAL_TIMEOUT_MS,
+    envOverride?: NodeJS.ProcessEnv
+  ): Promise<GitRunResult> {
     return this.runner.run(
       root,
       ['-c', 'core.quotepath=false', '-c', 'color.ui=false', ...args],
       {
         timeoutMs,
-        env: { ...process.env, LC_ALL: 'C', LANG: 'C', GIT_TERMINAL_PROMPT: '0' }
+        env: envOverride ?? { ...process.env, LC_ALL: 'C', LANG: 'C', GIT_TERMINAL_PROMPT: '0' }
       }
     )
   }
@@ -544,7 +551,14 @@ export class GitService {
       return this.failure('nothing-to-commit', 'Nothing is staged. Stage at least one file before you commit.')
     }
 
-    const result = await this.local(root, ['commit', '-m', message], COMMIT_TIMEOUT_MS)
+    const settings = (await this.options.getSettings?.()) ?? null
+    const env: NodeJS.ProcessEnv = { ...process.env, LC_ALL: 'C', LANG: 'C', GIT_TERMINAL_PROMPT: '0' }
+    if (settings?.gitAuthorName) env.GIT_AUTHOR_NAME = settings.gitAuthorName
+    if (settings?.gitAuthorEmail) env.GIT_AUTHOR_EMAIL = settings.gitAuthorEmail
+    if (settings?.gitAuthorName) env.GIT_COMMITTER_NAME = settings.gitAuthorName
+    if (settings?.gitAuthorEmail) env.GIT_COMMITTER_EMAIL = settings.gitAuthorEmail
+
+    const result = await this.local(root, ['commit', '-m', message], COMMIT_TIMEOUT_MS, env)
     const text = combineOutput(result)
     if (result.code !== 0) {
       const failure = classifyGitFailure(text, 'Git could not create the commit.')

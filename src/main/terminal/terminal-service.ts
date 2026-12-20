@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import type { AppSettings } from '@shared/contracts'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -41,6 +42,7 @@ interface Session {
 
 export interface TerminalServiceOptions {
   getRoot: () => string | null
+  getSettings?: () => Promise<AppSettings>
   /** Test seam for starting the shell program. */
   spawner?: TerminalSpawner
   platform?: string
@@ -81,6 +83,17 @@ export class TerminalService {
       SHELL: this.env.SHELL,
       COMSPEC: this.env.COMSPEC
     })
+
+    try {
+      const settings = await this.options.getSettings?.()
+      const preferred = settings?.terminalShell?.trim()
+      if (preferred) {
+        const label = preferred.split(/[\\/]/).pop() ?? preferred
+        candidates.unshift({ command: preferred, args: [], label })
+      }
+    } catch {
+      // Fall back to automatic shell detection.
+    }
     for (const candidate of candidates) {
       const child = await this.trySpawn(candidate, root)
       if (!child) continue

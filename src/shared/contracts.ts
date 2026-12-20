@@ -21,6 +21,10 @@ import type { RunCommand, TerminalCreateResult, TerminalEvent } from './terminal
 export const IPC = {
   appInfo: 'app:info',
   appOpenExternal: 'app:open-external',
+  appGetLogPath: 'app:get-log-path',
+  appOpenLogFile: 'app:open-log-file',
+  appLogError: 'app:log-error',
+  appCheckForUpdates: 'app:check-for-updates',
   clipboardWriteText: 'clipboard:write-text',
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
@@ -93,6 +97,7 @@ export const IPC = {
 /* -------------------------------------------------------------------------- */
 
 export type EditorTheme = 'light' | 'dark'
+export type AppTheme = 'light' | 'dark' | 'system'
 
 export interface AppSettings {
   /** Base address of the Ollama server, without a trailing slash. */
@@ -104,6 +109,16 @@ export interface AppSettings {
   sendOnEnter: boolean
   /** Editor color theme. The editor switches; the rest of the app stays light. */
   editorTheme: EditorTheme
+  /** Application color theme. */
+  appTheme: AppTheme
+  /** Editor tab size in spaces. */
+  editorTabSize: number
+  /** Preferred terminal shell command, or null for automatic. */
+  terminalShell: string | null
+  /** Git author name used for commits. */
+  gitAuthorName: string
+  /** Git author email used for commits. */
+  gitAuthorEmail: string
   editorWordWrap: boolean
   editorMinimap: boolean
   editorFontSize: number
@@ -471,6 +486,14 @@ export interface AppInfo {
   dataPath: string
 }
 
+export interface UpdateCheckResult {
+  currentVersion: string
+  latestVersion: string | null
+  releaseUrl: string | null
+  hasUpdate: boolean
+  message: string
+}
+
 /**
  * The API exposed on `window.cometflow` by the preload script.
  * The renderer has no direct access to Node, Electron, or the network.
@@ -480,6 +503,10 @@ export interface CometflowBridge {
   app: {
     getInfo: () => Promise<AppInfo>
     openExternal: (url: string) => Promise<void>
+    getLogPath: () => Promise<string>
+    openLogFile: () => Promise<void>
+    logError: (message: string) => Promise<void>
+    checkForUpdates: () => Promise<UpdateCheckResult>
   }
   clipboard: {
     writeText: (text: string) => Promise<void>

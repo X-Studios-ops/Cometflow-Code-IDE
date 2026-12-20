@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type WebContents } from 'electron'
 import { IPC, type ChatStreamRequest, type ChatTurn, type ModelPullEvent } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import { MAX_COMMIT_MESSAGE_LENGTH } from '@shared/git'
@@ -26,6 +26,7 @@ import type { SearchService } from '../search/search-service'
 import type { EditorSessionStore } from '../session/editor-session-store'
 import type { SettingsStore } from '../settings/settings-store'
 import type { TerminalService } from '../terminal/terminal-service'
+import type { AppLogger } from '../logging/logger'
 import type { WorkspaceStore } from '../workspace/workspace-store'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
@@ -44,6 +45,7 @@ interface RegisterIpcOptions {
   searchService: SearchService
   terminalService: TerminalService
   packageService: PackageService
+  logger: AppLogger
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -197,6 +199,22 @@ function parseChatRequest(raw: unknown): ChatStreamRequest {
  * Registers every IPC handler. Returns a cleanup function that removes the
  * handlers and stops any chats that are still running.
  */
+function compareVersions(left: string, right: string): number {
+  const parse = (value: string): number[] =>
+    value
+      .split('.')
+      .map((part) => Number.parseInt(part.replace(/[^0-9].*$/, ''), 10))
+      .map((part) => (Number.isFinite(part) ? part : 0))
+  const a = parse(left)
+  const b = parse(right)
+  const length = Math.max(a.length, b.length)
+  for (let index = 0; index < length; index += 1) {
+    const diff = (a[index] ?? 0) - (b[index] ?? 0)
+    if (diff !== 0) return Math.sign(diff)
+  }
+  return 0
+}
+
 export function registerIpc({
   settingsStore,
   workspaceStore,
@@ -207,7 +225,8 @@ export function registerIpc({
   githubAuth,
   searchService,
   terminalService,
-  packageService
+  packageService,
+  logger
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
@@ -274,6 +293,56 @@ export function registerIpc({
   ipcMain.handle(IPC.appOpenExternal, async (_event, raw: unknown) => {
     if (typeof raw !== 'string') throw new Error('Only http and https links can be opened.')
     await openExternalSafe(raw)
+  })
+
+  ipcMain.handle(IPC.appGetLogPath, () => logger.path)
+
+  ipcMain.handle(IPC.appOpenLogFile, async () => {
+    await shell.openPath(logger.path)
+  })
+
+  ipcMain.handle(IPC.appLogError, (_event, raw: unknown) => {
+    if (typeof raw !== 'string') return
+    logger.error(raw.slice(0, 4000))
+  })
+
+  ipcMain.handle(IPC.appCheckForUpdates, async () => {
+    const currentVersion = app.getVersion()
+    try {
+      const response = await fetch('https://api.github.com/repos/X-Studios-ops/Cometflow-Code-IDE/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cometflow IDE' }
+      })
+      if (!response.ok) {
+        return {
+          currentVersion,
+          latestVersion: null,
+          releaseUrl: null,
+          hasUpdate: false,
+          message: 'Could not check for updates right now. Try again later.'
+        }
+      }
+      const data = (await response.json()) as { tag_name?: unknown; html_url?: unknown }
+      const latestVersion = typeof data.tag_name === 'string' ? data.tag_name.replace(/^v/i, '') : null
+      const releaseUrl = typeof data.html_url === 'string' ? data.html_url : null
+      const hasUpdate = latestVersion !== null && compareVersions(latestVersion, currentVersion) > 0
+      return {
+        currentVersion,
+        latestVersion,
+        releaseUrl,
+        hasUpdate,
+        message: hasUpdate
+          ? `Version ${latestVersion} is available.`
+          : 'You are on the latest version.'
+      }
+    } catch {
+      return {
+        currentVersion,
+        latestVersion: null,
+        releaseUrl: null,
+        hasUpdate: false,
+        message: 'Could not check for updates. Check your internet connection and try again.'
+      }
+    }
   })
 
   ipcMain.handle(IPC.clipboardWriteText, (_event, raw: unknown) => {

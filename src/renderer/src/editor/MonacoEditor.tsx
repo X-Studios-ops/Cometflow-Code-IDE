@@ -30,6 +30,7 @@ interface MonacoEditorProps {
   wordWrap: boolean
   minimap: boolean
   fontSize: number
+  tabSize: number
   onChange: (path: string, content: string) => void
   onCursor: (cursor: EditorCursor | null) => void
   onProblems: (problems: EditorProblem[]) => void
@@ -53,6 +54,7 @@ export function MonacoEditor({
   wordWrap,
   minimap,
   fontSize,
+  tabSize,
   onChange,
   onCursor,
   onProblems,
@@ -95,9 +97,9 @@ export function MonacoEditor({
     }
   })
 
-  const initialRef = useRef({ theme, wordWrap, minimap, fontSize })
+  const initialRef = useRef({ theme, wordWrap, minimap, fontSize, tabSize })
   useEffect(() => {
-    initialRef.current = { theme, wordWrap, minimap, fontSize }
+    initialRef.current = { theme, wordWrap, minimap, fontSize, tabSize }
   })
 
   const collectProblems = useCallback(() => {
@@ -158,7 +160,7 @@ export function MonacoEditor({
       padding: { top: 14, bottom: 24 },
       bracketPairColorization: { enabled: true },
       guides: { bracketPairs: true, indentation: true },
-      tabSize: 2,
+      tabSize: initial.tabSize,
       detectIndentation: true,
       stickyScroll: { enabled: false },
       fixedOverflowWidgets: true,
@@ -295,6 +297,10 @@ export function MonacoEditor({
   useEffect(() => {
     editorRef.current?.updateOptions({ fontSize })
   }, [fontSize])
+
+  useEffect(() => {
+    editorRef.current?.updateOptions({ tabSize })
+  }, [tabSize])
 
   useImperativeHandle(
     ref,

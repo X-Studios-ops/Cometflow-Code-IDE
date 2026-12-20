@@ -62,16 +62,20 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set<string>())
   const [confirm, setConfirm] = useState<ReplaceTarget | null>(null)
   const queryRef = useRef<HTMLInputElement>(null)
+  const searchTokenRef = useRef(0)
 
   useEffect(() => {
     queryRef.current?.focus()
   }, [])
 
   const runSearch = useCallback(async (): Promise<void> => {
+    const token = ++searchTokenRef.current
     setNotice(null)
     if (query.length === 0) {
-      setResponse(null)
-      setError(null)
+      if (token === searchTokenRef.current) {
+        setResponse(null)
+        setError(null)
+      }
       return
     }
     setLoading(true)
@@ -83,15 +87,30 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
         caseSensitive,
         regex
       })
+      if (token !== searchTokenRef.current) return
       setResponse(result)
       setError(result.error)
     } catch (caught) {
+      if (token !== searchTokenRef.current) return
       setResponse(null)
       setError(userMessageFromError(caught))
     } finally {
-      setLoading(false)
+      if (token === searchTokenRef.current) setLoading(false)
     }
   }, [query, include, exclude, caseSensitive, regex])
+
+  const cancelSearch = useCallback((): void => {
+    searchTokenRef.current += 1
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    if (query.length === 0) return
+    const timer = window.setTimeout(() => {
+      void runSearch()
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [query, include, exclude, caseSensitive, regex, runSearch])
 
   const submitSearch = (event: FormEvent): void => {
     event.preventDefault()
@@ -212,6 +231,11 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
           <button type="submit" className="btn btn--primary btn--small" disabled={loading || busy}>
             {loading ? 'Searching…' : 'Search'}
           </button>
+          {loading && (
+            <button type="button" className="btn btn--ghost btn--small" onClick={cancelSearch}>
+              Cancel
+            </button>
+          )}
         </div>
 
         {filtersOpen && (

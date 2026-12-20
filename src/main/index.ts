@@ -14,6 +14,7 @@ import { SearchService } from './search/search-service'
 import { EditorSessionStore } from './session/editor-session-store'
 import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
+import { AppLogger } from './logging/logger'
 import { TerminalService } from './terminal/terminal-service'
 import { WorkspaceStore } from './workspace/workspace-store'
 
@@ -53,11 +54,13 @@ const githubAuth = new GitHubAuthService({
 })
 const gitService = new GitService({
   getToken: () => githubAuth.getToken(),
-  askpassDir: join(dataDir, 'git')
+  askpassDir: join(dataDir, 'git'),
+  getSettings: () => settingsStore.get()
 })
 const searchService = new SearchService({ getRoot: () => projectFiles.rootPath })
-const terminalService = new TerminalService({ getRoot: () => projectFiles.rootPath })
+const terminalService = new TerminalService({ getRoot: () => projectFiles.rootPath, getSettings: () => settingsStore.get() })
 const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
+const logger = new AppLogger(dataDir)
 
 let mainWindow: BrowserWindow | null = null
 let disposeIpc: (() => void) | null = null
@@ -98,7 +101,8 @@ if (!hasSingleInstanceLock) {
         githubAuth,
         searchService,
         terminalService,
-        packageService
+        packageService,
+        logger
       })
       openMainWindow()
 

@@ -894,6 +894,7 @@ export function EditorWorkspace({
             wordWrap={settings.editorWordWrap}
             minimap={settings.editorMinimap}
             fontSize={settings.editorFontSize}
+            tabSize={settings.editorTabSize}
             onChange={controller.updateContent}
             onCursor={setCursor}
             onProblems={setProblems}

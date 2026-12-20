@@ -1,4 +1,4 @@
-import type { AppSettings, EditorTheme } from './contracts'
+import type { AppSettings, AppTheme, EditorTheme } from './contracts'
 
 export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434'
 export const DEFAULT_SYSTEM_PROMPT =
@@ -13,6 +13,10 @@ export const GITHUB_CLIENT_ID_PATTERN = /^[A-Za-z0-9._-]{6,100}$/
 
 export const DEFAULT_EDITOR_THEME: EditorTheme = 'light'
 export const DEFAULT_EDITOR_FONT_SIZE = 13
+export const DEFAULT_EDITOR_TAB_SIZE = 2
+export const MIN_EDITOR_TAB_SIZE = 1
+export const MAX_EDITOR_TAB_SIZE = 8
+export const DEFAULT_APP_THEME: AppTheme = 'system'
 export const MIN_EDITOR_FONT_SIZE = 10
 export const MAX_EDITOR_FONT_SIZE = 28
 
@@ -25,9 +29,14 @@ export function createDefaultSettings(): AppSettings {
     sendOnEnter: true,
     githubClientId: null,
     editorTheme: DEFAULT_EDITOR_THEME,
+    appTheme: DEFAULT_APP_THEME,
     editorWordWrap: false,
     editorMinimap: true,
     editorFontSize: DEFAULT_EDITOR_FONT_SIZE,
+    editorTabSize: DEFAULT_EDITOR_TAB_SIZE,
+    terminalShell: null,
+    gitAuthorName: '',
+    gitAuthorEmail: '',
     showIgnoredFolders: false
   }
 }
@@ -87,6 +96,12 @@ function clampTemperature(value: unknown): number {
   return Math.round(clamped * 100) / 100
 }
 
+export function clampEditorTabSize(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_EDITOR_TAB_SIZE
+  const clamped = Math.min(MAX_EDITOR_TAB_SIZE, Math.max(MIN_EDITOR_TAB_SIZE, value))
+  return Math.round(clamped)
+}
+
 /** Rounds the font size to a whole pixel inside the allowed range. */
 export function clampEditorFontSize(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_EDITOR_FONT_SIZE
@@ -107,6 +122,10 @@ export function normalizeGithubClientId(raw: unknown): string | null {
 
 function sanitizeEditorTheme(value: unknown): EditorTheme {
   return value === 'dark' || value === 'light' ? value : DEFAULT_EDITOR_THEME
+}
+
+function sanitizeAppTheme(value: unknown): AppTheme {
+  return value === 'light' || value === 'dark' || value === 'system' ? value : DEFAULT_APP_THEME
 }
 
 /**
@@ -137,11 +156,21 @@ export function sanitizeSettings(input: unknown): AppSettings {
     sendOnEnter: typeof input.sendOnEnter === 'boolean' ? input.sendOnEnter : defaults.sendOnEnter,
     githubClientId: normalizeGithubClientId(input.githubClientId),
     editorTheme: sanitizeEditorTheme(input.editorTheme),
+    appTheme: sanitizeAppTheme(input.appTheme),
     editorWordWrap:
       typeof input.editorWordWrap === 'boolean' ? input.editorWordWrap : defaults.editorWordWrap,
     editorMinimap:
       typeof input.editorMinimap === 'boolean' ? input.editorMinimap : defaults.editorMinimap,
     editorFontSize: clampEditorFontSize(input.editorFontSize),
+    editorTabSize: clampEditorTabSize(input.editorTabSize),
+    terminalShell:
+      typeof input.terminalShell === 'string' && input.terminalShell.trim().length > 0
+        ? input.terminalShell.trim().slice(0, 200)
+        : null,
+    gitAuthorName:
+      typeof input.gitAuthorName === 'string' ? input.gitAuthorName.trim().slice(0, 200) : '',
+    gitAuthorEmail:
+      typeof input.gitAuthorEmail === 'string' ? input.gitAuthorEmail.trim().slice(0, 200) : '',
     showIgnoredFolders:
       typeof input.showIgnoredFolders === 'boolean'
         ? input.showIgnoredFolders

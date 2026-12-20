@@ -19,6 +19,9 @@ import { useSettings } from '@renderer/settings/useSettings'
 import { EmptyState } from '@renderer/workspace/EmptyState'
 import { useWorkspace } from '@renderer/workspace/useWorkspace'
 import { ActivityBar, type WorkspaceMode } from './ActivityBar'
+import { ErrorBoundary } from './ErrorBoundary'
+import { HelpDialog } from './HelpDialog'
+import { OnboardingDialog } from './OnboardingDialog'
 import { CometMark } from './Brand'
 import { Sidebar } from './Sidebar'
 import { TitleBar } from './TitleBar'
@@ -37,6 +40,8 @@ interface WorkspaceAppProps {
 function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   const [mode, setMode] = useState<WorkspaceMode>('chat')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
   const [draft, setDraft] = useState('')
   const [focusToken, setFocusToken] = useState(0)
@@ -87,6 +92,16 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   }, [])
 
   useEffect(() => {
+    try {
+      if (window.localStorage.getItem('cometflow.onboarding.v1') !== 'done') {
+        setOnboardingOpen(true)
+      }
+    } catch {
+      setOnboardingOpen(true)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!toast) return
     const timer = window.setTimeout(() => setToast(null), 3_600)
     return () => window.clearTimeout(timer)
@@ -95,6 +110,25 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   useEffect(() => {
     if (workspaceError) showToast(`Could not save your chats: ${workspaceError}`)
   }, [workspaceError, showToast])
+
+  // Apply the application theme to the document root, following the system when asked.
+  useEffect(() => {
+    const root = document.documentElement
+    const apply = (): void => {
+      let resolved = settings.appTheme
+      if (resolved === 'system') {
+        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      }
+      root.dataset.appTheme = resolved
+      root.classList.toggle('app-theme--dark', resolved === 'dark')
+    }
+    apply()
+    if (settings.appTheme !== 'system') return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const listener = (): void => apply()
+    media.addEventListener('change', listener)
+    return () => media.removeEventListener('change', listener)
+  }, [settings.appTheme])
 
   // Pick the first installed model on first run, or after models are added.
   useEffect(() => {
@@ -265,24 +299,32 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         <ActivityBar mode={mode} onChange={setMode} />
 
         {mode === 'code' ? (
-          <EditorWorkspace
+          <ErrorBoundary label="Editor">
+            <EditorWorkspace
             controller={editor}
             settings={settings}
             onChangeSettings={handleChangeSettings}
             onOpenSettings={() => setSettingsOpen(true)}
           />
+          </ErrorBoundary>
         ) : mode === 'models' ? (
-          <ModelsPanel settings={settings} selectedModel={settings.selectedModel} onSelectModel={handleSelectModel} />
+          <ErrorBoundary label="Models">
+            <ModelsPanel settings={settings} selectedModel={settings.selectedModel} onSelectModel={handleSelectModel} />
+          </ErrorBoundary>
         ) : mode === 'packages' ? (
-          <PackagesPanel folderPath={editor.folder?.path ?? null} settings={settings} />
+          <ErrorBoundary label="Packages">
+            <PackagesPanel folderPath={editor.folder?.path ?? null} settings={settings} />
+          </ErrorBoundary>
         ) : mode === 'git' ? (
-          <GitHubPanel
-            folderPath={editor.folder?.path ?? null}
-            settings={settings}
-            onOpenFolder={handleOpenFolderFromGit}
-            onOpenFile={handleOpenFileFromGit}
-            onSaveClientId={handleSaveGithubClientId}
-          />
+          <ErrorBoundary label="Source control">
+            <GitHubPanel
+              folderPath={editor.folder?.path ?? null}
+              settings={settings}
+              onOpenFolder={handleOpenFolderFromGit}
+              onOpenFile={handleOpenFileFromGit}
+              onSaveClientId={handleSaveGithubClientId}
+            />
+          </ErrorBoundary>
         ) : (
           <>
             <Sidebar
@@ -293,6 +335,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
               onDeleteThread={handleDeleteThread}
               onNewChat={handleNewChat}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenHelp={() => setHelpOpen(true)}
               modelPicker={
                 <ModelPicker
                   catalog={catalog}
@@ -375,6 +418,25 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         />
       )}
 
+      <HelpDialog
+        open={helpOpen}
+        onShowWelcome={() => {
+          setHelpOpen(false)
+          setOnboardingOpen(true)
+        }}
+        onClose={() => setHelpOpen(false)}
+      />
+      <OnboardingDialog
+        open={onboardingOpen}
+        onClose={() => {
+          setOnboardingOpen(false)
+          try {
+            window.localStorage.setItem('cometflow.onboarding.v1', 'done')
+          } catch {
+            // Ignore storage failures.
+          }
+        }}
+      />
       {toast && <Toast key={toast.id} message={toast.message} />}
     </>
   )

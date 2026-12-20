@@ -4,10 +4,13 @@ import type { AppSettings } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import {
   clampEditorFontSize,
+  clampEditorTabSize,
   createDefaultSettings,
   DEFAULT_OLLAMA_URL,
   isLoopbackUrl,
   MAX_EDITOR_FONT_SIZE,
+  MAX_EDITOR_TAB_SIZE,
+  MIN_EDITOR_TAB_SIZE,
   MAX_SYSTEM_PROMPT_LENGTH,
   MIN_EDITOR_FONT_SIZE,
   normalizeOllamaUrl
@@ -63,6 +66,9 @@ export function SettingsDialog({
   }
 
   const restoreDefaults = (): void => {
+    if (!window.confirm('Reset all settings to their defaults? Your selected model stays the same.')) {
+      return
+    }
     setDraft({
       ...createDefaultSettings(),
       selectedModel: draft.selectedModel
@@ -85,7 +91,12 @@ export function SettingsDialog({
         ollamaUrl: normalizedUrl,
         systemPrompt: draft.systemPrompt.slice(0, MAX_SYSTEM_PROMPT_LENGTH),
         temperature: Math.round(Math.min(2, Math.max(0, draft.temperature)) * 100) / 100,
-        editorFontSize: clampEditorFontSize(draft.editorFontSize)
+        editorFontSize: clampEditorFontSize(draft.editorFontSize),
+        editorTabSize: clampEditorTabSize(draft.editorTabSize),
+        appTheme: draft.appTheme,
+        terminalShell: draft.terminalShell,
+        gitAuthorName: draft.gitAuthorName,
+        gitAuthorEmail: draft.gitAuthorEmail
       })
       onClose()
     } catch (caught) {
@@ -245,6 +256,36 @@ export function SettingsDialog({
               </div>
             </section>
 
+            <section className="settings-section" aria-labelledby="settings-app-theme-title">
+              <h3 id="settings-app-theme-title" className="settings-section__title">
+                Appearance
+              </h3>
+              <div className="field">
+                <span id="settings-app-theme-label" className="field__label">
+                  Application theme
+                </span>
+                <div
+                  className="segmented"
+                  role="group"
+                  aria-labelledby="settings-app-theme-label"
+                >
+                  {(['light', 'dark', 'system'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={`segmented__option${draft.appTheme === option ? ' segmented__option--active' : ''}`}
+                      aria-pressed={draft.appTheme === option}
+                      onClick={() => updateDraft('appTheme', option)}
+                      disabled={saving}
+                    >
+                      {option === 'light' ? 'Light' : option === 'dark' ? 'Dark' : 'System'}
+                    </button>
+                  ))}
+                </div>
+                <p className="field__help">Applies to the whole app.</p>
+              </div>
+            </section>
+
             <section className="settings-section" aria-labelledby="settings-editor-title">
               <h3 id="settings-editor-title" className="settings-section__title">
                 Editor
@@ -304,6 +345,28 @@ export function SettingsDialog({
                   disabled={saving}
                 />
                 <p className="field__help">The same shortcuts also work from the status bar.</p>
+              </div>
+
+              <div className="field">
+                <div className="field__label-row">
+                  <label className="field__label" htmlFor="settings-editor-tab-size">
+                    Tab size
+                  </label>
+                  <output className="field__value" htmlFor="settings-editor-tab-size">
+                    {draft.editorTabSize} spaces
+                  </output>
+                </div>
+                <input
+                  id="settings-editor-tab-size"
+                  className="range"
+                  type="range"
+                  min={MIN_EDITOR_TAB_SIZE}
+                  max={MAX_EDITOR_TAB_SIZE}
+                  step={1}
+                  value={draft.editorTabSize}
+                  onChange={(event) => updateDraft('editorTabSize', Number(event.target.value))}
+                  disabled={saving}
+                />
               </div>
 
               <div className="setting-row">
@@ -370,6 +433,68 @@ export function SettingsDialog({
                 >
                   <span className="switch__thumb" />
                 </button>
+              </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-terminal-title">
+              <h3 id="settings-terminal-title" className="settings-section__title">
+                Terminal
+              </h3>
+              <div className="field">
+                <label className="field__label" htmlFor="settings-terminal-shell">
+                  Default shell
+                </label>
+                <input
+                  id="settings-terminal-shell"
+                  className="text-input"
+                  type="text"
+                  value={draft.terminalShell ?? ''}
+                  onChange={(event) => updateDraft('terminalShell', event.target.value.length > 0 ? event.target.value : null)}
+                  placeholder="Leave empty for automatic"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                <p className="field__help">Path to a shell program. Leave empty to let Cometflow choose.</p>
+              </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-git-title">
+              <h3 id="settings-git-title" className="settings-section__title">
+                Git
+              </h3>
+              <div className="field">
+                <label className="field__label" htmlFor="settings-git-author-name">
+                  Author name
+                </label>
+                <input
+                  id="settings-git-author-name"
+                  className="text-input"
+                  type="text"
+                  value={draft.gitAuthorName}
+                  onChange={(event) => updateDraft('gitAuthorName', event.target.value)}
+                  placeholder="Your name"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+              </div>
+              <div className="field">
+                <label className="field__label" htmlFor="settings-git-author-email">
+                  Author email
+                </label>
+                <input
+                  id="settings-git-author-email"
+                  className="text-input"
+                  type="email"
+                  value={draft.gitAuthorEmail}
+                  onChange={(event) => updateDraft('gitAuthorEmail', event.target.value)}
+                  placeholder="you@example.com"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                <p className="field__help">Used for commits when set.</p>
               </div>
             </section>
 

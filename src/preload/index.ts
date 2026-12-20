@@ -17,7 +17,11 @@ const bridge: CometflowBridge = {
   platform: process.platform,
   app: {
     getInfo: () => ipcRenderer.invoke(IPC.appInfo),
-    openExternal: (url) => ipcRenderer.invoke(IPC.appOpenExternal, url)
+    openExternal: (url) => ipcRenderer.invoke(IPC.appOpenExternal, url),
+    getLogPath: () => ipcRenderer.invoke(IPC.appGetLogPath),
+    openLogFile: () => ipcRenderer.invoke(IPC.appOpenLogFile),
+    logError: (message) => ipcRenderer.invoke(IPC.appLogError, message),
+    checkForUpdates: () => ipcRenderer.invoke(IPC.appCheckForUpdates)
   },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(IPC.clipboardWriteText, text)

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Plus, Settings2 } from 'lucide-react'
+import { HelpCircle, Plus, Settings2 } from 'lucide-react'
 import type { ChatThread } from '@shared/contracts'
 import { ThreadList } from '@renderer/workspace/ThreadList'
 import './app.css'
@@ -12,6 +12,7 @@ interface SidebarProps {
   onDeleteThread: (id: string) => void
   onNewChat: () => void
   onOpenSettings: () => void
+  onOpenHelp: () => void
   modelPicker: ReactNode
 }
 
@@ -24,6 +25,7 @@ export function Sidebar({
   onDeleteThread,
   onNewChat,
   onOpenSettings,
+  onOpenHelp,
   modelPicker
 }: SidebarProps) {
   return (
@@ -59,6 +61,10 @@ export function Sidebar({
       </section>
 
       <div className="sidebar__footer">
+        <button type="button" className="sidebar__settings" onClick={onOpenHelp}>
+          <HelpCircle size={17} aria-hidden="true" />
+          <span>Help</span>
+        </button>
         <button type="button" className="sidebar__settings" onClick={onOpenSettings}>
           <Settings2 size={17} aria-hidden="true" />
           <span>Settings</span>

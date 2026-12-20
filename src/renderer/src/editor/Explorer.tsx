@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronDown,
   ChevronRight,
@@ -57,7 +57,7 @@ interface TreeContext {
 }
 
 /** One folder level of the tree. Folders load their children only when opened. */
-function TreeBranch({ dir, depth, ctx }: { dir: string; depth: number; ctx: TreeContext }) {
+export function TreeBranch({ dir, depth, ctx }: { dir: string; depth: number; ctx: TreeContext }) {
   const entries = ctx.tree[dir]
   if (!entries) return null
   if (entries.length === 0 && depth === 0) {
@@ -170,6 +170,169 @@ function TreeBranch({ dir, depth, ctx }: { dir: string; depth: number; ctx: Tree
 }
 
 /** The Code-mode sidebar: folder header, toolbar, filter box, and file tree. */
+
+const TREE_ROW_HEIGHT = 28
+
+/** Flattens the expanded tree into one list of visible rows. */
+function flattenVisibleTree(
+  tree: Record<string, ProjectEntry[]>,
+  expanded: ReadonlySet<string>
+): { path: string; entry: ProjectEntry; depth: number }[] {
+  const rows: { path: string; entry: ProjectEntry; depth: number }[] = []
+  const visit = (dir: string, depth: number): void => {
+    const entries = tree[dir]
+    if (!entries) return
+    for (const entry of entries) {
+      const path = joinRelative(dir, entry.name)
+      rows.push({ path, entry, depth })
+      if (entry.kind === 'directory' && expanded.has(path)) {
+        visit(path, depth + 1)
+      }
+    }
+  }
+  visit('', 0)
+  return rows
+}
+
+function VirtualTree({ ctx }: { ctx: TreeContext }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [height, setHeight] = useState(400)
+  const rows = useMemo(() => flattenVisibleTree(ctx.tree, ctx.expanded), [ctx.tree, ctx.expanded])
+
+  useEffect(() => {
+    const node = containerRef.current
+    if (!node) return
+    const update = (): void => setHeight(node.clientHeight || 400)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const startIndex = Math.max(0, Math.floor(scrollTop / TREE_ROW_HEIGHT) - 4)
+  const visibleCount = Math.ceil(height / TREE_ROW_HEIGHT) + 8
+  const endIndex = Math.min(rows.length, startIndex + visibleCount)
+
+  return (
+    <div
+      ref={containerRef}
+      className="explorer__tree-virtual"
+      style={{ height: '100%', overflow: 'auto', position: 'relative' }}
+      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+    >
+      <div style={{ height: rows.length * TREE_ROW_HEIGHT, position: 'relative' }}>
+        {rows.slice(startIndex, endIndex).map((row, index) => {
+          const absoluteIndex = startIndex + index
+          const isDirectory = row.entry.kind === 'directory'
+          const isExpanded = isDirectory && ctx.expanded.has(row.path)
+          const isSelected = ctx.selectedPath === row.path
+          const isActive = !isDirectory && ctx.activePath === row.path
+          const rowClass = [
+            'explorer__row',
+            isDirectory ? 'explorer__row--dir' : '',
+            isSelected ? 'explorer__row--selected' : '',
+            isActive ? 'explorer__row--active' : ''
+          ]
+            .filter(Boolean)
+            .join(' ')
+
+          return (
+            <div
+              key={row.path}
+              className="explorer__node"
+              style={{
+                position: 'absolute',
+                top: absoluteIndex * TREE_ROW_HEIGHT,
+                left: 0,
+                right: 0,
+                height: TREE_ROW_HEIGHT
+              }}
+            >
+              <div
+                className={rowClass}
+                style={{ paddingLeft: `${8 + row.depth * 14}px`, height: '100%' }}
+                role="treeitem"
+                aria-expanded={isDirectory ? isExpanded : undefined}
+                aria-selected={isSelected}
+              >
+                <button
+                  type="button"
+                  className="explorer__row-main"
+                  title={row.path}
+                  onClick={() => {
+                    ctx.onSelect({ path: row.path, kind: row.entry.kind })
+                    if (isDirectory) ctx.onToggleDir(row.path)
+                    else ctx.onOpenFile(row.path)
+                  }}
+                >
+                  <span
+                    className={`explorer__chevron${isDirectory ? '' : ' explorer__chevron--hidden'}`}
+                    aria-hidden="true"
+                  >
+                    {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </span>
+                  {isDirectory ? (
+                    <span className="file-icon file-icon--folder" aria-hidden="true">
+                      {isExpanded ? <FolderOpen size={15} /> : <Folder size={15} />}
+                    </span>
+                  ) : (
+                    <FileTypeIcon name={row.entry.name} />
+                  )}
+                  <span className="explorer__name">{row.entry.name}</span>
+                </button>
+
+                <div className="explorer__actions">
+                  {isDirectory && (
+                    <>
+                      <button
+                        type="button"
+                        className="explorer__action"
+                        title="New file inside"
+                        aria-label={`New file in ${row.entry.name}`}
+                        onClick={() => ctx.onNewFile(row.path)}
+                      >
+                        <FilePlus size={13} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="explorer__action"
+                        title="New folder inside"
+                        aria-label={`New folder in ${row.entry.name}`}
+                        onClick={() => ctx.onNewFolder(row.path)}
+                      >
+                        <FolderPlus size={13} aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="explorer__action"
+                    title="Rename"
+                    aria-label={`Rename ${row.entry.name}`}
+                    onClick={() => ctx.onRename(row.path, row.entry.kind)}
+                  >
+                    <FilePen size={13} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="explorer__action explorer__action--danger"
+                    title="Delete"
+                    aria-label={`Delete ${row.entry.name}`}
+                    onClick={() => ctx.onDelete(row.path, row.entry.kind)}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export function Explorer({
   folder,
   tree,
@@ -396,7 +559,7 @@ export function Explorer({
               )
             ) : (
               <>
-                <TreeBranch dir="" depth={0} ctx={ctx} />
+                <VirtualTree ctx={ctx} />
                 {!showIgnoredFolders && (
                   <p className="explorer__hint">
                     node_modules, .git, dist, and build are hidden. Turn them on in Settings.

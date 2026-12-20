@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to Cometflow IDE are listed here.
+
+## 1.0.0 - 2026-12-20
+
+- Stable release.
+- First-run onboarding and a Help menu (welcome, open log file, check for updates).
+- Error boundaries per panel, a readable error dialog with copy details, and a log file in the app data folder.
+- Settings: application theme, editor tab size, terminal default shell, git author name and email, reset to defaults.
+- Virtualized file tree and debounced search with cancel.
+- Updated docs, MIT license, and release notes.
+
+## 0.4.0 - 2026-12-20
+
+- Ollama model catalogue and model manager.
+- Installed model management, curated free model catalogue, one-click pull with progress and cancel.
+- Hardware hint based on total system RAM.
+
+## 0.3.0 - 2026-12-20
+
+- Packages panel for Python (pip) and Node (npm).
+- Integrated terminal with tabs and run actions.
+- Apply AI code to files with diff preview.
+
+## 0.2.0 - 2026-12-20
+
+- Code mode with Monaco editor, file tree, tabs, quick open, find, and project search.
+- GitHub Source Control and Sync panel.
+
+## 0.1.0 - 2026-12-20
+
+- Initial local-first chat workspace with Ollama model picker.
+EOF
+echo done
