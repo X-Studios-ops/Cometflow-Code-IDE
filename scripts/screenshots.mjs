@@ -143,16 +143,16 @@ await shoot('security.png', async (page) => {
 // 9. time-machine.png (light theme)
 await shoot('time-machine.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
-  await page.waitForSelector('.time-machine__row', { timeout: 10000 })
-  await page.locator('.time-machine__row').first().click()
+  await page.waitForSelector('.time-machine__checkpoint', { timeout: 10000 })
+  await page.locator('.time-machine__checkpoint').first().click()
   await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
-}, 'light', ['.panel button:has-text("Restore selected")'])
+}, 'light', ['.time-machine button:has-text("Restore selected")'])
 
 // 10. visualizer.png (light theme)
 await shoot('visualizer.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
-  await page.waitForSelector('.panel svg text', { timeout: 10000 })
-}, 'light', ['.panel svg text'])
+  await page.waitForSelector('.visualizer__svg text', { timeout: 10000 })
+}, 'light', ['.visualizer__svg text'])
 
 // 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {
@@ -180,8 +180,10 @@ await shoot('notebook-viewer.png', async (page) => {
 // 13. workflow-canvas.png (light theme)
 await shoot('workflow-canvas.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel svg'])
+  await page.waitForSelector('.workflow-panel', { timeout: 10000 })
+  const addStep = page.locator('.workflow-panel button', { hasText: 'Add step' })
+  if (await addStep.count()) { await addStep.first().click(); await page.waitForTimeout(300) }
+}, 'light', ['.workflow-panel__canvas'])
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
