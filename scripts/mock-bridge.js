@@ -14,7 +14,8 @@ window.cometflow = {
       if (d === '') return [
         { path: 'src', name: 'src', kind: 'directory' },
         { path: 'package.json', name: 'package.json', kind: 'file' },
-        { path: 'README.md', name: 'README.md', kind: 'file' }
+        { path: 'README.md', name: 'README.md', kind: 'file' },
+        { path: 'notebook.ipynb', name: 'notebook.ipynb', kind: 'file' }
       ]
       if (d === 'src') return [
         { path: 'src/index.ts', name: 'index.ts', kind: 'file' },
@@ -22,7 +23,7 @@ window.cometflow = {
       ]
       return []
     },
-    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '').length }),
+    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '').length }),
     writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
     createFile: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
@@ -84,7 +85,7 @@ window.cometflow = {
     status: async () => ({ status: 'idle', files: 0, symbols: 0 }),
     clear: async () => ({ status: 'idle', files: 0, symbols: 0 }),
     search: async () => [],
-    get: async () => ({ symbols: [], files: [], outline: [] })
+    get: async () => ({ symbols: [], files: { 'src/index.ts': { imports: ['src/app.ts'] }, 'src/app.ts': { imports: [] } }, outline: [] })
   },
   githubApi: {
     listPulls: async () => [],
@@ -117,6 +118,7 @@ window.cometflow = {
   },
   hardware: { detect: async () => ({ totalRamBytes: 8589934592, freeRamBytes: 4294967296, cpu: 'mock cpu', cores: 4, gpu: 'unknown', vramBytes: null }) },
   process: { metrics: async () => ({ cpuPercent: 3, memoryBytes: 220200960 }), listProcesses: async () => [], stopProcess: async () => undefined },
+  timeMachine: { list: async () => ([{ id: 'cp-1', timestamp: Date.now(), label: 'manual', files: ['src/index.ts'], sizeBytes: 120 }, { id: 'cp-2', timestamp: Date.now() - 60000, label: 'agent edit', files: ['src/app.ts'], sizeBytes: 80 }]), create: async () => ({}), restore: async () => ({}) },
   sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },
   preview: {
     start: async () => ({ ok: false, message: 'Preview is not available in this capture environment.' }),

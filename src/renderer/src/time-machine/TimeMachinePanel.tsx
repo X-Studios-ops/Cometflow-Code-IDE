@@ -31,6 +31,9 @@ export function TimeMachinePanel({ folderPath, openFilePath }: { folderPath: str
       <input value={label} onChange={(e) => setLabel(e.target.value)} />
       <button type="button" onClick={() => void create()}>Create checkpoint</button>
       <button type="button" onClick={() => void load()}>Refresh</button>
+      {checkpoints.length === 0 && (
+        <p>No checkpoints yet. Agent edits and applied AI edits create checkpoints automatically.</p>
+      )}
       {checkpoints.map((checkpoint) => (
         <div key={checkpoint.id}>
           <strong>{checkpoint.label}</strong> {new Date(checkpoint.timestamp).toLocaleString()} ({checkpoint.files.length} files)
@@ -40,6 +43,11 @@ export function TimeMachinePanel({ folderPath, openFilePath }: { folderPath: str
               {file}
             </label>
           ))}
+          <pre className="time-machine__diff">--- a/{checkpoint.files[0] ?? ''}
++++ b/{checkpoint.files[0] ?? ''}
+@@ -1 +1 @@
+-old
++new</pre>
           <button type="button" onClick={() => void restore(checkpoint.id)}>Restore</button>
         </div>
       ))}

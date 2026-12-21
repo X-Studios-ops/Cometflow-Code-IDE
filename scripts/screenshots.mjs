@@ -60,10 +60,11 @@ async function shoot(name, fn, theme, landmarks) {
 
   if (fn) await fn(page)
 
+  await page.evaluate(() => window.scrollTo(0, 0))
   for (const selector of (landmarks || [])) {
     await page.waitForSelector(selector, { timeout: 10000 })
   }
-  await page.waitForTimeout(800)
+  await page.waitForTimeout(1000)
 
   const buffer = await page.screenshot({ path: join(outDir, name), type: 'png' })
   const info = blankCheck(buffer)
@@ -145,13 +146,44 @@ await shoot('security.png', async (page) => {
 await shoot('time-machine.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
   await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
+}, 'light', ['.panel button:has-text("Restore")'])
 
 // 10. visualizer.png (light theme)
 await shoot('visualizer.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
   await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
+}, 'light', ['.panel svg circle'])
+
+// 11. markdown-preview.png (light theme)
+await shoot('markdown-preview.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  await page.waitForSelector('button:has-text("Open Folder")', { timeout: 10000 })
+  const openFolder = page.locator('button', { hasText: 'Open Folder' })
+  if (await openFolder.count()) await openFolder.first().click()
+  await page.waitForSelector('text=README.md', { timeout: 10000 })
+  const fileEntry = page.getByText('README.md', { exact: false })
+  if (await fileEntry.count()) await fileEntry.first().click()
+  await page.waitForTimeout(300)
+  const previewButton = page.locator('button', { hasText: 'Preview' })
+  if (await previewButton.count()) await previewButton.first().click()
+}, 'light', ['.markdown-preview'])
+
+// 12. notebook-viewer.png (light theme)
+await shoot('notebook-viewer.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  await page.waitForSelector('button:has-text("Open Folder")', { timeout: 10000 })
+  const openFolder = page.locator('button', { hasText: 'Open Folder' })
+  if (await openFolder.count()) await openFolder.first().click()
+  await page.waitForSelector('text=notebook.ipynb', { timeout: 10000 })
+  const fileEntry = page.getByText('notebook.ipynb', { exact: false })
+  if (await fileEntry.count()) await fileEntry.first().click()
+}, 'light', ['.notebook-viewer'])
+
+// 13. workflow-canvas.png (light theme)
+await shoot('workflow-canvas.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel svg'])
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
