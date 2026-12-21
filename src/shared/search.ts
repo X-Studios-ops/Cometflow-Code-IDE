@@ -12,6 +12,7 @@ export interface SearchQueryOptions {
   exclude: string
   caseSensitive: boolean
   regex: boolean
+  wholeWord?: boolean
 }
 
 export type ProjectSearchRequest = SearchQueryOptions
@@ -57,6 +58,7 @@ export interface ProjectReplaceOneRequest {
   query: string
   caseSensitive: boolean
   regex: boolean
+  wholeWord?: boolean
   replacement: string
 }
 
@@ -179,14 +181,16 @@ export function buildLineMatcher(options: {
   query: string
   caseSensitive: boolean
   regex: boolean
+  wholeWord?: boolean
 }): LineMatcher {
   const query = options.query
   if (query.length === 0) return { error: null, find: () => [] }
 
+  const wholeWord = Boolean(options.wholeWord)
   if (options.regex) {
     let pattern: RegExp
     try {
-      pattern = new RegExp(query, options.caseSensitive ? 'g' : 'gi')
+      pattern = new RegExp(wholeWord ? `\\b(?:${query})\\b` : query, options.caseSensitive ? 'g' : 'gi')
     } catch {
       return {
         error: 'That regular expression is not valid. Check the pattern and try again.',
@@ -213,19 +217,27 @@ export function buildLineMatcher(options: {
     }
   }
 
-  const needle = options.caseSensitive ? query : query.toLowerCase()
+  const source = options.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const finalSource = options.wholeWord ? `\\b${source}\\b` : source
+  let pattern: RegExp
+  try {
+    pattern = new RegExp(finalSource, options.caseSensitive ? 'g' : 'gi')
+  } catch {
+    return { error: 'That regular expression is not valid. Check the pattern and try again.', find: () => [] }
+  }
   return {
     error: null,
     find: (lineText) => {
-      const haystack = options.caseSensitive ? lineText : lineText.toLowerCase()
       const matches: TextMatch[] = []
-      let from = 0
-      while (matches.length < MAX_MATCHES_PER_LINE) {
-        const index = haystack.indexOf(needle, from)
-        if (index === -1) break
-        matches.push({ index, length: needle.length })
-        from = index + Math.max(1, needle.length)
+      pattern.lastIndex = 0
+      let match = pattern.exec(lineText)
+      while (match !== null && matches.length < MAX_MATCHES_PER_LINE) {
+        matches.push({ index: match.index, length: match[0].length })
+        pattern.lastIndex = match[0].length === 0 ? match.index + 1 : match.index + match[0].length
+        if (pattern.lastIndex > lineText.length) break
+        match = pattern.exec(lineText)
       }
+      pattern.lastIndex = 0
       return matches
     }
   }

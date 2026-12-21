@@ -23,6 +23,7 @@ export interface EditorHandle {
   layout: () => void
   foldAll: () => void
   unfoldAll: () => void
+  insertText: (text: string) => void
 }
 
 import { resolveAutocompleteModel, buildAutocompleteContext, DEFAULT_AUTOCOMPLETE_DEBOUNCE_MS } from '@shared/autocomplete'
@@ -697,6 +698,13 @@ export function MonacoEditor({
       },
       unfoldAll() {
         void editorRef.current?.getAction('editor.unfoldAll')?.run()
+      },
+      insertText(text) {
+        const editor = editorRef.current
+        if (!editor) return
+        const selection = editor.getSelection()
+        if (!selection) return
+        editor.executeEdits('snippet', [{ range: selection, text }])
       }
     }),
     []

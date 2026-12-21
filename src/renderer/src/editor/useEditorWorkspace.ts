@@ -8,9 +8,13 @@ import type {
 } from '@shared/contracts'
 import {
   activateTab,
+  closeOtherTabs,
+  closeSavedTabs,
   closeTab as closeTabState,
+  closeTabsToRight,
   closeTabsUnderPath,
   createEmptyTabs,
+  pinTab,
   isTabDirty,
   markTabSaved,
   openTab,
@@ -77,6 +81,10 @@ export interface EditorWorkspaceController {
   saveAll: () => Promise<void>
   closeTab: (relativePath: string) => void
   closeAllTabs: () => void
+  closeOtherTabs: (relativePath: string) => void
+  closeTabsToRight: (relativePath: string) => void
+  closeSavedTabs: () => void
+  pinTab: (relativePath: string) => void
   searchFiles: () => Promise<string[]>
 }
 
@@ -664,6 +672,25 @@ export function useEditorWorkspace({
     setTabsState(createEmptyTabs())
   }, [])
 
+  const closeOtherTabsAction = useCallback((relativePath: string) => {
+    const path = normalizeRelativePath(relativePath)
+    setTabsState((previous) => closeOtherTabs(previous, path))
+  }, [])
+
+  const closeTabsToRightAction = useCallback((relativePath: string) => {
+    const path = normalizeRelativePath(relativePath)
+    setTabsState((previous) => closeTabsToRight(previous, path))
+  }, [])
+
+  const closeSavedTabsAction = useCallback(() => {
+    setTabsState((previous) => closeSavedTabs(previous))
+  }, [])
+
+  const pinTabAction = useCallback((relativePath: string) => {
+    const path = normalizeRelativePath(relativePath)
+    setTabsState((previous) => pinTab(previous, path))
+  }, [])
+
   const searchFiles = useCallback(async (): Promise<string[]> => {
     if (!folderRef.current) return []
     try {
@@ -714,6 +741,10 @@ export function useEditorWorkspace({
     saveAll,
     closeTab,
     closeAllTabs,
+    closeOtherTabs: closeOtherTabsAction,
+    closeTabsToRight: closeTabsToRightAction,
+    closeSavedTabs: closeSavedTabsAction,
+    pinTab: pinTabAction,
     searchFiles
   }
 }

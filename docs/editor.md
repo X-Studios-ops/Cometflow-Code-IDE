@@ -7,21 +7,37 @@
 - Quick open: Mod+P
 - Find: Mod+F
 
-## Split workflow
+## Tab operations
 
-- Split editor support is planned. For now, use one editor group.
+- Close others keeps pinned tabs.
+- Close to the right closes tabs after the active one.
+- Close saved closes tabs with no unsaved changes.
+- Pin moves a tab to the front.
 
 ## Snippets
 
 - Common snippets: function, class, interface, test, console log.
-- Insert by prefix or from the command palette.
+- Insert by prefix from the command palette.
 
 ## Keybinding rebinding
 
 - Custom keybindings are stored in settings.
 - Conflict detection warns when two commands use the same key.
+- Reset clears custom keybindings.
+
+## Search
+
+- Advanced search supports case, whole word, regex, include and exclude globs.
 
 ## Language matrix
 
-- TypeScript, JavaScript, Python, HTML, CSS, JSON, Markdown and Shell open with syntax highlighting and folding.
-- TypeScript and JavaScript can use LSP when available. Other languages use syntax only.
+| Language | Syntax | LSP | Format | Rename |
+| --- | --- | --- | --- | --- |
+| TypeScript | Yes | Yes | When LSP available | When LSP available |
+| JavaScript | Yes | Yes | When LSP available | When LSP available |
+| Python | Yes | Yes | When LSP available | When LSP available |
+| HTML | Yes | No | No | No |
+| CSS | Yes | No | No | No |
+| JSON | Yes | No | No | No |
+| Markdown | Yes | No | No | No |
+| Shell | Yes | No | No | No |

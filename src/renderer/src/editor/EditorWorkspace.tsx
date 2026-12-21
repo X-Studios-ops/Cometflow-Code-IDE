@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { AppSettings, ProjectEntryKind } from '@shared/contracts'
 import { dirtyTabs, isTabDirty } from '@shared/editor'
+import { expandSnippet } from '@shared/snippets'
 import {
   baseName,
   filterFilesByQuery,
@@ -485,6 +486,44 @@ export function EditorWorkspace({
         }
       },
       {
+        id: 'close-other-tabs',
+        label: 'Close Other Tabs',
+        group: 'File',
+        icon: <X size={15} />,
+        keywords: 'tabs',
+        run: () => {
+          if (activePath) controller.closeOtherTabs(activePath)
+        }
+      },
+      {
+        id: 'close-tabs-right',
+        label: 'Close Tabs to the Right',
+        group: 'File',
+        icon: <X size={15} />,
+        keywords: 'tabs',
+        run: () => {
+          if (activePath) controller.closeTabsToRight(activePath)
+        }
+      },
+      {
+        id: 'close-saved-tabs',
+        label: 'Close Saved Tabs',
+        group: 'File',
+        icon: <X size={15} />,
+        keywords: 'tabs',
+        run: () => controller.closeSavedTabs()
+      },
+      {
+        id: 'pin-tab',
+        label: 'Pin Tab',
+        group: 'File',
+        icon: <FilePlus size={15} />,
+        keywords: 'tabs',
+        run: () => {
+          if (activePath) controller.pinTab(activePath)
+        }
+      },
+      {
         id: 'quick-open',
         label: 'Quick Open File…',
         group: 'Go',
@@ -502,6 +541,14 @@ export function EditorWorkspace({
         keywords: 'search replace',
         run: () => editorRef.current?.find()
       },
+      ...settings.snippets.map((snippet) => ({
+        id: `snippet-${snippet.prefix}`,
+        label: `Insert Snippet: ${snippet.name}`,
+        group: 'Snippet',
+        icon: <FilePlus size={15} />,
+        keywords: snippet.prefix,
+        run: () => editorRef.current?.insertText(expandSnippet(snippet, {}))
+      })),
       {
         id: 'problems',
         label: 'Toggle Problems Panel',
@@ -720,6 +767,7 @@ export function EditorWorkspace({
     settings.editorTheme,
     settings.editorWordWrap,
     settings.showIgnoredFolders,
+    settings.snippets,
     tabs.length,
     tabsState,
     terminal,

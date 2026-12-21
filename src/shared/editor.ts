@@ -234,5 +234,119 @@ export function sanitizeEditorSession(input: unknown): EditorSession {
     }
   }
 
-  return { folderPath, openTabs, activeTab, cursors: Object.keys(cursors).length > 0 ? cursors : undefined }
+  const groups: { id: string; openTabs: string[]; activeTab: string | null }[] = []
+  if (Array.isArray(input.groups)) {
+    for (const item of input.groups) {
+      if (!isRecord(item)) continue
+      const id = typeof item.id === 'string' && item.id.trim() ? item.id : `group-${groups.length + 1}`
+      const rawTabs = Array.isArray(item.openTabs) ? item.openTabs : []
+      const openTabs: string[] = []
+      for (const tab of rawTabs) {
+        if (typeof tab !== 'string' || tab.length === 0) continue
+        const normalized = normalizeRelativePath(tab)
+        if (normalized && !openTabs.includes(normalized)) openTabs.push(normalized)
+        if (openTabs.length >= MAX_OPEN_TABS) break
+      }
+      const rawActive = typeof item.activeTab === 'string' ? normalizeRelativePath(item.activeTab) : null
+      const activeTab = rawActive && openTabs.includes(rawActive) ? rawActive : (openTabs[0] ?? null)
+      groups.push({ id, openTabs, activeTab })
+      if (groups.length >= 2) break
+    }
+  }
+
+  return {
+    folderPath,
+    openTabs,
+    activeTab,
+    cursors: Object.keys(cursors).length > 0 ? cursors : undefined,
+    groups: groups.length > 0 ? groups : undefined
+  }
+}
+
+export function pinTab(state: EditorTabsState, path: string): EditorTabsState {
+  const index = state.tabs.findIndex((tab) => tab.path === path)
+  if (index === -1) return state
+  const tabs = state.tabs.map((tab) =>
+    tab.path === path ? { ...tab, pinned: true } : tab
+  )
+  const pinned = tabs.filter((tab) => tab.pinned)
+  const unpinned = tabs.filter((tab) => !tab.pinned)
+  return { ...state, tabs: [...pinned, ...unpinned] }
+}
+
+export function closeOtherTabs(state: EditorTabsState, path: string): EditorTabsState {
+  const tabs = state.tabs.filter((tab) => tab.pinned || tab.path === path)
+  const activePath = tabs.some((tab) => tab.path === state.activePath) ? state.activePath : (tabs[0]?.path ?? null)
+  return { tabs, activePath }
+}
+
+export function closeTabsToRight(state: EditorTabsState, path: string): EditorTabsState {
+  const index = state.tabs.findIndex((tab) => tab.path === path)
+  if (index === -1) return state
+  const tabs = state.tabs.filter((tab, i) => i <= index || tab.pinned)
+  const activePath = tabs.some((tab) => tab.path === state.activePath) ? state.activePath : (tabs[tabs.length - 1]?.path ?? null)
+  return { tabs, activePath }
+}
+
+export function closeSavedTabs(state: EditorTabsState): EditorTabsState {
+  const tabs = state.tabs.filter((tab) => tab.pinned || tab.content !== tab.savedContent)
+  const activePath = tabs.some((tab) => tab.path === state.activePath) ? state.activePath : (tabs[0]?.path ?? null)
+  return { tabs, activePath }
+}
+
+export interface EditorGroupState {
+  id: string
+  tabs: EditorTabsState
+}
+
+export interface EditorGroupsState {
+  groups: EditorGroupState[]
+  activeGroupId: string
+}
+
+export function createEditorGroups(): EditorGroupsState {
+  return { groups: [{ id: 'main', tabs: createEmptyTabs() }], activeGroupId: 'main' }
+}
+
+export function splitEditorGroup(state: EditorGroupsState, id: string): EditorGroupsState {
+  if (state.groups.length >= 2) return state
+  const source = state.groups.find((group) => group.id === id)
+  if (!source) return state
+  const next: EditorGroupState = { id: 'second', tabs: createEmptyTabs() }
+  return { groups: [...state.groups, next], activeGroupId: next.id }
+}
+
+export function closeEditorGroup(state: EditorGroupsState, id: string): EditorGroupsState {
+  if (state.groups.length <= 1) return state
+  const group = state.groups.find((item) => item.id === id)
+  if (!group) return state
+  const remaining = state.groups.filter((item) => item.id !== id)
+  const target = remaining[0]
+  if (!target) return state
+  // Move tabs back to the first remaining group.
+  const mergedTabs = group.tabs.tabs.reduce((acc, tab) => openTab(acc, tab), target.tabs)
+  const mergedGroup = { ...target, tabs: mergedTabs }
+  const groups = remaining.map((item) => (item.id === target.id ? mergedGroup : item))
+  return { groups, activeGroupId: target.id }
+}
+
+export function moveTabToGroup(state: EditorGroupsState, path: string, targetGroupId: string): EditorGroupsState {
+  const sourceGroup = state.groups.find((group) => group.tabs.tabs.some((tab) => tab.path === path))
+  const targetGroup = state.groups.find((group) => group.id === targetGroupId)
+  if (!sourceGroup || !targetGroup || sourceGroup.id === targetGroup.id) return state
+  const tab = sourceGroup.tabs.tabs.find((item) => item.path === path)
+  if (!tab) return state
+  const sourceTabs = closeTab(sourceGroup.tabs, path)
+  const targetTabs = openTab(targetGroup.tabs, tab)
+  const groups = state.groups.map((group) => {
+    if (group.id === sourceGroup.id) return { ...group, tabs: sourceTabs }
+    if (group.id === targetGroup.id) return { ...group, tabs: targetTabs }
+    return group
+  })
+  return { ...state, groups, activeGroupId: targetGroupId }
+}
+
+export function focusEditorGroup(state: EditorGroupsState, id: string): EditorGroupsState {
+  if (!state.groups.some((group) => group.id === id)) return state
+  return { ...state, activeGroupId: id }
 }

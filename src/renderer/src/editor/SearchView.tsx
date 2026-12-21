@@ -51,6 +51,7 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
   const [include, setInclude] = useState('')
   const [exclude, setExclude] = useState('')
   const [caseSensitive, setCaseSensitive] = useState(false)
+  const [wholeWord, setWholeWord] = useState(false)
   const [regex, setRegex] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [replacement, setReplacement] = useState('')
@@ -85,7 +86,8 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
         include,
         exclude,
         caseSensitive,
-        regex
+        regex,
+        wholeWord
       })
       if (token !== searchTokenRef.current) return
       setResponse(result)
@@ -97,7 +99,7 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
     } finally {
       if (token === searchTokenRef.current) setLoading(false)
     }
-  }, [query, include, exclude, caseSensitive, regex])
+  }, [query, include, exclude, caseSensitive, wholeWord, regex])
 
   const cancelSearch = useCallback((): void => {
     searchTokenRef.current += 1
@@ -215,6 +217,16 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
             onClick={() => setRegex((value) => !value)}
           >
             .*
+          </button>
+          <button
+            type="button"
+            className={`search-view__toggle${wholeWord ? ' search-view__toggle--on' : ''}`}
+            aria-pressed={wholeWord}
+            aria-label="Match whole word"
+            title="Match whole word"
+            onClick={() => setWholeWord((value) => !value)}
+          >
+            ab
           </button>
         </div>
 

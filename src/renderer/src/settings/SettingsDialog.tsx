@@ -1084,6 +1084,44 @@ export function SettingsDialog({
               </div>
             </section>
 
+            <section className="settings-section" aria-labelledby="settings-keybindings-title">
+              <h3 id="settings-keybindings-title" className="settings-section__title">
+                Keybindings
+              </h3>
+              <table className="settings-table">
+                <thead>
+                  <tr>
+                    <th>Command</th>
+                    <th>Key</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {draft.customKeybindings.map((binding, index) => (
+                    <tr key={index}>
+                      <td>{binding.command}</td>
+                      <td>
+                        <input
+                          value={binding.key}
+                          onChange={(event) => {
+                            const next = [...draft.customKeybindings]
+                            next[index] = { ...binding, key: event.target.value }
+                            setDraft((previous) => ({ ...previous, customKeybindings: next }))
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <button
+                type="button"
+                className="btn btn--small"
+                onClick={() => setDraft((previous) => ({ ...previous, customKeybindings: [] }))}
+              >
+                Reset keybindings
+              </button>
+            </section>
+
             <section className="settings-section" aria-labelledby="settings-privacy-title">
               <h3 id="settings-privacy-title" className="settings-section__title">
                 Privacy

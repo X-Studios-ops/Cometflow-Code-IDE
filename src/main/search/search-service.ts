@@ -49,7 +49,8 @@ export class SearchService {
     const matcher = buildLineMatcher({
       query: request.query,
       caseSensitive: request.caseSensitive,
-      regex: request.regex
+      regex: request.regex,
+      wholeWord: request.wholeWord
     })
     if (matcher.error) return { ...empty, error: matcher.error }
     if (request.query.length === 0) return empty
@@ -88,7 +89,8 @@ export class SearchService {
     const matcher = buildLineMatcher({
       query: request.query,
       caseSensitive: request.caseSensitive,
-      regex: request.regex
+      regex: request.regex,
+      wholeWord: request.wholeWord
     })
     if (matcher.error) return failedReplace(matcher.error)
     if (request.query.length === 0) return failedReplace('Enter the text to replace.')
@@ -150,7 +152,8 @@ export class SearchService {
     const matcher = buildLineMatcher({
       query: request.query,
       caseSensitive: request.caseSensitive,
-      regex: request.regex
+      regex: request.regex,
+      wholeWord: request.wholeWord
     })
     if (matcher.error) return failedReplace(matcher.error)
 

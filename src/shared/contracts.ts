@@ -357,6 +357,7 @@ export interface EditorTab {
   content: string
   savedContent: string
   language: LanguageId
+  pinned?: boolean
 }
 
 export interface EditorSession {
@@ -364,6 +365,7 @@ export interface EditorSession {
   openTabs: string[]
   activeTab: string | null
   cursors?: Record<string, { line: number; column: number }>
+  groups?: { id: string; openTabs: string[]; activeTab: string | null }[]
 }
 
 export interface GitHubUser {

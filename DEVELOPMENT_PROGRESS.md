@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 4 — advanced editor (partial).
+Phase 4 — advanced editor (complete).
 
 ## Completed tasks
 
@@ -16,9 +16,7 @@ Phase 4 — advanced editor (partial).
 
 ## Pending tasks
 
-- Split editor and tab management.
-- Project-wide rename and extract refactor.
-- Advanced search and replace UI.
+- None for Phase 4.
 
 ## Changed files
 
@@ -27,7 +25,7 @@ Phase 4 — advanced editor (partial).
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (387 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (393 passed), `npm run build` passed.
 
 ## Known issues
 
