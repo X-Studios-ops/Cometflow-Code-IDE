@@ -1,0 +1,75 @@
+/* eslint-disable no-undef */
+window.cometflow = {
+  platform: 'linux',
+  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '1.7.1', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined },
+  clipboard: { writeText: async () => undefined },
+  settings: { get: async () => ({ appTheme: 'dark', editorTheme: 'dark', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true }), save: async (s) => s },
+  workspace: { load: async () => ({ threads: [], activeThreadId: null }), save: async () => undefined },
+  project: {
+    openDialog: async () => ({ path: '/tmp/sample-workspace', name: 'sample-workspace' }),
+    open: async (p) => ({ path: p || '/tmp/sample-workspace', name: 'sample-workspace' }),
+    close: async () => undefined,
+    list: async (dir) => {
+      const d = dir || ''
+      if (d === '') return [
+        { path: 'src', name: 'src', kind: 'directory' },
+        { path: 'package.json', name: 'package.json', kind: 'file' },
+        { path: 'README.md', name: 'README.md', kind: 'file' }
+      ]
+      if (d === 'src') return [
+        { path: 'src/index.ts', name: 'index.ts', kind: 'file' },
+        { path: 'src/main.py', name: 'main.py', kind: 'file' }
+      ]
+      return []
+    },
+    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '').length }),
+    writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
+    searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
+    createFile: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
+    createFolder: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
+    rename: async (oldPath, newName) => ({ path: oldPath.split('/').slice(0,-1).concat(newName).join('/') }),
+    remove: async () => undefined
+  },
+  editorSession: { load: async () => ({ folderPath: null, openTabs: [], activeTab: null }), save: async () => undefined },
+  modelManager: { catalog: async () => ({ online: true, models: [{ name: 'qwen2.5-coder:7b' }] }), refresh: async () => ({ online: true, models: [{ name: 'qwen2.5-coder:7b' }] }) },
+  git: {
+    status: async () => ({ changes: [{ path: 'src/index.ts', status: 'modified' }] }),
+    snapshot: async () => ({ gitAvailable: true, gitVersion: '2.43.0', gitDownloadUrl: 'https://git-scm.com', repo: { root: '/tmp/sample-workspace', name: 'sample-workspace', branch: 'main', detached: false, unborn: false, headShort: 'abc1234', upstream: 'origin/main', ahead: 1, behind: 0, remoteName: 'origin', remoteUrl: 'https://github.com/example/sample.git', github: { owner: 'example', repo: 'sample', webUrl: 'https://github.com/example/sample' } }, changes: [{ path: 'src/index.ts', originalPath: null, kind: 'modified', staged: false, code: 'M' }], branches: [{ name: 'main', fullName: 'refs/heads/main', remote: false, current: true, upstream: 'origin/main', ahead: 1, behind: 0, gone: false, commit: 'abc1234', subject: 'Initial' }], history: [{ hash: 'abc1234', shortHash: 'abc1234', author: 'Dev', email: 'dev@example.com', date: new Date().toISOString(), parents: [], subject: 'Initial commit', files: [{ path: 'src/index.ts', originalPath: null, status: 'M' }] }], conflicted: false }),
+    diff: async () => ({ path: 'src/index.ts', staged: false, diff: '@@ -1 +1 @@\n-old\n+new', truncated: false, binary: false }),
+    onCloneProgress: () => () => {},
+    stage: async () => ({ ok: true }),
+    unstage: async () => ({ ok: true }),
+    stageAll: async () => ({ ok: true }),
+    unstageAll: async () => ({ ok: true }),
+    commit: async () => ({ ok: true, message: 'Committed', conflicts: [], failure: null }),
+    commitAndPush: async () => ({ ok: true, message: 'Committed and pushed', conflicts: [], failure: null }),
+    push: async () => ({ ok: true, message: 'Pushed', conflicts: [], failure: null }),
+    pull: async () => ({ ok: true, message: 'Pulled', conflicts: [], failure: null }),
+    sync: async () => ({ ok: true, message: 'Synced', conflicts: [], failure: null }),
+    fetch: async () => ({ ok: true, message: 'Fetched', conflicts: [], failure: null }),
+    abortMerge: async () => ({ ok: true, message: 'Aborted', conflicts: [], failure: null }),
+    createBranch: async () => ({ ok: true, message: 'Created', conflicts: [], failure: null }),
+    switchBranch: async () => ({ ok: true, message: 'Switched', conflicts: [], failure: null }),
+    init: async () => ({ ok: true, message: 'Initialized', conflicts: [], failure: null }),
+    setRemote: async () => ({ ok: true, message: 'Remote saved', conflicts: [], failure: null }),
+    chooseCloneTarget: async () => '/tmp',
+    clone: async () => ({ ok: true, message: 'Cloned', path: '/tmp/sample-workspace' }),
+    history: async () => [{ hash: 'abc1234', shortHash: 'abc1234', author: 'Dev', email: 'dev@example.com', date: new Date().toISOString(), parents: [], subject: 'Initial commit', files: [{ path: 'src/index.ts', originalPath: null, status: 'M' }] }]
+  },
+  github: {
+    status: async () => ({ configured: true, configSource: 'builtin', signedIn: false, user: null, encryptionAvailable: true, deviceFlowUrl: 'https://github.com/login/device' }),
+    startDevice: async () => ({ flowId: 'f1', userCode: 'ABCD-EFGH', verificationUri: 'https://github.com/login/device', expiresInSeconds: 900, intervalSeconds: 5 }),
+    pollDevice: async () => ({ state: 'pending', message: null, intervalSeconds: null, user: null }),
+    cancelDevice: async () => undefined,
+    signOut: async () => ({ configured: true, configSource: 'builtin', signedIn: false, user: null, encryptionAvailable: true, deviceFlowUrl: 'https://github.com/login/device' })
+  },
+  githubAuth: { status: async () => ({ connected: false }) },
+  terminal: { list: async () => [], runCommands: async () => [], create: async () => ({ ok: false, message: 'no terminal' }), write: async () => false, kill: async () => undefined, onEvent: () => () => {} },
+  search: { project: async () => [] },
+  packages: { list: async () => ({ items: [] }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
+  format: { document: async (r) => ({ content: r.content }) },
+  lsp: { start: async () => undefined, stop: async () => undefined, request: async () => null, notify: async () => undefined, onStatus: (cb) => { setTimeout(() => cb({ language: 'typescript', status: 'ready' }), 100); return () => {} }, onDiagnostics: (cb) => { setTimeout(() => cb({ uri: 'file:///src/index.ts', diagnostics: [{ severity: 1, message: 'Type error', range: { start: { line: 5, character: 0 } } }, { severity: 2, message: 'unused variable', range: { start: { line: 1, character: 6 } } }] }), 300); return () => {} } },
+  eslint: { lintFile: async () => ([{ path: 'src/index.ts', severity: 'warning', message: 'no-unused-vars (no-unused-vars)', line: 2, column: 9 }]), lintProject: async () => ([{ path: 'src/index.ts', severity: 'warning', message: 'no-unused-vars (no-unused-vars)', line: 2, column: 9 }]) },
+  apiKeys: { statuses: async () => ({}), save: async () => ({}), remove: async () => ({}) },
+  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} }
+}
