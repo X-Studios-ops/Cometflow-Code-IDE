@@ -83,3 +83,27 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 47 finished-panel poli
 - Review produced PNGs for visualizer and workflow-canvas content.
 - Decide on v2.0.2 after user review.
 - No new release prepared; v2.0.2 remains the user's decision.
+
+## Changed files (Batch 47 follow-up)
+
+- `src/renderer/src/workflow/WorkflowPanel.tsx`: loads persisted workflow on mount only when it contains steps, so the seeded 3-step example (Run task: Build, Test run: npm test, Git commit: Batch 47) stays initial state; step groups carry `.wf-node`, edges are `.wf-edge` paths.
+- `scripts/mock-bridge.js`: `readFile` special-cases `.cometflow/workflows/canvas.json` and returns the seeded 3-step workflow JSON.
+- `src/renderer/src/visualizer/VisualizerPanel.tsx`: zigzag layout (x = 60 + index*220, y = 60 + (index % 2)*120), arrow marker 8px, stroke 2.5, stronger accent tint #334155; edges end at node edges so arrowheads show; fit-to-bounds viewBox with 24px padding.
+- `scripts/screenshots.mjs`: visualizer and workflow captures shoot the `.panel` element from its own top; workflow shot asserts 3 `.wf-node` boxes and >=2 `.wf-edge` paths before shooting, throwing clearly otherwise.
+- `DEVELOPMENT_PROGRESS.md`.
+
+## Test results (Batch 47 follow-up)
+
+- `npm run lint`, `npm run typecheck`, `npm test` (454 passed, 57 files), `npm run build` passed.
+- `node --check scripts/mock-bridge.js scripts/screenshots.mjs scripts/glitch-pass.mjs` passed.
+- Screenshots workflow run `50902671702` (main, commit `28e106424f952d1fb10414cca405eac8216aeef6`): success.
+- Glitch Pass workflow run `50902671515` (main, commit `28e106424f952d1fb10414cca405eac8216aeef6`): success.
+- Local PNG check: workflow-canvas.png 1708x1800, 1,420,367 non-blank pixels (46.2%); visualizer.png 1290x1800, 537,146 non-blank pixels (23.1%).
+- `workflow-canvas.png` now shows the heading "Workflow canvas" and three step boxes (Run task: Build, Test run: npm test, Git commit: Batch 47) connected by right-pointing arrows.
+- `visualizer.png` now shows the "Visualizer" heading and four nodes (index.ts, app.ts, utils.ts, view.tsx) on a zigzag with visible directed arrowheads.
+
+## Next steps
+
+- Review produced PNGs for visualizer and workflow-canvas content.
+- Decide on v2.0.2 after user review.
+- No new release prepared; v2.0.2 remains the user's decision.
