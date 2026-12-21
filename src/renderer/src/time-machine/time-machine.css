@@ -64,7 +64,7 @@
   gap: 8px;
 }
 
-.time-machine__checkpoint {
+.time-machine__row {
   padding: 10px 12px;
   border: 1px solid var(--line, #dce2e8);
   border-radius: 10px;
@@ -73,11 +73,11 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.time-machine__checkpoint:hover {
+.time-machine__row:hover {
   border-color: var(--line-strong, #c6d0d9);
 }
 
-.time-machine__checkpoint--selected {
+.time-machine__row--selected {
   border-color: var(--accent, #ff5a2a);
   box-shadow: 0 0 0 2px var(--accent-soft, #ffe8de);
 }
