@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 7 — GitHub and collaboration pro (backend wired).
+Phase 7 — GitHub and collaboration pro (UI added).
 
 ## Completed tasks
 
@@ -17,8 +17,7 @@ Phase 7 — GitHub and collaboration pro (backend wired).
 
 ## Pending tasks
 
-- Build UI tabs for PRs, issues, and Actions.
-- Add conflict editor UI and AI helper wiring.
+- Polish GitHub screens and add end-to-end checks.
 
 ## Changed files
 

@@ -30,6 +30,11 @@
 - Fetch job logs with copy support.
 - Explain a failed job with AI from the log tail.
 
+## Screens
+
+- GitHub activity view has tabs for pull requests, issues, actions, branches, stash and conflicts.
+- Each tab loads real data and shows empty states and errors.
+
 ## Safety
 
 - GitHub tokens stay in safeStorage and are never logged or written to the workspace.

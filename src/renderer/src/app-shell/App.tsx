@@ -20,6 +20,7 @@ import { ExtensionsPanel } from '@renderer/extensions/ExtensionsPanel'
 import { DeployPanel } from '@renderer/deploy/DeployPanel'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
+import { GitHubProPanel } from '@renderer/github/GitHubProPanel'
 import { ModelsPanel } from '@renderer/models/ModelsPanel'
 import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
@@ -364,6 +365,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'packages' ? (
           <ErrorBoundary label="Packages">
             <PackagesPanel folderPath={editor.folder?.path ?? null} settings={settings} />
+          </ErrorBoundary>
+        ) : mode === 'github' ? (
+          <ErrorBoundary label="GitHub">
+            <GitHubProPanel folderPath={editor.folder?.path ?? null} settings={settings} />
           </ErrorBoundary>
         ) : mode === 'git' ? (
           <ErrorBoundary label="Source control">

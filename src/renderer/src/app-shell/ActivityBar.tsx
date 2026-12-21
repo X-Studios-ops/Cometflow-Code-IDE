@@ -2,7 +2,7 @@ import { Bot, Bug, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquar
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -40,6 +40,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <GitBranch size={20} aria-hidden="true" />
         <span className="activity-bar__label">Source</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('github')}
+        onClick={() => onChange('github')}
+        aria-current={mode === 'github' ? 'page' : undefined}
+        title="GitHub: pull requests, issues and actions"
+      >
+        <GitBranch size={20} aria-hidden="true" />
+        <span className="activity-bar__label">GitHub</span>
       </button>
 
       <button
