@@ -2,6 +2,14 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 1.2.0 - 2026-12-21
+
+- Inline AI autocomplete (ghost text) using a free local Ollama model.
+- Tab accepts, Esc dismisses; typing keeps working.
+- Settings for enable/disable, autocomplete model, and max suggestion length.
+- Status bar toggle that persists, plus an "Autocomplete off" indicator with tooltip.
+- Context caps and response cleanup for fast, quiet completions.
+
 ## 1.1.0 - 2026-12-21
 
 - Bring Your Own Key (BYOK) cloud models for Google Gemini, OpenAI, Anthropic, and OpenRouter.
