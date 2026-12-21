@@ -1,9 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { parseLspFrame } from '@shared/lsp'
-
-export type LspLanguage = 'typescript' | 'python'
+import { resolveLanguageServerCommand, type LspLanguage } from './resolve-server'
+export type { LspLanguage }
 export type LspStatus = 'starting' | 'ready' | 'missing' | 'crashed'
 
 export interface LspDiagnosticEvent {
@@ -224,25 +223,7 @@ export class LspManager {
   }
 
   private commandFor(language: LspLanguage): string | null {
-    if (language === 'typescript') {
-      const candidates = [
-        join(process.cwd(), 'node_modules', '.bin', 'typescript-language-server'),
-        resolve(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', '.bin', 'typescript-language-server')
-      ]
-      for (const candidate of candidates) {
-        if (candidate && existsSync(candidate)) return candidate
-      }
-      return 'typescript-language-server'
-    }
-
-    const candidates = [
-      join(process.cwd(), 'node_modules', '.bin', 'pyright-langserver'),
-      resolve(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', '.bin', 'pyright-langserver')
-    ]
-    for (const candidate of candidates) {
-      if (candidate && existsSync(candidate)) return candidate
-    }
-    return 'pyright-langserver'
+    return resolveLanguageServerCommand(language)
   }
 
   private argsFor(_language: LspLanguage): string[] {

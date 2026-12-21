@@ -21,7 +21,8 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 - Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
 - Format on save: run Prettier for web files or black/yapf for Python, with a setting to turn it on or off.
-- Language servers: hover, completion, go to definition, find references, document symbols, rename, and diagnostics for TypeScript, JavaScript, and Python through stdio language servers.
+- Language servers: hover, completion, go to definition, find references, document symbols, rename, and diagnostics for TypeScript, JavaScript, and Python through bundled stdio language servers, with no separate install.
+- Linting: ESLint runs on save and on demand, with results in the Problems panel.
 
 GitHub sign-in works out of the box: the app ships with Cometflow's public GitHub OAuth client ID, so you do not need to create an OAuth app.
 

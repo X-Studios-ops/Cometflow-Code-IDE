@@ -1,7 +1,7 @@
 {
   "name": "cometflow-ide",
   "productName": "Cometflow IDE",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "An open-source, local-first AI development workspace for Windows.",
   "main": "./out/main/index.js",
   "author": "X Studios Ops",
@@ -26,13 +26,18 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "basedpyright": "^1.31.0",
+    "eslint": "^9.0.0",
     "lucide-react": "^1.94.0",
     "monaco-editor": "^0.58.0",
+    "prettier": "^3.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "rehype-highlight": "^7.0.2",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "typescript": "^5.9.0",
+    "typescript-language-server": "^4.3.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

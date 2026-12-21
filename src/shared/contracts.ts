@@ -102,7 +102,9 @@ export const IPC = {
   lspStart: 'lsp:start',
   lspStop: 'lsp:stop',
   lspRequest: 'lsp:request',
-  lspNotify: 'lsp:notify'
+  lspNotify: 'lsp:notify',
+  eslintLintFile: 'eslint:lintFile',
+  eslintLintProject: 'eslint:lintProject'
 } as const
 
 export type EditorTheme = 'light' | 'dark'
@@ -574,5 +576,9 @@ export interface CometflowBridge {
     notify: (request: { language: string; method: string; params: unknown }) => Promise<void>
     onStatus: (listener: (event: { language: string; status: string; message?: string }) => void) => () => void
     onDiagnostics: (listener: (event: { uri: string; diagnostics: unknown[] }) => void) => () => void
+  }
+  eslint: {
+    lintFile: (request: { cwd: string; filePath: string }) => Promise<unknown[]>
+    lintProject: (request: { cwd: string }) => Promise<unknown[]>
   }
 }

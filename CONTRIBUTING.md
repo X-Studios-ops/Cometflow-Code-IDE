@@ -121,11 +121,11 @@ Then test by hand with Ollama running and stopped:
 
 ## Language features manual test checklist
 
-- Open a TypeScript or JavaScript file and confirm Monaco still shows diagnostics and completions.
-- Turn on **Format on save** in settings, save a file, and confirm it is formatted when Prettier is available.
-- Turn on **Format on save** for a Python file with black or yapf missing and confirm a clear message appears and the file is not reformatted.
-- Run the **Format Document** command and confirm it formats or reports a missing formatter.
-- Confirm lint and format failures never overwrite file content.
+- Open a TypeScript or JavaScript file on a fresh install and confirm hover, completion, go to definition, references, document symbols, rename, and diagnostics work without installing a language server.
+- Open a Python file and confirm either Python diagnostics appear or the honest "Python tooling missing" state shows.
+- Run Format on save and Format Document for TypeScript and Python files.
+- Run Lint project and confirm ESLint messages appear in Problems with rule ids.
+- Confirm node_modules and build output are not linted.
 
 ## Style
 

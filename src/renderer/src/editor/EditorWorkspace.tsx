@@ -107,8 +107,18 @@ export function EditorWorkspace({
   const editorRef = useRef<EditorHandle>(null)
 
   const [cursor, setCursor] = useState<EditorCursor | null>(null)
-  const [problems, setProblems] = useState<EditorProblem[]>([])
+  const [monacoProblems, setMonacoProblems] = useState<EditorProblem[]>([])
+  const [eslintProblems, setEslintProblems] = useState<EditorProblem[]>([])
   const [problemsOpen, setProblemsOpen] = useState(false)
+
+  const problems = useMemo(() => {
+    const combined = [...monacoProblems, ...eslintProblems]
+    combined.sort(
+      (left, right) =>
+        left.path.localeCompare(right.path) || left.line - right.line || left.column - right.column
+    )
+    return combined
+  }, [monacoProblems, eslintProblems])
   const [searchOpen, setSearchOpen] = useState(false)
   const terminal = useTerminal(folder?.path ?? null)
   const [quickOpenOpen, setQuickOpenOpen] = useState(false)
@@ -918,9 +928,18 @@ export function EditorWorkspace({
             ollamaOnline={ollamaOnline}
             onChange={controller.updateContent}
             onCursor={setCursor}
-            onProblems={setProblems}
+            onProblems={setMonacoProblems}
             onSave={() => {
-              void controller.saveTab()
+              void (async () => {
+                const saved = await controller.saveTab()
+                if (!saved || !folder?.path || !activePath) return
+                if (!/\.(js|jsx|ts|tsx|mjs|cjs)$/.test(activePath)) return
+                const results = await window.cometflow.eslint.lintFile({ cwd: folder.path, filePath: activePath })
+                setEslintProblems((previous) => [
+                  ...previous.filter((problem) => problem.path !== activePath),
+                  ...(results as EditorProblem[])
+                ])
+              })()
             }}
             onSaveAll={() => {
               void controller.saveAll()
@@ -1064,6 +1083,16 @@ export function EditorWorkspace({
             problems={problems}
             onSelect={handleProblemSelect}
             onClose={() => setProblemsOpen(false)}
+            onLintProject={
+              folder?.path
+                ? () => {
+                    void (async () => {
+                      const results = await window.cometflow.eslint.lintProject({ cwd: folder.path })
+                      setEslintProblems(results as EditorProblem[])
+                    })()
+                  }
+                : undefined
+            }
           />
         )}
 

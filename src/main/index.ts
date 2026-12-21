@@ -11,6 +11,7 @@ import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
 import { AgentService } from './agent/agent-service'
 import { FormatService } from './format/format-service'
+import { EslintService } from './lint/eslint-service'
 import { LspManager } from './lsp/lsp-manager'
 import { ModelManager } from './model-manager/model-manager'
 import { ApiKeyStore } from './ai-keys/api-key-store'
@@ -43,6 +44,7 @@ const projectFiles = new ProjectFiles()
 const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
 const modelManager = new ModelManager(settingsStore, apiKeyStore)
 const formatService = new FormatService()
+const eslintService = new EslintService()
 const lspManager = new LspManager({
   onStatus: (event) => {
     for (const window of BrowserWindow.getAllWindows()) {
@@ -131,6 +133,7 @@ if (!hasSingleInstanceLock) {
         apiKeyStore,
         agentService,
         formatService,
+        eslintService,
         lspManager,
         logger
       })

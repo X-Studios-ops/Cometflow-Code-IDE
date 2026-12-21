@@ -2,6 +2,12 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 1.6.0 - 2026-12-21
+
+- Bundled TypeScript language server and basedpyright for zero-setup language features.
+- Prettier resolution from project then app.
+- ESLint wired into Problems with lint on save and lint project action.
+
 ## 1.5.0 - 2026-12-21
 
 - Main-process LSP manager over stdio for TypeScript/JavaScript and Python.

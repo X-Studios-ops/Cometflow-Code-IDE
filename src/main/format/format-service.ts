@@ -1,9 +1,11 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 export class FormatService {
   async format(language: string, filePath: string, content: string): Promise<string> {
     if (language === 'typescript' || language === 'javascript' || language === 'json' || language === 'css' || language === 'markdown' || language === 'html') {
-      return this.run('prettier', ['--stdin-filepath', filePath], content)
+      return this.run(this.resolvePrettier(), ['--stdin-filepath', filePath], content)
     }
     if (language === 'python') {
       // Try black first, then yapf.
@@ -14,6 +16,18 @@ export class FormatService {
       }
     }
     throw new Error('No formatter is available for this file type.')
+  }
+
+  private resolvePrettier(): string {
+    const candidates = [
+      join(process.cwd(), 'node_modules', '.bin', 'prettier'),
+      resolve(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', '.bin', 'prettier'),
+      resolve(process.resourcesPath ?? '', 'app', 'node_modules', '.bin', 'prettier')
+    ]
+    for (const candidate of candidates) {
+      if (candidate && existsSync(candidate)) return candidate
+    }
+    return 'prettier'
   }
 
   private run(command: string, args: string[], input: string): Promise<string> {

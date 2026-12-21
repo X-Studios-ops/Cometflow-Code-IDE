@@ -175,6 +175,10 @@ const bridge: CometflowBridge = {
   format: {
     document: (request) => ipcRenderer.invoke(IPC.formatDocument, request)
   },
+  eslint: {
+    lintFile: (request) => ipcRenderer.invoke(IPC.eslintLintFile, request),
+    lintProject: (request) => ipcRenderer.invoke(IPC.eslintLintProject, request)
+  },
   lsp: {
     start: (request) => ipcRenderer.invoke(IPC.lspStart, request),
     stop: (request) => ipcRenderer.invoke(IPC.lspStop, request),

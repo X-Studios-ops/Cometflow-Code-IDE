@@ -6,6 +6,7 @@ interface ProblemsPanelProps {
   problems: EditorProblem[]
   onSelect: (problem: EditorProblem) => void
   onClose: () => void
+  onLintProject?: () => void
 }
 
 const SEVERITY_ICON = {
@@ -19,7 +20,7 @@ const SEVERITY_ICON = {
  * for open files. Nothing here is invented: an empty list means no checks found
  * a problem in the files that support live checks.
  */
-export function ProblemsPanel({ problems, onSelect, onClose }: ProblemsPanelProps) {
+export function ProblemsPanel({ problems, onSelect, onClose, onLintProject }: ProblemsPanelProps) {
   return (
     <section className="problems" aria-label="Problems">
       <header className="problems__head">
@@ -27,6 +28,17 @@ export function ProblemsPanel({ problems, onSelect, onClose }: ProblemsPanelProp
           Problems
           <span className="problems__count">{problems.length}</span>
         </h2>
+        {onLintProject ? (
+          <button
+            type="button"
+            className="icon-button icon-button--small"
+            onClick={onLintProject}
+            aria-label="Lint project"
+            title="Lint project"
+          >
+            Lint
+          </button>
+        ) : null}
         <button
           type="button"
           className="icon-button icon-button--small"

@@ -32,6 +32,7 @@ import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
 import type { AgentService } from '../agent/agent-service'
 import type { FormatService } from '../format/format-service'
+import type { EslintService } from '../lint/eslint-service'
 import type { LspManager } from '../lsp/lsp-manager'
 import type { AgentPlan, AgentEvent } from '@shared/agent'
 import type { AppLogger } from '../logging/logger'
@@ -56,6 +57,7 @@ interface RegisterIpcOptions {
   apiKeyStore: ApiKeyStore
   agentService: AgentService
   formatService: FormatService
+  eslintService: EslintService
   lspManager: LspManager
   logger: AppLogger
 }
@@ -240,6 +242,7 @@ export function registerIpc({
   apiKeyStore,
   agentService,
   formatService,
+  eslintService,
   lspManager,
   logger
 }: RegisterIpcOptions): () => void {
@@ -594,6 +597,19 @@ export function registerIpc({
     const content = readString(raw.content, 'content', 4_000_000, true)
     const formatted = await formatService.format(language, path, content)
     return { content: formatted }
+  })
+
+  ipcMain.handle(IPC.eslintLintFile, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The ESLint request is not valid.')
+    const cwd = readString(raw.cwd, 'cwd', MAX_PATH_LENGTH)
+    const filePath = readString(raw.filePath, 'filePath', MAX_PATH_LENGTH)
+    return eslintService.lintFile(cwd, filePath)
+  })
+
+  ipcMain.handle(IPC.eslintLintProject, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The ESLint request is not valid.')
+    const cwd = readString(raw.cwd, 'cwd', MAX_PATH_LENGTH)
+    return eslintService.lintProject(cwd)
   })
 
   ipcMain.handle(IPC.lspStart, async (_event, raw: unknown) => {
