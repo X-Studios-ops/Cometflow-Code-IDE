@@ -38,16 +38,56 @@ Cometflow can use cloud models beside local Ollama models. Open **Settings → A
 
 Not built yet: model downloads inside the app, and providers other than Ollama.
 
+### Limitations
+
+- External tools are required for some features: Ollama for local models, Docker for container tasks, and SSH for remote work.
+- Mermaid diagrams are loaded lazily.
+- Notebook execution needs a Python kernel.
+- Multi-agent transport works only against a configured provider.
+- Some npm audit advisories could not be fixed safely without a major version bump or downgrade; see [docs/security.md](docs/security.md).
+
 ## Screenshots
 
 These images are captured from the real app components and styles with sample data, rendered headlessly because the Electron window cannot open on a display in this environment.
 
-![Welcome and empty state (light theme)](docs/screenshots/welcome-empty.png)
-![Editor with diagnostics in the Problems panel](docs/screenshots/editor-problems.png)
-![Command palette](docs/screenshots/command-palette.png)
 ![Agent panel](docs/screenshots/agent-panel.png)
-![Source control panel](docs/screenshots/source-control.png)
+Agent panel proposing multi-file changes.
+
+![Command palette](docs/screenshots/command-palette.png)
+Command palette over the editor.
+
+![Editor with diagnostics in the Problems panel](docs/screenshots/editor-problems.png)
+Editor with diagnostics in the Problems panel.
+
+![Markdown preview](docs/screenshots/markdown-preview.png)
+Markdown preview pane.
+
+![Notebook viewer](docs/screenshots/notebook-viewer.png)
+Notebook viewer with cells.
+
+![Security view](docs/screenshots/security.png)
+Security view scanning the workspace.
+
 ![Models panel](docs/screenshots/settings-models.png)
+Models panel with installed and curated models.
+
+![Source control panel](docs/screenshots/source-control.png)
+Source control panel with changes and branches.
+
+![Time machine](docs/screenshots/time-machine.png)
+Time machine checkpoint list and diff.
+
+![Tools panel](docs/screenshots/tools.png)
+Tools panel for external helpers.
+
+![Visualizer](docs/screenshots/visualizer.png)
+Visualizer showing a dependency graph.
+
+![Welcome and empty state (light theme)](docs/screenshots/welcome-empty.png)
+Welcome and empty state in the light theme.
+
+![Workflow canvas](docs/screenshots/workflow-canvas.png)
+Workflow canvas with connected steps.
 
 ## Code editor
 
