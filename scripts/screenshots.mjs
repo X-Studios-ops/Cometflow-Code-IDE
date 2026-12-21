@@ -62,13 +62,13 @@ async function shoot(name, fn, theme, landmarks) {
 
   await page.evaluate(() => window.scrollTo(0, 0))
   for (const selector of (landmarks || [])) {
-    await page.waitForSelectors(selector, { timeout: 10000 })
+    await page.waitForSelector(selector, { timeout: 10000 })
   }
   await page.waitForTimeout(1000)
 
   const buffer = await page.screenshot({ path: join(outDir, name), type: 'png' })
   const info = blankCheck(buffer)
-  console.log('rote', name, 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
+  console.log('wrote', name, 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
   buffers.push({ name, buffer })
   await page.close()
 }
@@ -118,7 +118,7 @@ await shoot('agent-panel.png', async (page) => {
 
 // 5. source-control.png (dark theme)
 await shoot('source-control.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Source' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
   if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
   await page.waitForSelector('text=src', { timeout: 10000 })
@@ -133,48 +133,44 @@ await shoot('source-control.png', async (page) => {
   await page.keyboard.type('Toggle Source Control Panel')
   await page.waitForTimeout(300)
   await page.keyboard.press('Enter')
-  await page.waitForSelector('.source-control'row', { timeout: 10000 })
+  await page.waitForSelector('.git-section', { timeout: 10000 })
   await page.mouse.move(720, 420)
   await page.waitForTimeout(600)
-}, 'dark ['.source-control'])
+}, 'dark', ['.git-section'])
 
-// 6. settings.png (dark theme)
-await shoot('settings.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Settings' }).click()
-  await page.waitForSelector('.settings', { timeout: 10000 })
-}, 'dark', ['.settings'])
+// 6. settings-models.png (light theme)
+await shoot('settings-models.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
+  await page.waitForSelector('.models-view', { timeout: 10000 })
+}, 'light', ['.models-view'])
 
-// 7. terminal.png (dark theme)
-await shoot('terminal.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=src', { timeout: 10000 })
-  const srcDir = page.getByText('src', { exact: true })
-  if (await srcDir.count()) await srcDir.first().click()
-  await page.waitForSelector('text=index.ts', { timeout: 10000 })
-  const fileEntry = page.getByText('index.ts', { exact: false })
-  if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForTimeout(600)
-  await page.keyboard.press('Control+Tilde')
-  await page.waitForSelector('.terminal', { timeout: 10000 })
-}, 'dark', ['.terminal'])
+// 7. tools.png (light theme)
+await shoot('tools.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
 
-// 8. time-machine.png (light theme)
+// 8. security.png (light theme)
+await shoot('security.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Sec' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
+
+// 9. time-machine.png (light theme)
 await shoot('time-machine.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
   await page.waitForSelector('.time-machine__row', { timeout: 10000 })
-  await page.locator('.time-machine__row').nnth(0).click()
+  await page.locator('.time-machine__row').first().click()
   await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
 }, 'light', ['.panel button:has-text("Restore selected")'])
 
-// 9. vmakever.png (light theme)
+// 10. visualizer.png (light theme)
 await shoot('visualizer.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
   await page.waitForSelector('.panel svg text', { timeout: 10000 })
 }, 'light', ['.panel svg text'])
 
-// 10. markdown-preview.png (light theme)
+// 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
@@ -187,7 +183,7 @@ await shoot('markdown-preview.png', async (page) => {
   if (await previewButton.count()) await previewButton.first().click()
 }, 'light', ['.markdown-preview'])
 
-// 11. notebook-viewer.png (light theme)
+// 12. notebook-viewer.png (light theme)
 await shoot('notebook-viewer.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
@@ -197,7 +193,7 @@ await shoot('notebook-viewer.png', async (page) => {
   if (await fileEntry.count()) await fileEntry.first().click()
 }, 'light', ['.notebook-viewer'])
 
-// 12. workflow-canvas.png (light theme)
+// 13. workflow-canvas.png (light theme)
 await shoot('workflow-canvas.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
   await page.waitForSelector('.panel', { timeout: 10000 })
