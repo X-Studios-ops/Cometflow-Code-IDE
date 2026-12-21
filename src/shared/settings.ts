@@ -57,7 +57,15 @@ export function createDefaultSettings(): AppSettings {
       dependencyInstall: true,
       deploy: true,
       destructiveAlwaysAsk: true
-    }
+    },
+    customKeybindings: [],
+    snippets: [
+      { prefix: 'fn', name: 'function', body: 'function ${1:name}(${2:params}) {\n  ${3:// body}\n}' },
+      { prefix: 'cls', name: 'class', body: 'class ${1:Name} {\n  ${2:// body}\n}' },
+      { prefix: 'iface', name: 'interface', body: 'interface ${1:Name} {\n  ${2:// body}\n}' },
+      { prefix: 'test', name: 'test', body: 'test("${1:name}", () => {\n  ${2:// body}\n})' },
+      { prefix: 'log', name: 'console log', body: 'console.log(${1:value})' }
+    ]
   }
 }
 
@@ -201,6 +209,8 @@ export function sanitizeSettings(input: unknown): AppSettings {
           deploy: typeof input.agentPermissions.deploy === 'boolean' ? input.agentPermissions.deploy : defaults.agentPermissions.deploy,
           destructiveAlwaysAsk: true
         }
-      : defaults.agentPermissions
+      : defaults.agentPermissions,
+    customKeybindings: Array.isArray(input.customKeybindings) ? input.customKeybindings.filter(isRecord).map((item) => ({ command: String(item.command ?? ''), key: String(item.key ?? '') })).filter((item) => item.command && item.key) : defaults.customKeybindings,
+    snippets: Array.isArray(input.snippets) ? input.snippets.filter(isRecord).map((item) => ({ prefix: String(item.prefix ?? ''), name: String(item.name ?? ''), body: String(item.body ?? '') })).filter((item) => item.prefix && item.body) : defaults.snippets
   }
 }

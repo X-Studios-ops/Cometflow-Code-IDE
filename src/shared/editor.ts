@@ -222,5 +222,17 @@ export function sanitizeEditorSession(input: unknown): EditorSession {
   const rawActive = typeof input.activeTab === 'string' ? normalizeRelativePath(input.activeTab) : null
   const activeTab = rawActive && openTabs.includes(rawActive) ? rawActive : (openTabs[0] ?? null)
 
-  return { folderPath, openTabs, activeTab }
+  const cursors: Record<string, { line: number; column: number }> = {}
+  if (isRecord(input.cursors)) {
+    for (const [key, value] of Object.entries(input.cursors)) {
+      if (!isRecord(value)) continue
+      const line = Number(value.line)
+      const column = Number(value.column)
+      if (Number.isFinite(line) && Number.isFinite(column)) {
+        cursors[normalizeRelativePath(key)] = { line, column }
+      }
+    }
+  }
+
+  return { folderPath, openTabs, activeTab, cursors: Object.keys(cursors).length > 0 ? cursors : undefined }
 }

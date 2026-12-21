@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 3 — codebase intelligence (complete).
+Phase 4 — advanced editor (partial).
 
 ## Completed tasks
 
@@ -10,11 +10,15 @@ Phase 3 — codebase intelligence (complete).
 - v1.9.0 released with deploy features.
 - Phase 1 complete.
 - Phase 2 complete.
-- Phase 3 codebase indexer, panel, health checks, architecture outline, change impact, and repo Q&A added.
+- Phase 3 complete.
+- Phase 4 pure helpers for keybindings, snippets, search options, and session restore added.
+- Added breadcrumbs, folding controls, sticky scroll, and docs/editor.md.
 
 ## Pending tasks
 
-- None for Phase 3.
+- Split editor and tab management.
+- Project-wide rename and extract refactor.
+- Advanced search and replace UI.
 
 ## Changed files
 
@@ -23,7 +27,7 @@ Phase 3 — codebase intelligence (complete).
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (383 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (387 passed), `npm run build` passed.
 
 ## Known issues
 
@@ -31,4 +35,4 @@ Phase 3 — codebase intelligence (complete).
 
 ## Next steps
 
-- Phase 4: advanced editor.
+- Phase 5: debugging and testing.

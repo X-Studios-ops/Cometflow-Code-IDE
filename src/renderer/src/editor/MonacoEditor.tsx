@@ -21,6 +21,8 @@ export interface EditorHandle {
   find: () => void
   goTo: (line: number, column: number) => void
   layout: () => void
+  foldAll: () => void
+  unfoldAll: () => void
 }
 
 import { resolveAutocompleteModel, buildAutocompleteContext, DEFAULT_AUTOCOMPLETE_DEBOUNCE_MS } from '@shared/autocomplete'
@@ -443,7 +445,7 @@ export function MonacoEditor({
       guides: { bracketPairs: true, indentation: true },
       tabSize: initial.tabSize,
       detectIndentation: true,
-      stickyScroll: { enabled: false },
+      stickyScroll: { enabled: true },
       fixedOverflowWidgets: true,
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10, useShadows: false }
     })
@@ -689,6 +691,12 @@ export function MonacoEditor({
       },
       layout() {
         editorRef.current?.layout()
+      },
+      foldAll() {
+        void editorRef.current?.getAction('editor.foldAll')?.run()
+      },
+      unfoldAll() {
+        void editorRef.current?.getAction('editor.unfoldAll')?.run()
       }
     }),
     []

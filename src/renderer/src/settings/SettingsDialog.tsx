@@ -315,6 +315,8 @@ export function SettingsDialog({
         gitAuthorEmail: draft.gitAuthorEmail,
         aiAutoContext: draft.aiAutoContext,
         chatCompression: draft.chatCompression,
+        customKeybindings: draft.customKeybindings,
+        snippets: draft.snippets,
         agentRetryLimit: draft.agentRetryLimit,
         agentVerificationCommand: draft.agentVerificationCommand,
         agentPermissions: draft.agentPermissions
@@ -1057,6 +1059,29 @@ export function SettingsDialog({
                 </div>
               ))}
               <p className="field__help">Destructive commands always ask.</p>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-editor-power-title">
+              <h3 id="settings-editor-power-title" className="settings-section__title">
+                Editor power
+              </h3>
+              <p className="field__help">Snippets and keybindings are stored in settings.</p>
+              <div className="field">
+                <span className="field__label">Snippets</span>
+                <ul>
+                  {draft.snippets.map((snippet, index) => (
+                    <li key={index}>{snippet.prefix}: {snippet.name}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="field">
+                <span className="field__label">Custom keybindings</span>
+                <ul>
+                  {draft.customKeybindings.map((binding, index) => (
+                    <li key={index}>{binding.command}: {binding.key}</li>
+                  ))}
+                </ul>
+              </div>
             </section>
 
             <section className="settings-section" aria-labelledby="settings-privacy-title">

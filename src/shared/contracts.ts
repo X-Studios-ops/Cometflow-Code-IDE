@@ -243,6 +243,8 @@ export interface AppSettings {
     deploy: boolean
     destructiveAlwaysAsk: boolean
   }
+  customKeybindings: { command: string; key: string }[]
+  snippets: { prefix: string; name: string; body: string }[]
   githubClientId: string | null
 }
 
@@ -361,6 +363,7 @@ export interface EditorSession {
   folderPath: string | null
   openTabs: string[]
   activeTab: string | null
+  cursors?: Record<string, { line: number; column: number }>
 }
 
 export interface GitHubUser {

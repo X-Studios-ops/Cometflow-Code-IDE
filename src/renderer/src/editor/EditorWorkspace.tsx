@@ -926,6 +926,12 @@ export function EditorWorkspace({
           }}
         />
 
+        <div className="editor-breadcrumbs">
+          <span>{activePath ?? 'No file open'}</span>
+          {cursor && <span> · line {cursor.line}, column {cursor.column}</span>}
+          <button type="button" className="btn btn--small" onClick={() => editorRef.current?.foldAll()}>Fold all</button>
+          <button type="button" className="btn btn--small" onClick={() => editorRef.current?.unfoldAll()}>Unfold all</button>
+        </div>
         <div className="editor-stage">
           <MonacoEditor
             ref={editorRef}
