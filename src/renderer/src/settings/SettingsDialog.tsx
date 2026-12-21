@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RotateCcw, X } from 'lucide-react'
 import type { ApiKeyProvider, ApiKeyView, AppSettings } from '@shared/contracts'
+import {
+  MAX_AUTOCOMPLETE_MAX_CHARS,
+  MIN_AUTOCOMPLETE_MAX_CHARS
+} from '@shared/autocomplete'
 import { userMessageFromError } from '@shared/errors'
 import {
   clampEditorFontSize,
@@ -24,7 +28,6 @@ interface SettingsDialogProps {
   onClose: () => void
 }
 
-/** A native modal dialog for connection, conversation, and privacy settings. */
 export function SettingsDialog({
   initialSettings,
   dataPath,
@@ -211,6 +214,9 @@ export function SettingsDialog({
         editorFontSize: clampEditorFontSize(draft.editorFontSize),
         editorTabSize: clampEditorTabSize(draft.editorTabSize),
         appTheme: draft.appTheme,
+        autocompleteEnabled: draft.autocompleteEnabled,
+        autocompleteModel: draft.autocompleteModel,
+        autocompleteMaxChars: draft.autocompleteMaxChars,
         terminalShell: draft.terminalShell,
         gitAuthorName: draft.gitAuthorName,
         gitAuthorEmail: draft.gitAuthorEmail
@@ -550,6 +556,78 @@ export function SettingsDialog({
                 >
                   <span className="switch__thumb" />
                 </button>
+              </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-autocomplete-title">
+              <h3 id="settings-autocomplete-title" className="settings-section__title">
+                Inline autocomplete
+              </h3>
+
+              <div className="setting-row">
+                <div>
+                  <span id="settings-autocomplete-enabled-label" className="field__label">
+                    Enable autocomplete
+                  </span>
+                  <p className="field__help">
+                    Shows grey ghost text while you type. Uses a local Ollama model only.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.autocompleteEnabled}
+                  aria-labelledby="settings-autocomplete-enabled-label"
+                  className={`switch${draft.autocompleteEnabled ? ' switch--on' : ''}`}
+                  onClick={() => updateDraft('autocompleteEnabled', !draft.autocompleteEnabled)}
+                  disabled={saving}
+                >
+                  <span className="switch__thumb" />
+                </button>
+              </div>
+
+              <div className="field">
+                <label className="field__label" htmlFor="settings-autocomplete-model">
+                  Autocomplete model
+                </label>
+                <input
+                  id="settings-autocomplete-model"
+                  className="text-input"
+                  type="text"
+                  value={draft.autocompleteModel ?? ''}
+                  onChange={(event) =>
+                    updateDraft('autocompleteModel', event.target.value.length > 0 ? event.target.value : null)
+                  }
+                  placeholder="Leave empty for automatic"
+                  spellCheck={false}
+                  autoComplete="off"
+                  disabled={saving}
+                />
+                <p className="field__help">
+                  Leave empty to use qwen2.5-coder:1.5b, another installed coder model, or your selected model.
+                </p>
+              </div>
+
+              <div className="field">
+                <div className="field__label-row">
+                  <label className="field__label" htmlFor="settings-autocomplete-max-chars">
+                    Max suggestion length
+                  </label>
+                  <output className="field__value" htmlFor="settings-autocomplete-max-chars">
+                    {draft.autocompleteMaxChars} chars
+                  </output>
+                </div>
+                <input
+                  id="settings-autocomplete-max-chars"
+                  className="range"
+                  type="range"
+                  min={MIN_AUTOCOMPLETE_MAX_CHARS}
+                  max={MAX_AUTOCOMPLETE_MAX_CHARS}
+                  step={8}
+                  value={draft.autocompleteMaxChars}
+                  onChange={(event) => updateDraft('autocompleteMaxChars', Number(event.target.value))}
+                  disabled={saving}
+                />
               </div>
             </section>
 
