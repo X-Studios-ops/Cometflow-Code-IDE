@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildGraph, highlightNeighbours } from '@shared/visualizer'
 import type { CodebaseIndex } from '@shared/codebase'
+import './visualizer.css'
 
 const folderColors = ['#4f46e5', '#059669', '#dc2626', '#d97706', '#7c3aed', '#0891b2']
 
@@ -51,11 +52,16 @@ export function VisualizerPanel() {
 
   if (!index || Object.keys(index.files ?? {}).length === 0) {
     return (
-      <div className="panel">
-        <h2>Visualizer</h2>
-        <p>No index yet.</p>
-        <button type="button" onClick={() => void build()}>Build index</button>
-        {status === 'indexing' && <p>Indexing... {status}</p>}
+      <div className="visualizer">
+        <header className="visualizer__head">
+          <div>
+            <h2 className="visualizer__title">Visualizer</h2>
+            <p className="visualizer__sub">Project dependency graph.</p>
+          </div>
+        </header>
+        <p className="visualizer__empty">No index yet.</p>
+        <button type="button" className="btn btn--primary btn--small" onClick={() => void build()}>Build index</button>
+        {status === 'indexing' && <p className="visualizer__status">Indexing... {status}</p>}
       </div>
     )
   }
@@ -69,46 +75,69 @@ export function VisualizerPanel() {
     return true
   })
 
-  const positions = new Map(nodes.map((node, index) => [node.id, { x: 100 + (index % 5) * 150, y: 80 + Math.floor(index / 5) * 90 }]))
+  const positions = new Map(nodes.map((node, index) => [node.id, { x: 120 + (index % 4) * 170, y: 90 + Math.floor(index / 4) * 100 }]))
 
   return (
-    <div className="panel" style={{ overflow: 'hidden' }}>
-      <h2>Visualizer</h2>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search file" />
-        <select value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)}>
+    <div className="visualizer">
+      <header className="visualizer__head">
+        <div>
+          <h2 className="visualizer__title">Visualizer</h2>
+          <p className="visualizer__sub">Project dependency graph.</p>
+        </div>
+      </header>
+
+      <div className="visualizer__controls">
+        <input className="visualizer__input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search file" />
+        <select className="visualizer__select" value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)}>
           <option value="">All folders</option>
           {folders.map((folder) => <option key={folder} value={folder}>{folder}</option>)}
         </select>
-        <label><input type="checkbox" checked={onlyConnected} onChange={(e) => setOnlyConnected(e.target.checked)} /> Only connected</label>
-        <button type="button" onClick={() => setScale((value) => Math.min(3, value + 0.2))}>Zoom in</button>
-        <button type="button" onClick={() => setScale((value) => Math.max(0.4, value - 0.2))}>Zoom out</button>
+        <label className="visualizer__toggle"><input type="checkbox" checked={onlyConnected} onChange={(e) => setOnlyConnected(e.target.checked)} /> Only connected</label>
+        <button type="button" className="btn btn--small" onClick={() => setScale((value) => Math.min(3, value + 0.2))}>Zoom in</button>
+        <button type="button" className="btn btn--small" onClick={() => setScale((value) => Math.max(0.4, value - 0.2))}>Zoom out</button>
       </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-        {folders.map((folder) => <span key={folder} style={{ color: colorForFolder(folder) }}>■ {folder}</span>)}
+
+      <div className="visualizer__legend">
+        {folders.map((folder) => (
+          <span key={folder} className="visualizer__legend-item">
+            <span className="visualizer__legend-swatch" style={{ background: colorForFolder(folder) }} />
+            {folder}
+          </span>
+        ))}
       </div>
-      <svg width="100%" height="460" viewBox="0 0 900 460" onWheel={(event) => { event.preventDefault(); setScale((value) => Math.max(0.4, Math.min(3, value - event.deltaY / 1000))) }} onMouseDown={(event) => { setDragging(true); dragStart.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y } }} onMouseMove={(event) => { if (!dragging) return; setOffset({ x: dragStart.current.ox + event.clientX - dragStart.current.x, y: dragStart.current.oy + event.clientY - dragStart.current.y }) }} onMouseUp={() => setDragging(false)} onMouseLeave={() => setDragging(false)}>
-        <g transform={`translate(${offset.x},${offset.y}) scale(${scale})`}>
-          {graph.edges.map((edge, index) => {
-            const from = positions.get(edge.from)
-            const to = positions.get(edge.to)
-            if (!from || !to) return null
-            const dim = highlight && !(highlight.has(edge.from) && highlight.has(edge.to))
-            return <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="#999" opacity={dim ? 0.2 : 1} />
-          })}
-          {nodes.map((node) => {
-            const pos = positions.get(node.id)
-            if (!pos) return null
-            const dim = highlight && !highlight.has(node.id)
-            return (
-              <g key={node.id} transform={`translate(${pos.x},${pos.y})`} opacity={dim ? 0.25 : 1} onClick={() => void window.cometflow.project.readFile(node.id)} style={{ cursor: 'pointer' }}>
-                <circle r={8} fill={colorForFolder(node.folder)} />
-                <text x={12} y={4} fontSize={11}>{node.id.split('/').pop()}</text>
-              </g>
-            )
-          })}
-        </g>
-      </svg>
+
+      <div className="visualizer__canvas">
+        <svg
+          className="visualizer__svg"
+          viewBox="0 0 900 460"
+          onWheel={(event) => { event.preventDefault(); setScale((value) => Math.max(0.4, Math.min(3, value - event.deltaY / 1000))) }}
+          onMouseDown={(event) => { setDragging(true); dragStart.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y } }}
+          onMouseMove={(event) => { if (!dragging) return; setOffset({ x: dragStart.current.ox + event.clientX - dragStart.current.x, y: dragStart.current.oy + event.clientY - dragStart.current.y }) }}
+          onMouseUp={() => setDragging(false)}
+          onMouseLeave={() => setDragging(false)}
+        >
+          <g transform={`translate(${offset.x},${offset.y}) scale(${scale})`}>
+            {graph.edges.map((edge, index) => {
+              const from = positions.get(edge.from)
+              const to = positions.get(edge.to)
+              if (!from || !to) return null
+              const dim = highlight && !(highlight.has(edge.from) && highlight.has(edge.to))
+              return <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="#94a3b8" strokeWidth={1.5} opacity={dim ? 0.2 : 1} />
+            })}
+            {nodes.map((node) => {
+              const pos = positions.get(node.id)
+              if (!pos) return null
+              const dim = highlight && !highlight.has(node.id)
+              return (
+                <g key={node.id} transform={`translate(${pos.x},${pos.y})`} opacity={dim ? 0.25 : 1} onClick={() => void window.cometflow.project.readFile(node.id)} style={{ cursor: 'pointer' }}>
+                  <circle r={9} fill={colorForFolder(node.folder)} />
+                  <text x={14} y={5} fontSize={12} fill="var(--ink, #17212b)">{node.id.split('/').pop()}</text>
+                </g>
+              )
+            })}
+          </g>
+        </svg>
+      </div>
     </div>
   )
 }

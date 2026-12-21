@@ -118,7 +118,7 @@ window.cometflow = {
   },
   hardware: { detect: async () => ({ totalRamBytes: 8589934592, freeRamBytes: 4294967296, cpu: 'mock cpu', cores: 4, gpu: 'unknown', vramBytes: null }) },
   process: { metrics: async () => ({ cpuPercent: 3, memoryBytes: 220200960 }), listProcesses: async () => [], stopProcess: async () => undefined },
-  timeMachine: { list: async () => ([{ id: 'cp-1', timestamp: Date.now(), label: 'manual', files: ['src/index.ts'], sizeBytes: 120 }, { id: 'cp-2', timestamp: Date.now() - 60000, label: 'agent edit', files: ['src/app.ts'], sizeBytes: 80 }]), create: async () => ({}), restore: async () => ({}) },
+  timeMachine: { list: async () => ([{ id: 'cp-1', timestamp: Date.now(), label: 'manual', files: ['src/index.ts'], sizeBytes: 120 }, { id: 'cp-2', timestamp: Date.now() - 60000, label: 'agent edit', files: ['src/app.ts'], sizeBytes: 80 }]), create: async () => ({}), restore: async () => ({}), read: async () => '/* before */\nexport const x = 1\n' },
   sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },
   preview: {
     start: async () => ({ ok: false, message: 'Preview is not available in this capture environment.' }),
