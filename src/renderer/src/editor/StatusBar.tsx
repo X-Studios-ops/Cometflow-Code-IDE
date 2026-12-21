@@ -1,4 +1,4 @@
-import { CircleExclamationPoint, Map as MapIcon, Moon, Search, SquareTerminal, Sun, TextWrap } from 'lucide-react'
+import { CircleExclamationPoint, Map as MapIcon, Moon, Search, Sparkles, SquareTerminal, Sun, TextWrap } from 'lucide-react'
 import type { EditorTheme } from '@shared/contracts'
 import { formatFileSize, languageLabel, type LanguageId } from '@shared/project'
 import type { EditorCursor, EditorProblem } from './MonacoEditor'
@@ -16,6 +16,10 @@ interface StatusBarProps {
   wordWrap: boolean
   minimap: boolean
   hasTab: boolean
+  autocompleteEnabled: boolean
+  autocompleteAvailable: boolean
+  autocompleteTooltip: string
+  onToggleAutocomplete: () => void
   onToggleTheme: () => void
   onToggleWordWrap: () => void
   onToggleMinimap: () => void
@@ -38,7 +42,6 @@ function problemSummary(problems: EditorProblem[]): string {
   return parts.join(', ')
 }
 
-/** The bottom strip: cursor position, language, file size, and view toggles. */
 export function StatusBar({
   cursor,
   language,
@@ -51,6 +54,10 @@ export function StatusBar({
   wordWrap,
   minimap,
   hasTab,
+  autocompleteEnabled,
+  autocompleteAvailable,
+  autocompleteTooltip,
+  onToggleAutocomplete,
   onToggleTheme,
   onToggleWordWrap,
   onToggleMinimap,
@@ -122,6 +129,16 @@ export function StatusBar({
         >
           <MapIcon size={13} aria-hidden="true" />
           <span>Minimap</span>
+        </button>
+        <button
+          type="button"
+          className={`status-item status-item--button${autocompleteEnabled && autocompleteAvailable ? ' status-item--active' : ''}`}
+          onClick={onToggleAutocomplete}
+          aria-pressed={autocompleteEnabled}
+          title={autocompleteTooltip}
+        >
+          <Sparkles size={13} aria-hidden="true" />
+          <span>{autocompleteEnabled && autocompleteAvailable ? 'Autocomplete' : 'Autocomplete off'}</span>
         </button>
         <button
           type="button"
