@@ -893,6 +893,8 @@ export function registerIpc({
     const requestId = readString(raw.requestId, 'request id', 100)
     const prompt = readString(raw.prompt, 'task', 100_000, true)
     if (prompt.trim().length === 0) throw new Error('Enter a task for the agent.')
+    const modeRaw = raw.mode
+    const mode = modeRaw === 'ask' || modeRaw === 'plan' || modeRaw === 'agent' || modeRaw === 'review' ? modeRaw : 'agent'
     const scopeRaw = raw.scope
     if (scopeRaw !== 'project' && scopeRaw !== 'folder' && scopeRaw !== 'file') {
       throw new Error('The agent scope is not valid.')
@@ -915,7 +917,7 @@ export function registerIpc({
     }
 
     void agentService
-      .run({ requestId, prompt, scope, scopePath, openFilePath }, controller.signal, emit as (event: AgentEvent) => void)
+      .run({ requestId, mode, prompt, scope, scopePath, openFilePath }, controller.signal, emit as (event: AgentEvent) => void)
       .finally(() => {
         if (activeAgents.get(requestId) === controller) activeAgents.delete(requestId)
       })
@@ -927,6 +929,18 @@ export function registerIpc({
     if (typeof raw !== 'string' || raw.length > 100) return
     const controller = activeAgents.get(raw)
     if (controller) controller.abort()
+    agentService.pause(raw)
+    agentService.resume(raw)
+  })
+
+  ipcMain.handle(IPC.agentPause, (_event, raw: unknown) => {
+    if (typeof raw !== 'string' || raw.length > 100) return
+    agentService.pause(raw)
+  })
+
+  ipcMain.handle(IPC.agentResume, (_event, raw: unknown) => {
+    if (typeof raw !== 'string' || raw.length > 100) return
+    agentService.resume(raw)
   })
 
   ipcMain.handle(IPC.agentApply, async (event, raw: unknown) => {
@@ -948,6 +962,20 @@ export function registerIpc({
   ipcMain.handle(IPC.agentUndo, async () => {
     await agentService.undoLast()
     return { ok: true as const }
+  })
+
+  ipcMain.handle(IPC.agentCheckpoints, async () => {
+    return agentService.checkpoints()
+  })
+
+  ipcMain.handle(IPC.agentRestoreCheckpoint, async (_event, raw: unknown) => {
+    if (typeof raw !== 'string' || raw.length > 100) throw new Error('Checkpoint id is not valid.')
+    await agentService.restoreCheckpoint(raw)
+    return { ok: true as const }
+  })
+
+  ipcMain.handle(IPC.agentRecovery, async () => {
+    return agentService.recovery()
   })
 
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())

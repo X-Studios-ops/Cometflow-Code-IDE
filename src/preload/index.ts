@@ -37,8 +37,13 @@ const bridge: CometflowBridge = {
   agent: {
     run: (request: AgentRunRequest) => ipcRenderer.invoke(IPC.agentRun, request),
     cancel: (requestId: string) => ipcRenderer.invoke(IPC.agentCancel, requestId),
+    pause: (requestId: string) => ipcRenderer.invoke(IPC.agentPause, requestId),
+    resume: (requestId: string) => ipcRenderer.invoke(IPC.agentResume, requestId),
     apply: (request: AgentApplyRequest) => ipcRenderer.invoke(IPC.agentApply, request),
     undo: () => ipcRenderer.invoke(IPC.agentUndo),
+    checkpoints: () => ipcRenderer.invoke(IPC.agentCheckpoints),
+    restoreCheckpoint: (id: string) => ipcRenderer.invoke(IPC.agentRestoreCheckpoint, id),
+    recovery: () => ipcRenderer.invoke(IPC.agentRecovery),
     onEvent: (listener: (event: AgentEvent) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, payload: AgentEvent): void => {
         listener(payload)

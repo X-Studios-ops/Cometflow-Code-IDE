@@ -2,23 +2,18 @@
 
 ## Current phase
 
-Phase 1 — AI coding intelligence (complete).
+Phase 2 — advanced coding agent (complete).
 
 ## Completed tasks
 
 - Phase 0 audit written to `docs/audit.md`.
 - v1.9.0 released with deploy features.
-- Added shared AI coding helpers and tests.
-- Added AI coding IPC handlers and preload bridge.
-- Added AI coding panel with model picker, diff preview, apply, reject, and undo.
-- Added chat context mentions for file, folder, selection, and terminal.
-- Added automatic context retrieval and compression.
-- Added `aiAutoContext` and `chatCompression` settings.
-- Added docs/ai-coding.md.
+- Phase 1 complete.
+- Phase 2 agent modes, permissions, checkpoints, recovery, retry limits, and docs added.
 
 ## Pending tasks
 
-- None for Phase 1.
+- None for Phase 2.
 
 ## Changed files
 
@@ -27,7 +22,7 @@ Phase 1 — AI coding intelligence (complete).
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (389 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (380 passed), `npm run build` passed.
 
 ## Known issues
 
@@ -35,4 +30,4 @@ Phase 1 — AI coding intelligence (complete).
 
 ## Next steps
 
-- Phase 2: advanced coding agent (Ask, Plan, Agent, Review modes, permissions, checkpoints, pause/resume, retries).
+- Phase 3: codebase intelligence.

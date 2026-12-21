@@ -1,6 +1,6 @@
 import type { ExtensionRecord } from './extensions'
 import type { ApplyPreview } from './code-apply'
-import type { AgentEvent, AgentRunRequest, AgentApplyRequest, AgentApplyResult } from './agent'
+import type { AgentEvent, AgentRunRequest, AgentApplyRequest, AgentApplyResult, AgentBackupManifest } from './agent'
 import type { GitHubClientSource } from './github-client'
 import type { PackagesListing, PackageJobEvent, PackageJobRequest } from './packages'
 import type { LanguageId } from './project'
@@ -32,8 +32,13 @@ export const IPC = {
   aiCodingEvent: 'ai-coding:event',
   agentRun: 'agent:run',
   agentCancel: 'agent:cancel',
+  agentPause: 'agent:pause',
+  agentResume: 'agent:resume',
   agentApply: 'agent:apply',
   agentUndo: 'agent:undo',
+  agentCheckpoints: 'agent:checkpoints',
+  agentRestoreCheckpoint: 'agent:restore-checkpoint',
+  agentRecovery: 'agent:recovery',
   agentEvent: 'agent:event',
   clipboardWriteText: 'clipboard:write-text',
   settingsGet: 'settings:get',
@@ -221,6 +226,16 @@ export interface AppSettings {
   formatOnSave: boolean
   aiAutoContext: boolean
   chatCompression: boolean
+  agentRetryLimit: number
+  agentVerificationCommand: string | null
+  agentPermissions: {
+    fileModification: boolean
+    terminalCommand: boolean
+    networkRequest: boolean
+    dependencyInstall: boolean
+    deploy: boolean
+    destructiveAlwaysAsk: boolean
+  }
   githubClientId: string | null
 }
 
@@ -297,6 +312,7 @@ export interface ChatThread {
 export interface WorkspaceState {
   activeThreadId: string | null
   threads: ChatThread[]
+  agentMode?: 'ask' | 'plan' | 'agent' | 'review'
 }
 
 export type ProjectEntryKind = 'file' | 'directory'
@@ -560,8 +576,13 @@ export interface CometflowBridge {
   agent: {
     run: (request: AgentRunRequest) => Promise<{ accepted: true }>
     cancel: (requestId: string) => Promise<void>
+    pause: (requestId: string) => Promise<void>
+    resume: (requestId: string) => Promise<void>
     apply: (request: AgentApplyRequest) => Promise<AgentApplyResult>
     undo: () => Promise<void>
+    checkpoints: () => Promise<AgentBackupManifest[]>
+    restoreCheckpoint: (id: string) => Promise<void>
+    recovery: () => Promise<{ checkpointId: string | null; summary: string } | null>
     onEvent: (listener: (event: AgentEvent) => void) => () => void
   }
   models: {

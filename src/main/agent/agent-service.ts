@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -17,7 +18,9 @@ import {
   type AgentBackupManifest,
   type AgentEvent,
   type AgentFileDiff,
+  type AgentFinding,
   type AgentOperation,
+  detectRepeatedFailure,
   type AgentPlan,
   type AgentScope,
   type AgentRunRequest,
@@ -49,8 +52,25 @@ const AGENT_SYSTEM_PROMPT =
 export class AgentService {
   private lastBackup: AgentBackupManifest | null = null
   private readonly backups = new Map<string, AgentBackupManifest>()
+  private checkpointList: AgentBackupManifest[] = []
+  private readonly paused = new Set<string>()
+  private readonly resumeResolvers = new Map<string, () => void>()
+  private readonly failures = new Map<string, string[]>()
+  private recoveryState: { checkpointId: string | null; summary: string } | null = null
 
-  constructor(private readonly options: AgentServiceOptions) {}
+  constructor(private readonly options: AgentServiceOptions) {
+    void this.loadRecovery()
+  }
+
+  private async loadRecovery(): Promise<void> {
+    try {
+      const { readFile } = await import('node:fs/promises')
+      const raw = await readFile(join(this.options.backupDir, 'agent-recovery.json'), 'utf8')
+      this.recoveryState = JSON.parse(raw)
+    } catch {
+      this.recoveryState = null
+    }
+  }
 
   async run(request: AgentRunRequest, signal: AbortSignal, onEvent: (event: AgentEvent) => void): Promise<void> {
     const root = this.options.getRoot()
@@ -65,6 +85,7 @@ export class AgentService {
     }
 
     onEvent({ requestId: request.requestId, type: 'status', status: 'thinking' })
+    await this.waitIfPaused(request.requestId, signal)
 
     let contextText: string
     try {
@@ -129,10 +150,15 @@ export class AgentService {
         onEvent({ requestId: request.requestId, type: 'error', message: 'Stopped.' })
         return
       }
+      const message = error instanceof Error ? error.message : 'The model request failed.'
+      const failures = this.failures.get(request.requestId) ?? []
+      failures.push(message)
+      this.failures.set(request.requestId, failures)
       onEvent({
         requestId: request.requestId,
         type: 'error',
-        message: error instanceof Error ? error.message : 'The model request failed.'
+        message,
+        retryable: !detectRepeatedFailure(failures)
       })
       return
     }
@@ -142,15 +168,40 @@ export class AgentService {
       return
     }
 
+    if (request.mode === 'ask') {
+      onEvent({ requestId: request.requestId, type: 'answer', content: output.trim() })
+      onEvent({ requestId: request.requestId, type: 'status', status: 'done' })
+      return
+    }
+
+    if (request.mode === 'review') {
+      let findings: { file: string; line: number; message: string; suggestion: string | null }[] = []
+      try {
+        const parsed = JSON.parse(output)
+        if (Array.isArray(parsed)) findings = parsed
+        else if (Array.isArray(parsed?.findings)) findings = parsed.findings
+      } catch {
+        findings = [{ file: request.openFilePath ?? '', line: 1, message: output.trim(), suggestion: null }]
+      }
+      onEvent({ requestId: request.requestId, type: 'review', findings: findings as AgentFinding[] })
+      onEvent({ requestId: request.requestId, type: 'status', status: 'done' })
+      return
+    }
+
     let plan: AgentPlan
     try {
       plan = parseAgentPlan(output)
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'The agent reply was invalid.'
+      const failures = this.failures.get(request.requestId) ?? []
+      failures.push(message)
+      this.failures.set(request.requestId, failures)
+      const retryable = !detectRepeatedFailure(failures)
       onEvent({
         requestId: request.requestId,
         type: 'error',
-        message: error instanceof Error ? error.message : 'The agent reply was invalid.',
-        retryable: true
+        message,
+        retryable
       })
       return
     }
@@ -210,6 +261,7 @@ export class AgentService {
     const changed: string[] = []
 
     for (const operation of operations) {
+      await this.waitIfPaused(requestId, new AbortController().signal)
       if (operation.action === 'delete') {
         try {
           await this.options.projectFiles.remove(operation.path)
@@ -239,7 +291,17 @@ export class AgentService {
     }
     this.lastBackup = manifest
     this.backups.set(manifest.id, manifest)
+    this.checkpointList.push(manifest)
     await this.persistBackup(manifest)
+    this.recoveryState = { checkpointId: manifest.id, summary: plan.summary }
+    await writeFile(join(this.options.backupDir, 'agent-recovery.json'), JSON.stringify(this.recovery), 'utf8').catch(() => undefined)
+
+    onEvent({ requestId, type: 'status', status: 'applying' })
+    const settings = await this.options.settingsStore.get()
+    const verificationCommand = settings.agentVerificationCommand
+    if (verificationCommand && verificationCommand.trim().length > 0) {
+      await this.runVerification(verificationCommand, root)
+    }
 
     onEvent({ requestId, type: 'status', status: 'done' })
     return { filesChanged, additions, deletions, files: changed }
@@ -265,7 +327,65 @@ export class AgentService {
 
     this.lastBackup = null
     this.backups.delete(manifest.id)
+    this.checkpointList = this.checkpointList.filter((item) => item.id !== manifest.id)
+    this.recoveryState = null
     await rm(this.backupPath(manifest.id), { force: true }).catch(() => undefined)
+    await rm(join(this.options.backupDir, 'agent-recovery.json'), { force: true }).catch(() => undefined)
+  }
+
+  pause(requestId: string): void {
+    this.paused.add(requestId)
+  }
+
+  resume(requestId: string): void {
+    this.paused.delete(requestId)
+    const resolve = this.resumeResolvers.get(requestId)
+    if (resolve) {
+      resolve()
+      this.resumeResolvers.delete(requestId)
+    }
+  }
+
+  private async waitIfPaused(requestId: string, signal: AbortSignal): Promise<void> {
+    while (this.paused.has(requestId)) {
+      if (signal.aborted) throw new Error('Stopped.')
+      await new Promise<void>((resolve) => {
+        this.resumeResolvers.set(requestId, resolve)
+      })
+    }
+  }
+
+  checkpoints(): AgentBackupManifest[] {
+    return [...this.checkpointList]
+  }
+
+  async restoreCheckpoint(id: string): Promise<void> {
+    const manifest = this.backups.get(id) ?? this.checkpointList.find((item) => item.id === id)
+    if (!manifest) throw new Error('Checkpoint not found.')
+    for (const entry of manifest.entries) {
+      if (entry.existed) {
+        await this.options.projectFiles.applyWrite(entry.path, entry.content ?? '')
+      } else {
+        try {
+          await this.options.projectFiles.remove(entry.path)
+        } catch {
+          // The file may already be gone.
+        }
+      }
+    }
+  }
+
+  recovery(): { checkpointId: string | null; summary: string } | null {
+    return this.recoveryState
+  }
+
+  private async runVerification(command: string, root: string): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      execFile('sh', ['-c', command], { cwd: root }, (error) => {
+        if (error) reject(new Error(`Verification failed: ${error.message}`))
+        else resolve()
+      })
+    })
   }
 
   hasUndo(): boolean {

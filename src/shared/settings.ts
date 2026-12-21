@@ -47,7 +47,17 @@ export function createDefaultSettings(): AppSettings {
     autocompleteMaxChars: DEFAULT_AUTOCOMPLETE_MAX_CHARS,
     formatOnSave: false,
     aiAutoContext: true,
-    chatCompression: true
+    chatCompression: true,
+    agentRetryLimit: 2,
+    agentVerificationCommand: 'npm test',
+    agentPermissions: {
+      fileModification: true,
+      terminalCommand: true,
+      networkRequest: true,
+      dependencyInstall: true,
+      deploy: true,
+      destructiveAlwaysAsk: true
+    }
   }
 }
 
@@ -179,6 +189,18 @@ export function sanitizeSettings(input: unknown): AppSettings {
     autocompleteMaxChars: clampAutocompleteMaxChars(input.autocompleteMaxChars),
     formatOnSave: typeof input.formatOnSave === 'boolean' ? input.formatOnSave : defaults.formatOnSave,
     aiAutoContext: typeof input.aiAutoContext === 'boolean' ? input.aiAutoContext : defaults.aiAutoContext,
-    chatCompression: typeof input.chatCompression === 'boolean' ? input.chatCompression : defaults.chatCompression
+    chatCompression: typeof input.chatCompression === 'boolean' ? input.chatCompression : defaults.chatCompression,
+    agentRetryLimit: typeof input.agentRetryLimit === 'number' ? input.agentRetryLimit : defaults.agentRetryLimit,
+    agentVerificationCommand: typeof input.agentVerificationCommand === 'string' || input.agentVerificationCommand === null ? input.agentVerificationCommand : defaults.agentVerificationCommand,
+    agentPermissions: isRecord(input.agentPermissions)
+      ? {
+          fileModification: typeof input.agentPermissions.fileModification === 'boolean' ? input.agentPermissions.fileModification : defaults.agentPermissions.fileModification,
+          terminalCommand: typeof input.agentPermissions.terminalCommand === 'boolean' ? input.agentPermissions.terminalCommand : defaults.agentPermissions.terminalCommand,
+          networkRequest: typeof input.agentPermissions.networkRequest === 'boolean' ? input.agentPermissions.networkRequest : defaults.agentPermissions.networkRequest,
+          dependencyInstall: typeof input.agentPermissions.dependencyInstall === 'boolean' ? input.agentPermissions.dependencyInstall : defaults.agentPermissions.dependencyInstall,
+          deploy: typeof input.agentPermissions.deploy === 'boolean' ? input.agentPermissions.deploy : defaults.agentPermissions.deploy,
+          destructiveAlwaysAsk: true
+        }
+      : defaults.agentPermissions
   }
 }

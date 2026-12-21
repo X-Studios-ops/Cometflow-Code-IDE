@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Check, FilePlus, RefreshCw, Undo2, X } from 'lucide-react'
-import type { AgentApplyResult, AgentEvent, AgentFileDiff, AgentPlan, AgentRunRequest } from '@shared/agent'
+import type { AgentApplyResult, AgentBackupManifest, AgentEvent, AgentFileDiff, AgentFinding, AgentPlan, AgentRunRequest } from '@shared/agent'
 import { userMessageFromError } from '@shared/errors'
 import './agent.css'
 
@@ -14,6 +14,9 @@ interface AgentPanelProps {
 type AgentStatus = 'idle' | 'thinking' | 'reading' | 'ready' | 'applying' | 'done' | 'error'
 
 export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesChanged }: AgentPanelProps) {
+  const [mode, setMode] = useState<'ask' | 'plan' | 'agent' | 'review'>('agent')
+  const [answer, setAnswer] = useState<string | null>(null)
+  const [reviewFindings, setReviewFindings] = useState<AgentFinding[]>([])
   const [prompt, setPrompt] = useState('')
   const [scope, setScope] = useState<'project' | 'folder' | 'file'>('project')
   const [status, setStatus] = useState<AgentStatus>('idle')
@@ -24,13 +27,29 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
   const [approved, setApproved] = useState<Record<string, boolean>>({})
   const [summary, setSummary] = useState<string | null>(null)
   const [applyResult, setApplyResult] = useState<AgentApplyResult | null>(null)
+  const [checkpoints, setCheckpoints] = useState<AgentBackupManifest[]>([])
+  const [recovery, setRecovery] = useState<{ checkpointId: string | null; summary: string } | null>(null)
+  const [timeline, setTimeline] = useState<string[]>([])
   const requestIdRef = useRef<string | null>(null)
 
   useEffect(() => {
+    void window.cometflow.agent.checkpoints().then(setCheckpoints).catch(() => undefined)
+    void window.cometflow.agent.recovery().then(setRecovery).catch(() => undefined)
     return window.cometflow.agent.onEvent((event: AgentEvent) => {
       if (event.requestId !== requestIdRef.current) return
       if (event.type === 'status') {
         setStatus(event.status === 'error' ? 'error' : (event.status as AgentStatus))
+        setTimeline((items) => [...items, `status: ${event.status}`])
+        return
+      }
+      if (event.type === 'answer') {
+        setAnswer(event.content)
+        setStatus('done')
+        return
+      }
+      if (event.type === 'review') {
+        setReviewFindings(event.findings)
+        setStatus('done')
         return
       }
       if (event.type === 'plan') {
@@ -70,6 +89,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
     setStatus('thinking')
     setError(null)
     setRetryable(false)
+    setTimeline([])
     setPlan(null)
     setDiffs([])
     setApplyResult(null)
@@ -77,6 +97,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
 
     const request: AgentRunRequest = {
       requestId: nextRequestId,
+      mode,
       prompt: prompt.trim(),
       scope,
       scopePath: scope === 'folder' ? '' : scope === 'file' ? openFilePath : null,
@@ -116,6 +137,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
       setApplyResult(result)
       setSummary(`Changed ${result.filesChanged} file${result.filesChanged === 1 ? '' : 's'}: +${result.additions} -${result.deletions}.`)
       onFilesChanged?.(result.files)
+      void window.cometflow.agent.checkpoints().then(setCheckpoints)
       setStatus('done')
     } catch (caught) {
       setStatus('error')
@@ -154,7 +176,36 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
         <h2>Agent mode</h2>
       </header>
 
+      {recovery && (
+        <div className="agent-panel__error" role="status">
+          <span>Recovery available: {recovery.summary}</span>
+          {recovery.checkpointId && (
+            <button type="button" className="btn btn--small" onClick={() => void window.cometflow.agent.restoreCheckpoint(recovery.checkpointId!).then(() => setRecovery(null))}>
+              Restore
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="agent-panel__card">
+        <div className="agent-panel__row">
+          <label className="agent-panel__label" htmlFor="agent-mode">
+            Mode
+          </label>
+          <select
+            id="agent-mode"
+            className="agent-panel__select"
+            value={mode}
+            onChange={(event) => setMode(event.target.value as 'ask' | 'plan' | 'agent' | 'review')}
+            disabled={running}
+          >
+            <option value="ask">Ask</option>
+            <option value="plan">Plan</option>
+            <option value="agent">Agent</option>
+            <option value="review">Review</option>
+          </select>
+        </div>
+
         <label className="agent-panel__label" htmlFor="agent-prompt">
           Task
         </label>
@@ -194,6 +245,16 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
             <button type="button" className="btn btn--small" onClick={() => void cancel()}>
               <X size={13} aria-hidden="true" />
               Cancel
+            </button>
+          )}
+          {running && (
+            <button type="button" className="btn btn--small" onClick={() => requestIdRef.current && void window.cometflow.agent.pause(requestIdRef.current)}>
+              Pause
+            </button>
+          )}
+          {running && (
+            <button type="button" className="btn btn--small" onClick={() => requestIdRef.current && void window.cometflow.agent.resume(requestIdRef.current)}>
+              Resume
             </button>
           )}
           <button type="button" className="btn btn--small" onClick={() => void undo()}>
@@ -265,6 +326,58 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
             ))}
           </ul>
         </div>
+      )}
+
+      {answer && (
+        <div className="agent-panel__done" role="status">
+          <pre>{answer}</pre>
+        </div>
+      )}
+
+      {reviewFindings.length > 0 && (
+        <ul className="agent-panel__files">
+          {reviewFindings.map((finding, index) => (
+            <li key={index} className="agent-panel__file">
+              {finding.file}:{finding.line} {finding.message}
+              {finding.suggestion && <pre>{finding.suggestion}</pre>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {mode === 'plan' && plan && (
+        <div className="agent-panel__actions">
+          <button type="button" className="btn btn--primary btn--small" onClick={() => { setMode('agent'); window.setTimeout(() => void run(), 0) }}>
+            Start agent
+          </button>
+        </div>
+      )}
+
+      {timeline.length > 0 && (
+        <details className="agent-panel__card">
+          <summary>Activity timeline</summary>
+          <ul>
+            {timeline.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {checkpoints.length > 0 && (
+        <details className="agent-panel__card">
+          <summary>Checkpoints</summary>
+          <ul>
+            {checkpoints.map((checkpoint) => (
+              <li key={checkpoint.id}>
+                {checkpoint.summary}
+                <button type="button" className="btn btn--small" onClick={() => void window.cometflow.agent.restoreCheckpoint(checkpoint.id).then(() => undefined)}>
+                  Restore
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {applyResult && (

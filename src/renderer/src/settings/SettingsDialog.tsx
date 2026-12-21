@@ -314,7 +314,10 @@ export function SettingsDialog({
         gitAuthorName: draft.gitAuthorName,
         gitAuthorEmail: draft.gitAuthorEmail,
         aiAutoContext: draft.aiAutoContext,
-        chatCompression: draft.chatCompression
+        chatCompression: draft.chatCompression,
+        agentRetryLimit: draft.agentRetryLimit,
+        agentVerificationCommand: draft.agentVerificationCommand,
+        agentPermissions: draft.agentPermissions
       })
       onClose()
     } catch (caught) {
@@ -996,6 +999,64 @@ export function SettingsDialog({
                   <span className="switch__thumb" />
                 </button>
               </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-agent-title">
+              <h3 id="settings-agent-title" className="settings-section__title">
+                Agent
+              </h3>
+              <div className="field">
+                <label className="field__label" htmlFor="settings-agent-retry-limit">
+                  Retry limit
+                </label>
+                <input
+                  id="settings-agent-retry-limit"
+                  className="text-input"
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={draft.agentRetryLimit}
+                  onChange={(event) => updateDraft('agentRetryLimit', Number(event.target.value))}
+                  disabled={saving}
+                />
+              </div>
+              <div className="field">
+                <label className="field__label" htmlFor="settings-agent-verification">
+                  Verification command
+                </label>
+                <input
+                  id="settings-agent-verification"
+                  className="text-input"
+                  type="text"
+                  value={draft.agentVerificationCommand ?? ''}
+                  onChange={(event) => updateDraft('agentVerificationCommand', event.target.value.length > 0 ? event.target.value : null)}
+                  disabled={saving}
+                />
+              </div>
+              {(['fileModification', 'terminalCommand', 'networkRequest', 'dependencyInstall', 'deploy'] as const).map((key) => (
+                <div className="setting-row" key={key}>
+                  <div>
+                    <span className="field__label">{key}</span>
+                    <p className="field__help">Ask before this action.</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={draft.agentPermissions[key]}
+                    className={`switch${draft.agentPermissions[key] ? ' switch--on' : ''}`}
+                    onClick={() =>
+                      updateDraft('agentPermissions', {
+                        ...draft.agentPermissions,
+                        [key]: !draft.agentPermissions[key]
+                      })
+                    }
+                    disabled={saving}
+                  >
+                    <span className="switch__thumb" />
+                  </button>
+                </div>
+              ))}
+              <p className="field__help">Destructive commands always ask.</p>
             </section>
 
             <section className="settings-section" aria-labelledby="settings-privacy-title">

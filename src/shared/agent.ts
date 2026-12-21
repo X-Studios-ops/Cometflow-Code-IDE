@@ -333,10 +333,13 @@ export type AgentStatus = 'thinking' | 'reading' | 'ready' | 'applying' | 'done'
 export type AgentEvent =
   | { requestId: string; type: 'status'; status: AgentStatus }
   | { requestId: string; type: 'plan'; plan: AgentPlan; diffs: AgentFileDiff[] }
+  | { requestId: string; type: 'answer'; content: string }
+  | { requestId: string; type: 'review'; findings: AgentFinding[] }
   | { requestId: string; type: 'error'; message: string; retryable?: boolean }
 
 export interface AgentRunRequest {
   requestId: string
+  mode: AgentMode
   prompt: string
   scope: AgentScope
   scopePath: string | null
@@ -354,4 +357,74 @@ export interface AgentApplyResult {
   additions: number
   deletions: number
   files: string[]
+}
+
+export type AgentMode = 'ask' | 'plan' | 'agent' | 'review'
+
+export interface AgentFinding {
+  file: string
+  line: number
+  message: string
+  suggestion: string | null
+}
+
+export interface AgentPermissionSettings {
+  fileModification: boolean
+  terminalCommand: boolean
+  networkRequest: boolean
+  dependencyInstall: boolean
+  deploy: boolean
+  destructiveAlwaysAsk: boolean
+}
+
+export type AgentPermissionAction =
+  | 'file-modification'
+  | 'terminal-command'
+  | 'network-request'
+  | 'dependency-install'
+  | 'deploy'
+  | 'destructive-command'
+
+export function agentModeLabel(mode: AgentMode): string {
+  switch (mode) {
+    case 'ask':
+      return 'Ask'
+    case 'plan':
+      return 'Plan'
+    case 'agent':
+      return 'Agent'
+    case 'review':
+      return 'Review'
+  }
+}
+
+export function isDestructiveCommand(command: string): boolean {
+  const value = command.toLowerCase()
+  return (
+    /\brm\b/.test(value) ||
+    /\bdel\b/.test(value) ||
+    /\bformat\b/.test(value) ||
+    /git\s+reset\s+--hard/.test(value) ||
+    /push\s+.*--force/.test(value) ||
+    /push\s+-f\b/.test(value)
+  )
+}
+
+export function requiresApproval(action: AgentPermissionAction, permissions: AgentPermissionSettings): boolean {
+  if (action === 'destructive-command') return true
+  if (action === 'file-modification') return permissions.fileModification
+  if (action === 'terminal-command') return permissions.terminalCommand
+  if (action === 'network-request') return permissions.networkRequest
+  if (action === 'dependency-install') return permissions.dependencyInstall
+  if (action === 'deploy') return permissions.deploy
+  return permissions.destructiveAlwaysAsk
+}
+
+export function detectRepeatedFailure(errors: string[]): boolean {
+  if (errors.length < 2) return false
+  return errors[errors.length - 1] === errors[errors.length - 2]
+}
+
+export function canTransitionAgentMode(_from: AgentMode, _to: AgentMode): boolean {
+  return true
 }
