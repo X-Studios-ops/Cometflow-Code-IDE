@@ -30,6 +30,15 @@ const bridge: CometflowBridge = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     save: (settings) => ipcRenderer.invoke(IPC.settingsSave, settings)
   },
+  apiKeys: {
+    get: () => ipcRenderer.invoke(IPC.apiKeysGet),
+    save: (provider, key) => ipcRenderer.invoke(IPC.apiKeysSave, provider, key),
+    remove: (provider) => ipcRenderer.invoke(IPC.apiKeysRemove, provider),
+    verify: (provider) => ipcRenderer.invoke(IPC.apiKeysVerify, provider)
+  },
+  cloudModels: {
+    list: () => ipcRenderer.invoke(IPC.cloudModelsList)
+  },
   models: {
     detect: () => ipcRenderer.invoke(IPC.modelsDetect),
     pull: (model: string) => ipcRenderer.invoke(IPC.modelsPull, model),

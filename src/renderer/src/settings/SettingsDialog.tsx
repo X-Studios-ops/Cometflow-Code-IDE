@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RotateCcw, X } from 'lucide-react'
-import type { AppSettings } from '@shared/contracts'
+import type { ApiKeyProvider, ApiKeyView, AppSettings } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import {
   clampEditorFontSize,
@@ -35,6 +35,21 @@ export function SettingsDialog({
   const [urlTouched, setUrlTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [apiKeyStatuses, setApiKeyStatuses] = useState<ApiKeyView[]>([])
+  const [keyInputs, setKeyInputs] = useState<Record<ApiKeyProvider, string>>({
+    gemini: '',
+    openai: '',
+    anthropic: '',
+    openrouter: ''
+  })
+  const [showKeys, setShowKeys] = useState<Record<ApiKeyProvider, boolean>>({
+    gemini: false,
+    openai: false,
+    anthropic: false,
+    openrouter: false
+  })
+  const [apiKeyBusy, setApiKeyBusy] = useState<ApiKeyProvider | null>(null)
+  const [apiKeyMessage, setApiKeyMessage] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -43,6 +58,16 @@ export function SettingsDialog({
     if (!dialog.open) dialog.showModal()
     return () => {
       if (dialog.open) dialog.close()
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    void window.cometflow.apiKeys.get().then((statuses) => {
+      if (!cancelled) setApiKeyStatuses(statuses)
+    }).catch(() => undefined)
+    return () => {
+      cancelled = true
     }
   }, [])
 
@@ -63,6 +88,98 @@ export function SettingsDialog({
 
   const closeIfIdle = (): void => {
     if (!saving) onClose()
+  }
+
+  const providerLabel = (provider: ApiKeyProvider): string => {
+    switch (provider) {
+      case 'gemini':
+        return 'Google Gemini'
+      case 'openai':
+        return 'OpenAI'
+      case 'anthropic':
+        return 'Anthropic'
+      case 'openrouter':
+        return 'OpenRouter'
+    }
+  }
+
+  const providerStatus = (provider: ApiKeyProvider): ApiKeyView | undefined =>
+    apiKeyStatuses.find((item) => item.provider === provider)
+
+  const providerHelpUrl = (provider: ApiKeyProvider): string => {
+    switch (provider) {
+      case 'gemini':
+        return 'https://aistudio.google.com/apikey'
+      case 'openai':
+        return 'https://platform.openai.com/api-keys'
+      case 'anthropic':
+        return 'https://console.anthropic.com/settings/keys'
+      case 'openrouter':
+        return 'https://openrouter.ai/keys'
+    }
+  }
+
+  const statusLabel = (provider: ApiKeyProvider): string => {
+    const status = providerStatus(provider)?.status ?? 'not_set'
+    switch (status) {
+      case 'not_set':
+        return 'Not set'
+      case 'saved':
+        return 'Saved'
+      case 'valid':
+        return 'Valid'
+      case 'invalid':
+        return 'Invalid'
+    }
+  }
+
+  const handleSaveKey = async (provider: ApiKeyProvider): Promise<void> => {
+    const key = keyInputs[provider].trim()
+    if (key.length === 0) return
+    setApiKeyBusy(provider)
+    setApiKeyMessage(null)
+    try {
+      const status = await window.cometflow.apiKeys.save(provider, key)
+      setApiKeyStatuses((previous) =>
+        previous.map((item) => (item.provider === provider ? status : item))
+      )
+      setKeyInputs((previous) => ({ ...previous, [provider]: '' }))
+    } catch (caught) {
+      setApiKeyMessage(userMessageFromError(caught))
+    } finally {
+      setApiKeyBusy(null)
+    }
+  }
+
+  const handleRemoveKey = async (provider: ApiKeyProvider): Promise<void> => {
+    if (!window.confirm(`Remove the saved ${providerLabel(provider)} API key?`)) return
+    setApiKeyBusy(provider)
+    setApiKeyMessage(null)
+    try {
+      const status = await window.cometflow.apiKeys.remove(provider)
+      setApiKeyStatuses((previous) =>
+        previous.map((item) => (item.provider === provider ? status : item))
+      )
+    } catch (caught) {
+      setApiKeyMessage(userMessageFromError(caught))
+    } finally {
+      setApiKeyBusy(null)
+    }
+  }
+
+  const handleVerifyKey = async (provider: ApiKeyProvider): Promise<void> => {
+    setApiKeyBusy(provider)
+    setApiKeyMessage(null)
+    try {
+      const status = await window.cometflow.apiKeys.verify(provider)
+      setApiKeyStatuses((previous) =>
+        previous.map((item) => (item.provider === provider ? status : item))
+      )
+    } catch (caught) {
+      setApiKeyMessage(userMessageFromError(caught))
+    } finally {
+      setApiKeyBusy(null)
+    }
   }
 
   const restoreDefaults = (): void => {
@@ -496,6 +613,85 @@ export function SettingsDialog({
                 />
                 <p className="field__help">Used for commits when set.</p>
               </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-api-keys-title">
+              <h3 id="settings-api-keys-title" className="settings-section__title">
+                API keys
+              </h3>
+              <p className="field__help">
+                Optional. Keys stay on this device in encrypted storage. The app works without them using Ollama.
+              </p>
+              {(['gemini', 'openai', 'anthropic', 'openrouter'] as ApiKeyProvider[]).map((provider) => {
+                const status = providerStatus(provider)
+                const busy = apiKeyBusy === provider
+                return (
+                  <div className="field" key={provider}>
+                    <div className="field__label-row">
+                      <span className="field__label">{providerLabel(provider)}</span>
+                      <span className="field__value">{statusLabel(provider)}</span>
+                    </div>
+                    {status?.masked && (
+                      <p className="field__help">Saved key: {status.masked}</p>
+                    )}
+                    <div className="settings-footer__actions">
+                      <input
+                        className="text-input"
+                        type={showKeys[provider] ? 'text' : 'password'}
+                        value={keyInputs[provider]}
+                        onChange={(event) =>
+                          setKeyInputs((previous) => ({ ...previous, [provider]: event.target.value }))
+                        }
+                        placeholder="Paste an API key"
+                        spellCheck={false}
+                        autoComplete="off"
+                        disabled={busy}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() => setShowKeys((previous) => ({ ...previous, [provider]: !previous[provider] }))}
+                        disabled={busy}
+                      >
+                        {showKeys[provider] ? 'Hide' : 'Show'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--small"
+                        onClick={() => void handleSaveKey(provider)}
+                        disabled={busy || keyInputs[provider].trim().length === 0}
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() => void handleRemoveKey(provider)}
+                        disabled={busy || status?.status === 'not_set'}
+                      >
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() => void handleVerifyKey(provider)}
+                        disabled={busy || status?.status === 'not_set'}
+                      >
+                        {busy ? 'Working…' : 'Verify'}
+                      </button>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => void window.cometflow.app.openExternal(providerHelpUrl(provider))}
+                      >
+                        How to get a key
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+              {apiKeyMessage && <p className="settings-error" role="alert">{apiKeyMessage}</p>}
+              <p className="field__help">Keys are verified only when you press Verify. A saved key stays unverified until then.</p>
             </section>
 
             <section className="settings-section" aria-labelledby="settings-privacy-title">

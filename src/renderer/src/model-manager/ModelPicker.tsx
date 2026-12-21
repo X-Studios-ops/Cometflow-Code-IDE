@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Check,
   ChevronDown,
@@ -6,7 +6,7 @@ import {
   ExternalLink,
   RefreshCw
 } from 'lucide-react'
-import type { LocalModel, ModelCatalogStatus } from '@shared/contracts'
+import type { ApiKeyProvider, CloudModelOption, LocalModel, ModelCatalogStatus } from '@shared/contracts'
 import { formatBytes } from '@shared/models'
 import { ModelLabel } from './ModelLabel'
 import './model-picker.css'
@@ -75,6 +75,9 @@ export function ModelPicker({
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const [cloudModels, setCloudModels] = useState<CloudModelOption[]>([])
+  const [customProvider, setCustomProvider] = useState<ApiKeyProvider>('openai')
+  const [customModelId, setCustomModelId] = useState('')
 
   const online = catalog?.online ?? false
 
@@ -104,9 +107,21 @@ export function ModelPicker({
   }, [open])
 
   const toggle = (): void => {
-    if (!open) onRefresh()
+    if (!open) {
+      onRefresh()
+      void refreshCloudModels()
+    }
     setOpen((value) => !value)
   }
+
+  const refreshCloudModels = useCallback(async (): Promise<void> => {
+    try {
+      const models = await window.cometflow.cloudModels.list()
+      setCloudModels(models)
+    } catch {
+      setCloudModels([])
+    }
+  }, [])
 
   const statusLabel = !catalog
     ? 'Looking for Ollama…'
@@ -247,6 +262,78 @@ export function ModelPicker({
               <p>Looking for a local Ollama server…</p>
             </div>
           )}
+
+          {cloudModels.length > 0 && (
+            <>
+              <div className="model-picker__popover-head">
+                <div>
+                  <strong>Cloud models</strong>
+                  <span>From your saved API keys</span>
+                </div>
+              </div>
+              <ul className="model-picker__list" role="listbox" aria-label="Cloud models">
+                {cloudModels.map((model) => {
+                  const selected = model.id === selectedModel
+                  return (
+                    <li key={model.id} role="presentation">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`model-option${selected ? ' model-option--selected' : ''}`}
+                        onClick={() => {
+                          onSelect(model.id)
+                          setOpen(false)
+                        }}
+                      >
+                        <span className="model-option__top">
+                          <ModelLabel name={model.id} />
+                          {selected && <Check size={16} aria-hidden="true" />}
+                        </span>
+                        <span className="model-option__meta">{model.label}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+
+          <div className="model-picker__empty">
+            <p className="model-picker__empty-title">Use a custom model id</p>
+            <div className="model-picker__empty-actions">
+              <select
+                value={customProvider}
+                onChange={(event) => setCustomProvider(event.target.value as ApiKeyProvider)}
+                aria-label="Cloud provider"
+              >
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic</option>
+                <option value="openrouter">OpenRouter</option>
+              </select>
+              <input
+                type="text"
+                value={customModelId}
+                onChange={(event) => setCustomModelId(event.target.value)}
+                placeholder="model id"
+                aria-label="Custom model id"
+              />
+              <button
+                type="button"
+                className="btn btn--ghost btn--small"
+                onClick={() => {
+                  const trimmed = customModelId.trim()
+                  if (trimmed.length === 0) return
+                  onSelect(`${customProvider}::${trimmed}`)
+                  setCustomModelId('')
+                  setOpen(false)
+                }}
+              >
+                Use
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

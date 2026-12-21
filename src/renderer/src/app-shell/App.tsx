@@ -252,9 +252,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
 
   const catalog = models.catalog
   const selectedModel = settings.selectedModel
-  const selectedModelInstalled = Boolean(
-    catalog?.online && selectedModel && catalog.models.some((model) => model.name === selectedModel)
-  )
+  const isCloudModel = Boolean(selectedModel && selectedModel.includes('::'))
+  const selectedModelInstalled = isCloudModel
+    ? true
+    : Boolean(catalog?.online && selectedModel && catalog.models.some((model) => model.name === selectedModel))
 
   const streamingHere =
     activeStream !== null && activeThread !== null && activeStream.threadId === activeThread.id
@@ -271,6 +272,8 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
       catalog.models.length === 0
         ? 'No models installed yet. Pull one with Ollama, then refresh the model picker.'
         : 'Choose an installed model from the picker to start.'
+  } else if (isCloudModel && selectedModel) {
+    // Allow cloud models when a key is saved; the main process reports a clearer error if it is invalid.
   } else if (!selectedModelInstalled) {
     blockedReason = `The selected model "${selectedModel}" is not installed. Choose another model.`
   }

@@ -25,6 +25,11 @@ export const IPC = {
   appOpenLogFile: 'app:open-log-file',
   appLogError: 'app:log-error',
   appCheckForUpdates: 'app:check-for-updates',
+  apiKeysGet: 'api-keys:get',
+  apiKeysSave: 'api-keys:save',
+  apiKeysRemove: 'api-keys:remove',
+  apiKeysVerify: 'api-keys:verify',
+  cloudModelsList: 'cloud-models:list',
   clipboardWriteText: 'clipboard:write-text',
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
@@ -98,6 +103,22 @@ export const IPC = {
 
 export type EditorTheme = 'light' | 'dark'
 export type AppTheme = 'light' | 'dark' | 'system'
+
+export type ApiKeyProvider = 'gemini' | 'openai' | 'anthropic' | 'openrouter'
+export type ApiKeyStatus = 'not_set' | 'saved' | 'valid' | 'invalid'
+
+export interface ApiKeyView {
+  provider: ApiKeyProvider
+  status: ApiKeyStatus
+  masked: string | null
+  verified: boolean
+}
+
+export interface CloudModelOption {
+  provider: ApiKeyProvider
+  id: string
+  label: string
+}
 
 export interface AppSettings {
   /** Base address of the Ollama server, without a trailing slash. */
@@ -514,6 +535,15 @@ export interface CometflowBridge {
   settings: {
     get: () => Promise<AppSettings>
     save: (settings: AppSettings) => Promise<AppSettings>
+  }
+  apiKeys: {
+    get: () => Promise<ApiKeyView[]>
+    save: (provider: ApiKeyProvider, key: string) => Promise<ApiKeyView>
+    remove: (provider: ApiKeyProvider) => Promise<ApiKeyView>
+    verify: (provider: ApiKeyProvider) => Promise<ApiKeyView>
+  }
+  cloudModels: {
+    list: () => Promise<CloudModelOption[]>
   }
   models: {
     detect: () => Promise<ModelCatalogStatus>

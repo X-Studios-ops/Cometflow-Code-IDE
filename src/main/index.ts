@@ -9,6 +9,7 @@ import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
 import { ModelManager } from './model-manager/model-manager'
+import { ApiKeyStore } from './ai-keys/api-key-store'
 import { PackageService } from './packages/package-service'
 import { SearchService } from './search/search-service'
 import { EditorSessionStore } from './session/editor-session-store'
@@ -35,7 +36,8 @@ const settingsStore = new SettingsStore(new JsonFile(join(dataDir, 'settings.jso
 const workspaceStore = new WorkspaceStore(new JsonFile(join(dataDir, 'workspace.json')))
 const editorSessionStore = new EditorSessionStore(new JsonFile(join(dataDir, 'editor-session.json')))
 const projectFiles = new ProjectFiles()
-const modelManager = new ModelManager(settingsStore)
+const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
+const modelManager = new ModelManager(settingsStore, apiKeyStore)
 
 // GitHub sign-in: the token is stored encrypted with Electron safeStorage.
 const githubTokenStore = new GitHubTokenStore(
@@ -102,6 +104,7 @@ if (!hasSingleInstanceLock) {
         searchService,
         terminalService,
         packageService,
+        apiKeyStore,
         logger
       })
       openMainWindow()

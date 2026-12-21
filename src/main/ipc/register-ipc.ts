@@ -25,6 +25,8 @@ import type { PackageService } from '../packages/package-service'
 import type { SearchService } from '../search/search-service'
 import type { EditorSessionStore } from '../session/editor-session-store'
 import type { SettingsStore } from '../settings/settings-store'
+import type { ApiKeyStore } from '../ai-keys/api-key-store'
+import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
 import type { AppLogger } from '../logging/logger'
 import type { WorkspaceStore } from '../workspace/workspace-store'
@@ -45,6 +47,7 @@ interface RegisterIpcOptions {
   searchService: SearchService
   terminalService: TerminalService
   packageService: PackageService
+  apiKeyStore: ApiKeyStore
   logger: AppLogger
 }
 
@@ -132,6 +135,14 @@ function parsePackageJobRequest(raw: unknown): PackageJobRequest {
     action: action as PackageAction,
     name: readString(raw.name, 'package name', 300).trim()
   }
+}
+
+
+function parseApiKeyProvider(raw: unknown): ApiKeyProvider {
+  if (typeof raw !== 'string') throw new Error('The provider is not valid.')
+  const providers: ApiKeyProvider[] = ['gemini', 'openai', 'anthropic', 'openrouter']
+  if (!providers.includes(raw as ApiKeyProvider)) throw new Error('The provider is not valid.')
+  return raw as ApiKeyProvider
 }
 
 interface ActiveChat {
@@ -226,6 +237,7 @@ export function registerIpc({
   searchService,
   terminalService,
   packageService,
+  apiKeyStore,
   logger
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
@@ -586,6 +598,35 @@ export function registerIpc({
     })
   })
 
+  ipcMain.handle(IPC.apiKeysGet, () => apiKeyStore.statuses())
+
+  ipcMain.handle(IPC.apiKeysSave, async (_event, rawProvider: unknown, rawKey: unknown) => {
+    const provider = parseApiKeyProvider(rawProvider)
+    const key = readString(rawKey, 'API key', 4096)
+    await apiKeyStore.saveKey(provider, key)
+    return apiKeyStore.status(provider)
+  })
+
+  ipcMain.handle(IPC.apiKeysRemove, async (_event, rawProvider: unknown) => {
+    const provider = parseApiKeyProvider(rawProvider)
+    await apiKeyStore.removeKey(provider)
+    return apiKeyStore.status(provider)
+  })
+
+  ipcMain.handle(IPC.apiKeysVerify, async (_event, rawProvider: unknown) => {
+    const provider = parseApiKeyProvider(rawProvider)
+    const key = await apiKeyStore.loadKey(provider)
+    if (!key) {
+      return apiKeyStore.status(provider)
+    }
+    const cloudProvider = modelManager.createCloudProvider(provider, key)
+    const verification = await cloudProvider.verifyKey(AbortSignal.timeout(15_000))
+    await apiKeyStore.markVerified(provider, verification.valid)
+    return apiKeyStore.status(provider)
+  })
+
+  ipcMain.handle(IPC.cloudModelsList, () => modelManager.listCloudModels())
+
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())
   ipcMain.handle(IPC.editorSessionSave, (_event, raw: unknown) => editorSessionStore.save(raw))
 
@@ -739,7 +780,12 @@ export function registerIpc({
       IPC.terminalKill,
       IPC.terminalRunCommands,
       IPC.packagesList,
-      IPC.packagesRun
+      IPC.packagesRun,
+      IPC.apiKeysGet,
+      IPC.apiKeysSave,
+      IPC.apiKeysRemove,
+      IPC.apiKeysVerify,
+      IPC.cloudModelsList
     ]) {
       ipcMain.removeHandler(channel)
     }

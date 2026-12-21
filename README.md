@@ -22,6 +22,15 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 
 GitHub sign-in works out of the box: the app ships with Cometflow's public GitHub OAuth client ID, so you do not need to create an OAuth app.
 
+## Cloud models (bring your own key)
+
+Cometflow can use cloud models beside local Ollama models. Open **Settings → API keys** and paste a key for Google Gemini, OpenAI, Anthropic, or OpenRouter. Keys stay on this device in encrypted storage; nothing is bundled with the app, and Ollama remains the default when no key is set.
+
+- Each provider has a **Verify** button that makes one real request and shows the provider's actual answer.
+- When a key is saved, that provider's models appear in the model picker, labelled with the provider.
+- You can also type a model id that is not in the list.
+- If a key stops working during a chat, Cometflow shows a clear message and you can switch back to an Ollama model.
+
 Not built yet: tool use or autonomous AI edits in the editor, model downloads inside the app, and providers other than Ollama.
 
 ## Screenshots
