@@ -43,6 +43,8 @@ import { CometMark } from '@renderer/app-shell/Brand'
 import { ConfirmDialog, PromptDialog } from './dialogs'
 import { Explorer } from './Explorer'
 import { MonacoEditor, type EditorCursor, type EditorHandle, type EditorProblem } from './MonacoEditor'
+import { MarkdownPreview } from './MarkdownPreview'
+import { NotebookViewer } from './NotebookViewer'
 import { ProblemsPanel } from './ProblemsPanel'
 import { QuickPick, type QuickPickItem } from './QuickPick'
 import { SearchView } from './SearchView'
@@ -113,6 +115,7 @@ export function EditorWorkspace({
   const [monacoProblems, setMonacoProblems] = useState<EditorProblem[]>([])
   const [eslintProblems, setEslintProblems] = useState<EditorProblem[]>([])
   const [problemsOpen, setProblemsOpen] = useState(false)
+  const [previewMode, setPreviewMode] = useState(false)
 
   const problems = useMemo(() => {
     const combined = [...monacoProblems, ...eslintProblems]
@@ -1016,9 +1019,17 @@ export function EditorWorkspace({
           {cursor && <span> · line {cursor.line}, column {cursor.column}</span>}
           <button type="button" className="btn btn--small" onClick={() => editorRef.current?.foldAll()}>Fold all</button>
           <button type="button" className="btn btn--small" onClick={() => editorRef.current?.unfoldAll()}>Unfold all</button>
+          {activeTab?.path?.endsWith('.md') && (
+            <button type="button" className="btn btn--small" onClick={() => setPreviewMode((value) => !value)}>{previewMode ? 'Edit' : 'Preview'}</button>
+          )}
         </div>
         <div className="editor-stage">
-          <MonacoEditor
+          {activeTab?.path?.endsWith('.ipynb') ? (
+            <NotebookViewer content={activeTab.content} />
+          ) : previewMode && activeTab?.path?.endsWith('.md') ? (
+            <MarkdownPreview content={activeTab.content} rootPath={folder?.path ?? null} />
+          ) : (
+            <MonacoEditor
             ref={editorRef}
             rootPath={folder?.path ?? null}
             tabs={tabs}
@@ -1059,6 +1070,7 @@ export function EditorWorkspace({
             onCommandPalette={openPalette}
             onSearchProject={openSearch}
           />
+          )}
 
           {tabs.length === 0 && (
             <div className="editor-empty">

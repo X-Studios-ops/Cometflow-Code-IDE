@@ -2,7 +2,7 @@ import { Bot, Bug, Clock, Cpu, Database, Files, GitBranch, Globe, Monitor, Messa
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security' | 'timemachine' | 'visualizer' | 'workflow' | 'multiagent'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security' | 'timemachine' | 'visualizer' | 'workflow' | 'multiagent' | 'remotetools'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -249,6 +249,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Bot size={20} aria-hidden="true" />
         <span className="activity-bar__label">Multi</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('remotetools')}
+        onClick={() => onChange('remotetools')}
+        aria-current={mode === 'remotetools' ? 'page' : undefined}
+        title="Remote tools"
+      >
+        <Globe size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Remote</span>
       </button>
 
       <button

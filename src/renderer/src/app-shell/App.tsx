@@ -27,6 +27,7 @@ import { TimeMachinePanel } from '@renderer/time-machine/TimeMachinePanel'
 import { VisualizerPanel } from '@renderer/visualizer/VisualizerPanel'
 import { WorkflowPanel } from '@renderer/workflow/WorkflowPanel'
 import { MultiAgentPanel } from '@renderer/multi-agent/MultiAgentPanel'
+import { RemoteToolsPanel } from '@renderer/remote-tools/RemoteToolsPanel'
 import { ToolsPanel } from '@renderer/tools/ToolsPanel'
 import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
@@ -368,6 +369,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'multiagent' ? (
           <ErrorBoundary label="Multi-agent">
             <MultiAgentPanel />
+          </ErrorBoundary>
+        ) : mode === 'remotetools' ? (
+          <ErrorBoundary label="Remote tools">
+            <RemoteToolsPanel />
           </ErrorBoundary>
         ) : mode === 'data' ? (
           <ErrorBoundary label="Data">

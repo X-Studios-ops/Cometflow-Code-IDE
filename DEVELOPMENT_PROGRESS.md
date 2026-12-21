@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — workflow builder and multi-agent added.
+Phase 13 — UI wiring for previews, workflow canvas, multi-agent and remote tools.
 
 ## Completed tasks
 
