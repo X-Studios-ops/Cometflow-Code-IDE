@@ -74,5 +74,6 @@ window.cometflow = {
   apiKeys: { statuses: async () => ({}), save: async () => ({}), remove: async () => ({}) },
   chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
   agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} },
+  extensions: { list: async () => [], setEnabled: async (id, enabled) => ({ id, enabled, name: id, version: '1.0.0', description: '', commands: [], main: 'index.js', folderPath: '/tmp', error: null }), reload: async () => [], openFolder: async () => undefined, runCommand: async () => undefined, getCommands: async () => [] },
 }
 try { window.localStorage.setItem('cometflow.onboarding.v1', 'done') } catch { /* ignore */ }
