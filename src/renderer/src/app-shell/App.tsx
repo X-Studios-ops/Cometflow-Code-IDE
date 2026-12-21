@@ -22,6 +22,7 @@ import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
 import { GitHubProPanel } from '@renderer/github/GitHubProPanel'
 import { ModelsPanel } from '@renderer/models/ModelsPanel'
+import { SecurityPanel } from '@renderer/security/SecurityPanel'
 import { ToolsPanel } from '@renderer/tools/ToolsPanel'
 import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
@@ -338,6 +339,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'api' ? (
           <ErrorBoundary label="API">
             <ApiPanel />
+          </ErrorBoundary>
+        ) : mode === 'security' ? (
+          <ErrorBoundary label="Security">
+            <SecurityPanel folderPath={editor.folder?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'tools' ? (
           <ErrorBoundary label="Tools">

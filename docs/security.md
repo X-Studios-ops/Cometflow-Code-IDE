@@ -5,3 +5,4 @@
 - Dependency audit runs the real package manager audit command.
 - License check reads direct dependency license fields.
 - Electron protections: contextIsolation on, nodeIntegration off, sandbox on, limited navigation.
+Screens: Security view scans workspace, runs audit, lists licenses.

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 10 — security, performance and customization (pure helpers).
+Phase 10 — security, performance and customization (screens).
 
 ## Completed tasks
 

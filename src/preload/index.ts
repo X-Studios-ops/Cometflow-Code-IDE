@@ -240,6 +240,14 @@ const bridge: CometflowBridge = {
   tools: {
     detect: () => ipcRenderer.invoke(IPC.toolsDetect)
   },
+  security: {
+    scan: (root: string) => ipcRenderer.invoke(IPC.securityScan, root),
+    audit: (root: string) => ipcRenderer.invoke(IPC.securityAudit, root),
+    licenses: (root: string) => ipcRenderer.invoke(IPC.securityLicenses, root)
+  },
+  process: {
+    metrics: () => ipcRenderer.invoke(IPC.processMetrics)
+  },
   sqlite: {
     open: (path) => ipcRenderer.invoke(IPC.sqliteOpen, path),
     tables: () => ipcRenderer.invoke(IPC.sqliteTables),

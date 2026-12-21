@@ -21,6 +21,7 @@ interface StatusBarProps {
   autocompleteAvailable: boolean
   autocompleteTooltip: string
   lspStatus?: string | null
+  processMetrics?: { ramBytes: number; cpuPercent: number } | null
   environmentLabel?: string | null
   environmentCommands?: string[]
   onRestartLsp?: () => void
@@ -63,6 +64,7 @@ export function StatusBar({
   autocompleteAvailable,
   autocompleteTooltip,
   lspStatus,
+  processMetrics,
   environmentLabel,
   environmentCommands,
   onRestartLsp,
@@ -110,6 +112,11 @@ export function StatusBar({
           <SquareTerminal size={13} aria-hidden="true" />
           <span>Terminal</span>
         </button>
+        {processMetrics ? (
+          <span className="status-item status-item--static">
+            RAM {Math.round(processMetrics.ramBytes / 1024 / 1024)} MB · CPU {processMetrics.cpuPercent.toFixed(1)}%
+          </span>
+        ) : null}
         {lspStatus ? (
           <button
             type="button"

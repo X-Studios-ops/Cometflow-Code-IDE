@@ -23,6 +23,7 @@ import { PreviewService } from './preview/preview-service'
 import { SqliteService } from './data/sqlite-service'
 import { HardwareService } from './hardware/hardware-service'
 import { ToolsService } from './tools/tools-service'
+import { SecurityService } from './security/security-service'
 import { SearchService } from './search/search-service'
 import { CodebaseIndexService } from './codebase/codebase-service'
 import { DebugService } from './debug/debug-service'
@@ -123,6 +124,7 @@ const previewService = new PreviewService()
 const sqliteService = new SqliteService()
 const hardwareService = new HardwareService()
 const toolsService = new ToolsService()
+const securityService = new SecurityService()
 const githubApiService = new GitHubApiService({ getToken: () => githubAuth.getToken() })
 const logger = new AppLogger(dataDir)
 
@@ -182,7 +184,8 @@ if (!hasSingleInstanceLock) {
         sqliteService,
         githubApiService,
         hardwareService,
-        toolsService
+        toolsService,
+        securityService
       })
       openMainWindow()
       void extensionManager.load()

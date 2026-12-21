@@ -1,8 +1,8 @@
-import { Bot, Bug, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Package, Puzzle, Rocket, Table, TestTube, Wand2, Wrench } from 'lucide-react'
+import { Bot, Bug, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Package, Puzzle, Rocket, Shield, Table, TestTube, Wand2, Wrench } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -172,6 +172,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Table size={20} aria-hidden="true" />
         <span className="activity-bar__label">Data</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('security')}
+        onClick={() => onChange('security')}
+        aria-current={mode === 'security' ? 'page' : undefined}
+        title="Security: scan and audit"
+      >
+        <Shield size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Sec</span>
       </button>
 
       <button

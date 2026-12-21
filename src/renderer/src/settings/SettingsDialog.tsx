@@ -309,6 +309,9 @@ export function SettingsDialog({
         appTheme: draft.appTheme,
         autocompleteEnabled: draft.lowMemoryMode ? false : draft.autocompleteEnabled,
         lowMemoryMode: draft.lowMemoryMode,
+        reducedMotion: draft.reducedMotion,
+        activityBarOrder: draft.activityBarOrder,
+        activityBarHidden: draft.activityBarHidden,
         routing: draft.routing,
         autocompleteModel: draft.autocompleteModel,
         autocompleteMaxChars: draft.autocompleteMaxChars,
@@ -879,6 +882,10 @@ export function SettingsDialog({
               <label>
                 <input type="checkbox" checked={draft.lowMemoryMode} onChange={(event) => updateDraft('lowMemoryMode', event.target.checked)} />
                 Low-memory mode (hides heavy models and turns off autocomplete)
+              </label>
+              <label>
+                <input type="checkbox" checked={draft.reducedMotion} onChange={(event) => updateDraft('reducedMotion', event.target.checked)} />
+                Reduced motion
               </label>
               <p className="settings-help">Routing (local-first by default; cloud only when selected)</p>
               {(['chat', 'autocomplete', 'explain', 'agent', 'review'] as const).map((task) => (

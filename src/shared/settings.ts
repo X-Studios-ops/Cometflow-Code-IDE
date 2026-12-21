@@ -28,6 +28,9 @@ export function createDefaultSettings(): AppSettings {
   return {
     ollamaUrl: DEFAULT_OLLAMA_URL,
     lowMemoryMode: false,
+    reducedMotion: false,
+    activityBarOrder: [],
+    activityBarHidden: [],
     routing: { localFirst: true },
     selectedModel: null,
     systemPrompt: DEFAULT_SYSTEM_PROMPT,
@@ -155,6 +158,9 @@ export function sanitizeSettings(input: unknown): AppSettings {
 
       const ollamaUrl = normalizeOllamaUrl(input.ollamaUrl) ?? defaults.ollamaUrl
     const lowMemoryMode = typeof input.lowMemoryMode === 'boolean' ? input.lowMemoryMode : defaults.lowMemoryMode
+    const reducedMotion = typeof input.reducedMotion === 'boolean' ? input.reducedMotion : defaults.reducedMotion
+    const activityBarOrder = Array.isArray(input.activityBarOrder) ? input.activityBarOrder.map(String) : defaults.activityBarOrder
+    const activityBarHidden = Array.isArray(input.activityBarHidden) ? input.activityBarHidden.map(String) : defaults.activityBarHidden
     const routing = isRecord(input.routing) ? input.routing as AppSettings['routing'] : defaults.routing
 
   const selectedModel =
@@ -170,6 +176,9 @@ export function sanitizeSettings(input: unknown): AppSettings {
   return {
     ollamaUrl,
     lowMemoryMode,
+    reducedMotion,
+    activityBarOrder,
+    activityBarHidden,
     routing,
     selectedModel,
     systemPrompt,

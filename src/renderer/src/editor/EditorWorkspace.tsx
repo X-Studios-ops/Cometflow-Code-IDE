@@ -126,6 +126,15 @@ export function EditorWorkspace({
   const terminal = useTerminal(folder?.path ?? null)
   const [envLabel, setEnvLabel] = useState<string | null>(null)
   const [envCommands, setEnvCommands] = useState<string[]>([])
+  const [processMetrics, setProcessMetrics] = useState<{ ramBytes: number; cpuPercent: number } | null>(null)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void window.cometflow.process.metrics().then(setProcessMetrics)
+    }, 3000)
+    void window.cometflow.process.metrics().then(setProcessMetrics)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     if (!folder) { setEnvLabel(null); setEnvCommands([]); return }
@@ -1215,6 +1224,7 @@ export function EditorWorkspace({
           lspStatus={activeTab ? lspStatuses[activeTab.language === 'python' ? 'python' : 'typescript'] ?? null : null}
           environmentLabel={envLabel}
           environmentCommands={envCommands}
+          processMetrics={processMetrics}
           onRestartLsp={restartLsp}
           onToggleAutocomplete={toggleAutocomplete}
           onToggleTheme={toggleTheme}

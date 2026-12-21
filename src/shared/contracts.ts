@@ -178,6 +178,10 @@ export const IPC = {
   previewScreenshot: 'preview:screenshot',
   hardwareDetect: 'hardware:detect',
   toolsDetect: 'tools:detect',
+  securityScan: 'security:scan',
+  securityAudit: 'security:audit',
+  securityLicenses: 'security:licenses',
+  processMetrics: 'process:metrics',
   sqliteOpen: 'sqlite:open',
   sqliteTables: 'sqlite:tables',
   sqliteSchema: 'sqlite:schema',
@@ -264,6 +268,9 @@ export interface CloudModelOption {
 export interface AppSettings {
   ollamaUrl: string
   lowMemoryMode: boolean
+  reducedMotion: boolean
+  activityBarOrder: string[]
+  activityBarHidden: string[]
   routing: { chat?: string; autocomplete?: string; explain?: string; agent?: string; review?: string; fallback?: Record<string, string>; localFirst?: boolean }
   selectedModel: string | null
   systemPrompt: string
@@ -799,6 +806,14 @@ export interface CometflowBridge {
   }
   tools: {
     detect: () => Promise<{ name: string; available: boolean; version: string | null; installHint: string }[]>
+  }
+  security: {
+    scan: (root: string) => Promise<{ file: string; line: number; kind: string; preview: string }[]>
+    audit: (root: string) => Promise<{ command: string; output: string }>
+    licenses: (root: string) => Promise<{ name: string; version: string; license: string }[]>
+  }
+  process: {
+    metrics: () => Promise<{ ramBytes: number; cpuPercent: number }>
   }
   sqlite: {
     open: (path: string) => Promise<{ ok: boolean; message?: string }>
