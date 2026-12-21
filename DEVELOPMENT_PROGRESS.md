@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 12 — UI and UX polish (partial).
+Phase 12 — UI and UX polish (finished).
 
 ## Completed tasks
 

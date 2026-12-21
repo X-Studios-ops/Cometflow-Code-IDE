@@ -6,3 +6,11 @@
 - Empty, error and loading states are required.
 - Reduced motion is respected.
 - Text contrast is at least 4.5:1.
+## States
+- Every view has empty, error and loading states.
+- Loading shows what is loading.
+
+## Keyboard
+- Tab moves through the activity bar and panels.
+- Escape closes overlays.
+- Command palette reaches every action.

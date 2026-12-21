@@ -130,6 +130,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
       }
       root.dataset.appTheme = resolved
       root.classList.toggle('app-theme--dark', resolved === 'dark')
+      root.classList.toggle('reduced-motion', settings.reducedMotion === true)
     }
     apply()
     if (settings.appTheme !== 'system') return
@@ -137,7 +138,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     const listener = (): void => apply()
     media.addEventListener('change', listener)
     return () => media.removeEventListener('change', listener)
-  }, [settings.appTheme])
+  }, [settings.appTheme, settings.reducedMotion])
 
   useEffect(() => {
     const catalog = models.catalog
