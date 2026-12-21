@@ -1,9 +1,9 @@
 /* eslint-disable no-undef */
 window.cometflow = {
   platform: 'linux',
-  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '1.7.1', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined },
+  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '1.10.0', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
   clipboard: { writeText: async () => undefined },
-  settings: { get: async () => ({ appTheme: 'dark', editorTheme: 'dark', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true }), save: async (s) => s },
+  settings: { get: async () => ({ appTheme: 'dark', editorTheme: 'dark', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true, snippets: [], keybindings: {}, aiAutoContext: true, chatCompression: true, lowMemoryMode: false, taskModels: {}, projectProfiles: {}, deployProviders: [] }), save: async (s) => s },
   workspace: { load: async () => ({ threads: [], activeThreadId: null }), save: async () => undefined },
   project: {
     openDialog: async () => ({ path: '/tmp/sample-workspace', name: 'sample-workspace' }),
@@ -76,5 +76,72 @@ window.cometflow = {
   chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
   agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} },
   extensions: { list: async () => [], setEnabled: async (id, enabled) => ({ id, enabled, name: id, version: '1.0.0', description: '', commands: [], main: 'index.js', folderPath: '/tmp', error: null }), reload: async () => [], openFolder: async () => undefined, runCommand: async () => undefined, getCommands: async () => [] },
+  cloudModels: { list: async () => [] },
+  autocomplete: { complete: async () => ({ text: '', requestId: 'a1' }), cancel: async () => undefined },
+  codebase: {
+    start: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    cancel: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    status: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    clear: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    search: async () => [],
+    get: async () => ({ symbols: [], files: [], outline: [] })
+  },
+  githubApi: {
+    listPulls: async () => [],
+    getPull: async () => null,
+    listPullFiles: async () => [],
+    listPullComments: async () => [],
+    createPull: async () => ({}),
+    createReviewComment: async () => ({}),
+    submitReview: async () => ({}),
+    listIssues: async () => [],
+    getIssue: async () => null,
+    createIssue: async () => ({}),
+    updateIssue: async () => ({}),
+    listRuns: async () => [],
+    getRun: async () => null,
+    listJobs: async () => [],
+    getJobLog: async () => ({ log: '' })
+  },
+  debug: {
+    start: async () => ({ ok: false, message: 'Debugger is not available in this capture environment.' }),
+    pause: async () => undefined,
+    continue: async () => undefined,
+    stepOver: async () => undefined,
+    stepInto: async () => undefined,
+    stepOut: async () => undefined,
+    stop: async () => undefined,
+    setBreakpoints: async () => [],
+    evaluate: async () => ({ result: '', error: null }),
+    onEvent: () => () => {}
+  },
+  hardware: { detect: async () => ({ totalRamBytes: 8589934592, freeRamBytes: 4294967296, cpu: 'mock cpu', cores: 4, gpu: 'unknown', vramBytes: null }) },
+  sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },
+  preview: {
+    start: async () => ({ ok: false, message: 'Preview is not available in this capture environment.' }),
+    stop: async () => undefined,
+    screenshot: async () => ({ ok: false }),
+    onEvent: () => () => {}
+  },
+  testing: {
+    discover: async () => [],
+    runAll: async () => ({ ok: false }),
+    runFile: async () => ({ ok: false }),
+    runOne: async () => ({ ok: false }),
+    coverage: async () => null
+  },
+  aiCoding: { run: async () => ({ ok: false }), cancel: async () => undefined, onEvent: () => () => {} },
 }
+// Any namespace or method added later still resolves, so captures never break again.
+const deepMock = (target) => new Proxy(target, {
+  get(obj, key) {
+    if (typeof key !== 'string') return obj[key]
+    if (key in obj) {
+      const value = obj[key]
+      return value && typeof value === 'object' && !Array.isArray(value) ? deepMock(value) : value
+    }
+    return async () => []
+  }
+})
+window.cometflow = deepMock(window.cometflow)
 try { window.localStorage.setItem('cometflow.onboarding.v1', 'done') } catch { /* ignore */ }
