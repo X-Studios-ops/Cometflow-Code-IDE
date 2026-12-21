@@ -23,6 +23,8 @@ export interface EditorHandle {
   layout: () => void
 }
 
+import { resolveAutocompleteModel, buildAutocompleteContext, DEFAULT_AUTOCOMPLETE_DEBOUNCE_MS } from '@shared/autocomplete'
+
 interface MonacoEditorProps {
   tabs: EditorTab[]
   activePath: string | null
@@ -31,6 +33,12 @@ interface MonacoEditorProps {
   minimap: boolean
   fontSize: number
   tabSize: number
+  autocompleteEnabled: boolean
+  autocompleteModel: string | null
+  autocompleteMaxChars: number
+  installedModels: string[]
+  selectedModel: string | null
+  ollamaOnline: boolean
   onChange: (path: string, content: string) => void
   onCursor: (cursor: EditorCursor | null) => void
   onProblems: (problems: EditorProblem[]) => void
@@ -43,10 +51,6 @@ interface MonacoEditorProps {
   ref?: Ref<EditorHandle>
 }
 
-/**
- * The single Monaco editor instance. Each open tab owns a Monaco model, so
- * switching tabs keeps undo history, and closing a tab disposes its model.
- */
 export function MonacoEditor({
   tabs,
   activePath,
@@ -55,6 +59,12 @@ export function MonacoEditor({
   minimap,
   fontSize,
   tabSize,
+  autocompleteEnabled,
+  autocompleteModel,
+  autocompleteMaxChars,
+  installedModels,
+  selectedModel,
+  ollamaOnline,
   onChange,
   onCursor,
   onProblems,
@@ -100,6 +110,25 @@ export function MonacoEditor({
   const initialRef = useRef({ theme, wordWrap, minimap, fontSize, tabSize })
   useEffect(() => {
     initialRef.current = { theme, wordWrap, minimap, fontSize, tabSize }
+  })
+
+  const autocompleteConfigRef = useRef({
+    enabled: autocompleteEnabled,
+    model: autocompleteModel,
+    maxChars: autocompleteMaxChars,
+    installedModels,
+    selectedModel,
+    ollamaOnline
+  })
+  useEffect(() => {
+    autocompleteConfigRef.current = {
+      enabled: autocompleteEnabled,
+      model: autocompleteModel,
+      maxChars: autocompleteMaxChars,
+      installedModels,
+      selectedModel,
+      ollamaOnline
+    }
   })
 
   const collectProblems = useCallback(() => {
@@ -190,6 +219,68 @@ export function MonacoEditor({
 
     const markerSub = monaco.editor.onDidChangeMarkers(() => collectProblems())
 
+    const showingRef = { current: false }
+    const inlineProvider = monaco.languages.registerInlineCompletionsProvider('*', {
+      provideInlineCompletions: async (model, position, _context, token) => {
+        if (showingRef.current) return { items: [] }
+        const config = autocompleteConfigRef.current
+        const resolvedModel = resolveAutocompleteModel(
+          config.installedModels,
+          config.model,
+          config.selectedModel
+        )
+        if (!config.enabled || !config.ollamaOnline || !resolvedModel) return { items: [] }
+
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, DEFAULT_AUTOCOMPLETE_DEBOUNCE_MS)
+          token.onCancellationRequested(() => {
+            window.clearTimeout(timer)
+            resolve()
+          })
+        })
+        if (token.isCancellationRequested) return { items: [] }
+
+        const fullText = model.getValue()
+        const offset = model.getOffsetAt(position)
+        const { prefix, suffix } = buildAutocompleteContext(fullText, offset)
+        if (prefix.trim().length === 0 && suffix.trim().length === 0) return { items: [] }
+
+        const requestId = `ac-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+        try {
+          const result = await window.cometflow.autocomplete.complete({
+            requestId,
+            model: resolvedModel,
+            prefix,
+            suffix,
+            language: model.getLanguageId(),
+            maxChars: config.maxChars
+          })
+          if (token.isCancellationRequested) return { items: [] }
+          const suggestion = result.suggestion
+          if (suggestion.length === 0) return { items: [] }
+          showingRef.current = true
+          return {
+            items: [
+              {
+                insertText: suggestion,
+                range: new monaco.Range(
+                  position.lineNumber,
+                  position.column,
+                  position.lineNumber,
+                  position.column
+                )
+              }
+            ]
+          }
+        } catch {
+          return { items: [] }
+        }
+      },
+      disposeInlineCompletions: () => {
+        showingRef.current = false
+      }
+    })
+
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () =>
       handlersRef.current.onSave()
     )
@@ -210,6 +301,7 @@ export function MonacoEditor({
     )
 
     return () => {
+      inlineProvider.dispose()
       markerSub.dispose()
       contentSub.dispose()
       cursorSub.dispose()
@@ -222,7 +314,6 @@ export function MonacoEditor({
     }
   }, [collectProblems])
 
-  // Keep Monaco models in sync with the open tabs, then show the active tab.
   useEffect(() => {
     const editor = editorRef.current
     if (!editor) return
