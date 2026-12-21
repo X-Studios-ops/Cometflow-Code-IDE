@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 4 — advanced editor (complete).
+Phase 5 — debugging and testing (complete).
 
 ## Completed tasks
 
@@ -11,8 +11,9 @@ Phase 4 — advanced editor (complete).
 - Phase 1 complete.
 - Phase 2 complete.
 - Phase 3 complete.
-- Phase 4 pure helpers for keybindings, snippets, search options, and session restore added.
-- Added breadcrumbs, folding controls, sticky scroll, and docs/editor.md.
+- Phase 4 complete.
+- Phase 5 pure debug and test runner helpers added.
+- Added docs/debugging.md and docs/testing.md.
 
 ## Pending tasks
 
@@ -25,7 +26,7 @@ Phase 4 — advanced editor (complete).
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (393 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (399 passed), `npm run build` passed.
 
 ## Known issues
 
@@ -33,4 +34,4 @@ Phase 4 — advanced editor (complete).
 
 ## Next steps
 
-- Phase 5: debugging and testing.
+- Phase 6: web and app development tools.
