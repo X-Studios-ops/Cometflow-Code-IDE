@@ -20,7 +20,7 @@ export const DEFAULT_EDITOR_FONT_SIZE = 13
 export const DEFAULT_EDITOR_TAB_SIZE = 2
 export const MIN_EDITOR_TAB_SIZE = 1
 export const MAX_EDITOR_TAB_SIZE = 8
-export const DEFAULT_APP_THEME: AppTheme = 'system'
+export const DEFAULT_APP_THEME: AppTheme = 'light'
 export const MIN_EDITOR_FONT_SIZE = 10
 export const MAX_EDITOR_FONT_SIZE = 28
 

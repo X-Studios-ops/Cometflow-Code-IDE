@@ -129,6 +129,30 @@ await shoot('settings-models.png', async (page) => {
   await page.waitForSelector('.models-view', { timeout: 10000 })
 }, 'light', ['.models-view'])
 
+// 7. tools.png (light theme)
+await shoot('tools.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
+
+// 8. security.png (light theme)
+await shoot('security.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Sec' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
+
+// 9. time-machine.png (light theme)
+await shoot('time-machine.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
+
+// 10. visualizer.png (light theme)
+await shoot('visualizer.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
+
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
 if (unique.size !== buffers.length) throw new Error('Screenshots are not distinct')

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 11 — Time Machine and Visualizer (pure helpers and screens).
+Phase 12 — UI and UX polish (partial).
 
 ## Completed tasks
 
