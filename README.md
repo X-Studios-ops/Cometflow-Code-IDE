@@ -39,10 +39,14 @@ Not built yet: model downloads inside the app, and providers other than Ollama.
 
 ## Screenshots
 
-![Chat view](docs/screenshots/chat.png)
-![Code editor](docs/screenshots/code.png)
-![Source control](docs/screenshots/source.png)
-![Models panel](docs/screenshots/models.png)
+These images are captured from the real app components and styles with sample data, rendered headlessly because the Electron window cannot open on a display in this environment.
+
+![Welcome and empty state (light theme)](docs/screenshots/welcome-empty.png)
+![Editor with diagnostics in the Problems panel](docs/screenshots/editor-problems.png)
+![Command palette](docs/screenshots/command-palette.png)
+![Agent panel](docs/screenshots/agent-panel.png)
+![Source control panel](docs/screenshots/source-control.png)
+![Models panel](docs/screenshots/settings-models.png)
 
 ## Code editor
 

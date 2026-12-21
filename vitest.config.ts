@@ -8,7 +8,7 @@ export default defineConfig({
     }
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     environment: 'node',
     // The git service tests spawn the real git program for several repositories per test.
     testTimeout: 30_000,
