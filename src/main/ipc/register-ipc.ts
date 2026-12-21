@@ -32,6 +32,7 @@ import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
 import type { AgentService } from '../agent/agent-service'
 import type { FormatService } from '../format/format-service'
+import type { LspManager } from '../lsp/lsp-manager'
 import type { AgentPlan, AgentEvent } from '@shared/agent'
 import type { AppLogger } from '../logging/logger'
 import type { WorkspaceStore } from '../workspace/workspace-store'
@@ -55,6 +56,7 @@ interface RegisterIpcOptions {
   apiKeyStore: ApiKeyStore
   agentService: AgentService
   formatService: FormatService
+  lspManager: LspManager
   logger: AppLogger
 }
 
@@ -238,6 +240,7 @@ export function registerIpc({
   apiKeyStore,
   agentService,
   formatService,
+  lspManager,
   logger
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
@@ -591,6 +594,33 @@ export function registerIpc({
     const content = readString(raw.content, 'content', 4_000_000, true)
     const formatted = await formatService.format(language, path, content)
     return { content: formatted }
+  })
+
+  ipcMain.handle(IPC.lspStart, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The LSP start request is not valid.')
+    const language = readString(raw.language, 'language', 32)
+    const rootPath = readString(raw.rootPath, 'rootPath', MAX_PATH_LENGTH)
+    lspManager.start(language as 'typescript' | 'python', rootPath)
+  })
+
+  ipcMain.handle(IPC.lspStop, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The LSP stop request is not valid.')
+    const language = readString(raw.language, 'language', 32)
+    lspManager.stop(language as 'typescript' | 'python')
+  })
+
+  ipcMain.handle(IPC.lspRequest, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The LSP request is not valid.')
+    const language = readString(raw.language, 'language', 32)
+    const method = readString(raw.method, 'method', 128)
+    return lspManager.request(language as 'typescript' | 'python', method, raw.params)
+  })
+
+  ipcMain.handle(IPC.lspNotify, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The LSP notify request is not valid.')
+    const language = readString(raw.language, 'language', 32)
+    const method = readString(raw.method, 'method', 128)
+    lspManager.notify(language as 'typescript' | 'python', method, raw.params)
   })
 
   ipcMain.handle(IPC.apiKeysGet, () => apiKeyStore.statuses())

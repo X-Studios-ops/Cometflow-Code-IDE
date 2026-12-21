@@ -25,7 +25,20 @@ export interface EditorHandle {
 
 import { resolveAutocompleteModel, buildAutocompleteContext, DEFAULT_AUTOCOMPLETE_DEBOUNCE_MS } from '@shared/autocomplete'
 
+function lspUriToPath(uri: string): string {
+  if (uri.startsWith('file:///')) return decodeURIComponent(uri.slice(8).replace(/\//g, (slash, offset, value) => (offset > 0 && value[offset - 1] === ':') ? slash : slash))
+  if (uri.startsWith('file://')) return decodeURIComponent(uri.slice(7))
+  return uri
+}
+
+function languageFromPath(path: string): 'typescript' | 'python' | null {
+  if (/\.(ts|tsx|js|jsx)$/.test(path)) return 'typescript'
+  if (/\.py$/.test(path)) return 'python'
+  return null
+}
+
 interface MonacoEditorProps {
+  rootPath: string | null
   tabs: EditorTab[]
   activePath: string | null
   theme: EditorTheme
@@ -52,6 +65,7 @@ interface MonacoEditorProps {
 }
 
 export function MonacoEditor({
+  rootPath,
   tabs,
   activePath,
   theme,
@@ -81,6 +95,7 @@ export function MonacoEditor({
   const modelsRef = useRef(new Map<string, monaco.editor.ITextModel>())
   const pathByUriRef = useRef(new Map<string, string>())
   const viewStatesRef = useRef(new Map<string, monaco.editor.ICodeEditorViewState | null>())
+  const lspProblemsRef = useRef<EditorProblem[]>([])
 
   const handlersRef = useRef({
     onChange,
@@ -154,6 +169,8 @@ export function MonacoEditor({
       })
     }
 
+    problems.push(...lspProblemsRef.current)
+
     problems.sort(
       (left, right) =>
         left.path.localeCompare(right.path) ||
@@ -161,6 +178,241 @@ export function MonacoEditor({
         left.column - right.column
     )
     handlersRef.current.onProblems(problems)
+  }, [])
+
+  useEffect(() => {
+    const unsubscribe = window.cometflow.lsp.onDiagnostics((event) => {
+      const path = lspUriToPath(event.uri)
+      const mapped: EditorProblem[] = event.diagnostics.map((diagnostic) => {
+        const item = diagnostic as { severity?: number; message?: string; range?: { start?: { line?: number; character?: number } } }
+        const severity = item.severity === 1 ? 'error' : item.severity === 2 ? 'warning' : 'info'
+        return {
+          path,
+          severity,
+          message: item.message ?? 'LSP diagnostic',
+          line: (item.range?.start?.line ?? 0) + 1,
+          column: (item.range?.start?.character ?? 0) + 1
+        }
+      })
+      lspProblemsRef.current = [...lspProblemsRef.current.filter((problem) => problem.path !== path), ...mapped]
+      collectProblems()
+    })
+    return unsubscribe
+  }, [collectProblems])
+
+  useEffect(() => {
+    if (!rootPath || !activePath) return
+    const language = languageFromPath(activePath)
+    if (!language) return
+    void window.cometflow.lsp.start({ language, rootPath })
+    const model = modelsRef.current.get(activePath)
+    if (!model) return
+    void window.cometflow.lsp.notify({
+      language,
+      method: 'textDocument/didOpen',
+      params: {
+        textDocument: {
+          uri: `file://${activePath.replace(/\\/g, '/')}`,
+          languageId: language,
+          version: 1,
+          text: model.getValue()
+        }
+      }
+    })
+  }, [activePath, rootPath])
+
+  useEffect(() => {
+    const disposables: monaco.IDisposable[] = []
+    const lspLanguageForMonaco = (language: string): 'typescript' | 'python' | null => {
+      if (language === 'typescript' || language === 'javascript') return 'typescript'
+      if (language === 'python') return 'python'
+      return null
+    }
+
+    const toRange = (range: { start?: { line?: number; character?: number }; end?: { line?: number; character?: number } } | undefined): monaco.IRange => {
+      return {
+        startLineNumber: (range?.start?.line ?? 0) + 1,
+        startColumn: (range?.start?.character ?? 0) + 1,
+        endLineNumber: (range?.end?.line ?? 0) + 1,
+        endColumn: (range?.end?.character ?? 0) + 1
+      }
+    }
+
+    for (const language of ['typescript', 'javascript', 'python']) {
+      const lspLanguage = lspLanguageForMonaco(language)
+      if (!lspLanguage) continue
+
+      disposables.push(monaco.languages.registerHoverProvider(language, {
+        provideHover: async (model, position) => {
+          try {
+            const result = await window.cometflow.lsp.request({
+              language: lspLanguage,
+              method: 'textDocument/hover',
+              params: {
+                textDocument: { uri: model.uri.toString() },
+                position: { line: position.lineNumber - 1, character: position.column - 1 }
+              }
+            }) as { contents?: unknown; range?: unknown } | null
+            if (!result) return null
+            const contents = Array.isArray(result.contents) ? result.contents : [result.contents]
+            const value = contents
+              .map((entry) => (typeof entry === 'string' ? entry : (entry as { value?: string })?.value ?? ''))
+              .filter(Boolean)
+              .join('\n\n')
+            if (!value) return null
+            return { contents: [{ value }], range: toRange(result.range as never) }
+          } catch {
+            return null
+          }
+        }
+      }))
+
+      disposables.push(monaco.languages.registerCompletionItemProvider(language, {
+        provideCompletionItems: async (model, position) => {
+          try {
+            const result = await window.cometflow.lsp.request({
+              language: lspLanguage,
+              method: 'textDocument/completion',
+              params: {
+                textDocument: { uri: model.uri.toString() },
+                position: { line: position.lineNumber - 1, character: position.column - 1 }
+              }
+            }) as { items?: unknown[] } | unknown[] | null
+            const items = Array.isArray(result) ? result : (result as { items?: unknown[] })?.items ?? []
+            const suggestions = items.map((item) => {
+              const entry = item as { label?: string; insertText?: string; detail?: string }
+              return {
+                label: entry.label ?? '',
+                kind: monaco.languages.CompletionItemKind.Text,
+                insertText: entry.insertText ?? entry.label ?? '',
+                range: new monaco.Range(position.lineNumber, position.column, position.lineNumber, position.column)
+              }
+            })
+            return { suggestions }
+          } catch {
+            return { suggestions: [] }
+          }
+        }
+      }))
+
+      disposables.push(monaco.languages.registerDefinitionProvider(language, {
+        provideDefinition: async (model, position) => {
+          try {
+            const result = await window.cometflow.lsp.request({
+              language: lspLanguage,
+              method: 'textDocument/definition',
+              params: {
+                textDocument: { uri: model.uri.toString() },
+                position: { line: position.lineNumber - 1, character: position.column - 1 }
+              }
+            })
+            const locations = Array.isArray(result) ? result : result ? [result] : []
+            return locations.map((location) => {
+              const item = location as { uri?: string; targetUri?: string; range?: unknown; targetRange?: unknown; targetSelectionRange?: unknown }
+              return {
+                uri: monaco.Uri.parse(item.uri ?? item.targetUri ?? ''),
+                range: toRange((item.range ?? item.targetRange) as never)
+              }
+            })
+          } catch {
+            return []
+          }
+        }
+      }))
+
+      disposables.push(monaco.languages.registerReferenceProvider(language, {
+        provideReferences: async (model, position, _context) => {
+          try {
+            const result = await window.cometflow.lsp.request({
+              language: lspLanguage,
+              method: 'textDocument/references',
+              params: {
+                textDocument: { uri: model.uri.toString() },
+                position: { line: position.lineNumber - 1, character: position.column - 1 },
+                context: { includeDeclaration: true }
+              }
+            })
+            const locations = Array.isArray(result) ? result : result ? [result] : []
+            return locations.map((location) => {
+              const item = location as { uri?: string; range?: unknown }
+              return {
+                uri: monaco.Uri.parse(item.uri ?? ''),
+                range: toRange(item.range as never)
+              }
+            })
+          } catch {
+            return []
+          }
+        }
+      }))
+
+      disposables.push(monaco.languages.registerDocumentSymbolProvider(language, {
+        provideDocumentSymbols: async (model) => {
+          try {
+            const result = await window.cometflow.lsp.request({
+              language: lspLanguage,
+              method: 'textDocument/documentSymbol',
+              params: { textDocument: { uri: model.uri.toString() } }
+            })
+            const symbols = Array.isArray(result) ? result : []
+            const mapSymbol = (symbol: unknown): monaco.languages.DocumentSymbol => {
+              const item = symbol as { name?: string; kind?: number; range?: unknown; selectionRange?: unknown; children?: unknown[] }
+              return {
+                name: item.name ?? '',
+                detail: '',
+                kind: monaco.languages.SymbolKind.Function,
+                tags: [],
+                range: toRange(item.range as never),
+                selectionRange: toRange((item.selectionRange ?? item.range) as never),
+                children: Array.isArray(item.children) ? item.children.map(mapSymbol) : []
+              }
+            }
+            return symbols.map(mapSymbol)
+          } catch {
+            return []
+          }
+        }
+      }))
+
+      disposables.push(monaco.languages.registerRenameProvider(language, {
+        provideRenameEdits: async (model, position, newName) => {
+          try {
+            const result = await window.cometflow.lsp.request({
+              language: lspLanguage,
+              method: 'textDocument/rename',
+              params: {
+                textDocument: { uri: model.uri.toString() },
+                position: { line: position.lineNumber - 1, character: position.column - 1 },
+                newName
+              }
+            }) as { changes?: Record<string, unknown[]>; documentChanges?: unknown[] } | null
+            if (!result) return null
+            const edits: unknown[] = []
+            if (result.changes) {
+              for (const [uri, changes] of Object.entries(result.changes)) {
+                for (const change of changes as { range?: unknown; newText?: string }[]) {
+                  edits.push({
+                    resource: monaco.Uri.parse(uri),
+                    textEdit: {
+                      range: toRange(change.range as never),
+                      text: change.newText ?? ''
+                    },
+                    versionId: model.getVersionId()
+                  })
+                }
+              }
+            }
+            return { edits } as never
+          } catch {
+            return null
+          }
+        }
+      }))
+    }
+
+    return () => {
+      disposables.forEach((disposable) => disposable.dispose())
+    }
   }, [])
 
   useEffect(() => {

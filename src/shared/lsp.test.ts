@@ -5,7 +5,10 @@ import {
   lspUriToFilePath,
   mapLspDiagnostic,
   flattenDocumentSymbols,
-  mergeCompletionItems
+  mergeCompletionItems,
+  lspPositionToMonaco,
+  lspRangeToMonaco,
+  mapLspCompletionItem
 } from './lsp'
 
 describe('parseLspFrame', () => {
@@ -104,5 +107,28 @@ describe('mergeCompletionItems', () => {
   it('ignores an empty AI suggestion', () => {
     const merged = mergeCompletionItems([{ label: 'foo', insertText: 'foo' }], '   ')
     expect(merged).toHaveLength(1)
+  })
+})
+
+describe('provider adapters', () => {
+  it('maps an LSP position to a Monaco position', () => {
+    expect(lspPositionToMonaco({ line: 2, character: 3 })).toEqual({ lineNumber: 3, column: 4 })
+  })
+
+  it('maps an LSP range to a Monaco range', () => {
+    expect(
+      lspRangeToMonaco({
+        start: { line: 1, character: 2 },
+        end: { line: 3, character: 4 }
+      })
+    ).toEqual({ startLineNumber: 2, startColumn: 3, endLineNumber: 4, endColumn: 5 })
+  })
+
+  it('maps an LSP completion item to a Monaco completion item', () => {
+    expect(mapLspCompletionItem({ label: 'foo', insertText: 'bar', detail: 'detail' })).toEqual({
+      label: 'foo',
+      insertText: 'bar',
+      detail: 'detail'
+    })
   })
 })

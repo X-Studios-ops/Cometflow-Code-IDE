@@ -814,6 +814,21 @@ export function EditorWorkspace({
   const activePath = tabsState.activePath
   const dark = settings.editorTheme === 'dark'
 
+  const [lspStatuses, setLspStatuses] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const unsubscribe = window.cometflow.lsp.onStatus((event) => {
+      setLspStatuses((previous) => ({ ...previous, [event.language]: event.status }))
+    })
+    return unsubscribe
+  }, [])
+
+  const restartLsp = useCallback(() => {
+    if (!folder?.path || !activeTab) return
+    const lspLanguage = activeTab.language === 'python' ? 'python' : 'typescript'
+    void window.cometflow.lsp.stop({ language: lspLanguage })
+    void window.cometflow.lsp.start({ language: lspLanguage, rootPath: folder.path })
+  }, [folder?.path, activeTab])
+
   const resolvedAutocompleteModel = resolveAutocompleteModel(
     installedModels,
     settings.autocompleteModel,
@@ -887,6 +902,7 @@ export function EditorWorkspace({
         <div className="editor-stage">
           <MonacoEditor
             ref={editorRef}
+            rootPath={folder?.path ?? null}
             tabs={tabs}
             activePath={activePath}
             theme={settings.editorTheme}
@@ -1068,6 +1084,8 @@ export function EditorWorkspace({
           autocompleteEnabled={settings.autocompleteEnabled}
           autocompleteAvailable={autocompleteAvailable}
           autocompleteTooltip={autocompleteTooltip}
+          lspStatus={activeTab ? lspStatuses[activeTab.language === 'python' ? 'python' : 'typescript'] ?? null : null}
+          onRestartLsp={restartLsp}
           onToggleAutocomplete={toggleAutocomplete}
           onToggleTheme={toggleTheme}
           onToggleWordWrap={toggleWordWrap}

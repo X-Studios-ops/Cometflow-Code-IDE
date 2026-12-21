@@ -1,0 +1,255 @@
+import { spawn, type ChildProcess } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { parseLspFrame } from '@shared/lsp'
+
+export type LspLanguage = 'typescript' | 'python'
+export type LspStatus = 'starting' | 'ready' | 'missing' | 'crashed'
+
+export interface LspDiagnosticEvent {
+  uri: string
+  diagnostics: unknown[]
+}
+
+export interface LspStatusEvent {
+  language: LspLanguage
+  status: LspStatus
+  message?: string
+}
+
+interface PendingRequest {
+  resolve: (value: unknown) => void
+  reject: (error: Error) => void
+}
+
+interface ServerState {
+  language: LspLanguage
+  process: ChildProcess | null
+  status: LspStatus
+  rootUri: string
+  buffer: string
+  nextId: number
+  pending: Map<number, PendingRequest>
+  restarts: number
+  disposed: boolean
+}
+
+export class LspManager {
+  private servers = new Map<LspLanguage, ServerState>()
+  private onStatus: (event: LspStatusEvent) => void
+  private onDiagnostics: (event: LspDiagnosticEvent) => void
+
+  constructor(options: { onStatus: (event: LspStatusEvent) => void; onDiagnostics: (event: LspDiagnosticEvent) => void; spawn?: typeof spawn }) {
+    this.onStatus = options.onStatus
+    this.onDiagnostics = options.onDiagnostics
+    this.spawnFn = options.spawn ?? spawn
+  }
+
+  private spawnFn: typeof spawn
+
+  start(language: LspLanguage, rootPath: string): void {
+    if (this.servers.has(language)) return
+    const rootUri = `file://${resolve(rootPath).replace(/\\/g, '/')}`
+    const state: ServerState = {
+      language,
+      process: null,
+      status: 'starting',
+      rootUri,
+      buffer: '',
+      nextId: 1,
+      pending: new Map(),
+      restarts: 0,
+      disposed: false
+    }
+    this.servers.set(language, state)
+    this.emitStatus(state, 'starting')
+    this.launch(state)
+  }
+
+  stop(language: LspLanguage): void {
+    const state = this.servers.get(language)
+    if (!state) return
+    state.disposed = true
+    this.shutdown(state)
+    this.servers.delete(language)
+  }
+
+  stopAll(): void {
+    for (const language of Array.from(this.servers.keys())) {
+      this.stop(language)
+    }
+  }
+
+  async request(language: LspLanguage, method: string, params: unknown): Promise<unknown> {
+    const state = this.servers.get(language)
+    if (!state || state.status !== 'ready' || !state.process) {
+      throw new Error(`Language server for ${language} is not ready.`)
+    }
+    const id = state.nextId++
+    const payload = { jsonrpc: '2.0', id, method, params }
+    return new Promise((resolve, reject) => {
+      state.pending.set(id, { resolve, reject })
+      this.write(state, payload)
+    })
+  }
+
+  notify(language: LspLanguage, method: string, params: unknown): void {
+    const state = this.servers.get(language)
+    if (!state || !state.process) return
+    this.write(state, { jsonrpc: '2.0', method, params })
+  }
+
+  private launch(state: ServerState): void {
+    const command = this.commandFor(state.language)
+    if (!command) {
+      state.status = 'missing'
+      this.emitStatus(state, 'missing', 'Language server binary not found.')
+      return
+    }
+
+    const child = this.spawnFn(command, this.argsFor(state.language), { stdio: ['pipe', 'pipe', 'pipe'] })
+    state.process = child
+    state.buffer = ''
+
+    child.stdout.on('data', (chunk: Buffer) => {
+      state.buffer += chunk.toString('utf8')
+      const parsed = parseLspFrame(state.buffer)
+      state.buffer = parsed.remainder
+      for (const message of parsed.messages) {
+        this.handleMessage(state, message)
+      }
+    })
+
+    child.on('exit', (code) => {
+      if (state.disposed) return
+      for (const pending of state.pending.values()) {
+        pending.reject(new Error('Language server exited.'))
+      }
+      state.pending.clear()
+      state.process = null
+      if (state.restarts < 1) {
+        state.restarts += 1
+        state.status = 'starting'
+        this.emitStatus(state, 'starting')
+        setTimeout(() => this.launch(state), 250)
+      } else {
+        state.status = 'crashed'
+        this.emitStatus(state, 'crashed', `Language server exited with code ${code}.`)
+      }
+    })
+
+    child.on('error', (error) => {
+      if (state.disposed) return
+      state.process = null
+      if (state.restarts < 1) {
+        state.restarts += 1
+        state.status = 'starting'
+        this.emitStatus(state, 'starting')
+        setTimeout(() => this.launch(state), 250)
+      } else {
+        state.status = 'crashed'
+        this.emitStatus(state, 'crashed', error.message)
+      }
+    })
+
+    // Initialize handshake.
+    const id = state.nextId++
+    const initParams = {
+      processId: process.pid,
+      rootUri: state.rootUri,
+      capabilities: {}
+    }
+    state.pending.set(id, {
+      resolve: () => {
+        this.write(state, { jsonrpc: '2.0', method: 'initialized', params: {} })
+        state.status = 'ready'
+        this.emitStatus(state, 'ready')
+      },
+      reject: (error) => {
+        state.status = 'crashed'
+        this.emitStatus(state, 'crashed', error.message)
+      }
+    })
+    this.write(state, { jsonrpc: '2.0', id, method: 'initialize', params: initParams })
+  }
+
+  private shutdown(state: ServerState): void {
+    if (!state.process) return
+    try {
+      const id = state.nextId++
+      state.pending.set(id, { resolve: () => undefined, reject: () => undefined })
+      this.write(state, { jsonrpc: '2.0', id, method: 'shutdown', params: null })
+      this.write(state, { jsonrpc: '2.0', method: 'exit', params: null })
+    } catch {
+      // Ignore shutdown errors.
+    }
+    setTimeout(() => {
+      if (state.process) state.process.kill()
+    }, 500)
+  }
+
+  private handleMessage(state: ServerState, message: unknown): void {
+    if (!isRecord(message)) return
+    const record = message as Record<string, unknown>
+
+    if (typeof record.id === 'number') {
+      const pending = state.pending.get(record.id)
+      if (pending) {
+        state.pending.delete(record.id)
+        if (record.error) {
+          pending.reject(new Error(String((record.error as Record<string, unknown>).message ?? 'LSP error')))
+        } else {
+          pending.resolve(record.result)
+        }
+      }
+    }
+
+    if (record.method === 'textDocument/publishDiagnostics') {
+      const params = record.params as { uri?: string; diagnostics?: unknown[] } | undefined
+      if (params?.uri) {
+        this.onDiagnostics({ uri: params.uri, diagnostics: params.diagnostics ?? [] })
+      }
+    }
+  }
+
+  private write(state: ServerState, payload: unknown): void {
+    if (!state.process?.stdin) return
+    const body = JSON.stringify(payload)
+    state.process.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`)
+  }
+
+  private emitStatus(state: ServerState, status: LspStatus, message?: string): void {
+    state.status = status
+    this.onStatus({ language: state.language, status, message })
+  }
+
+  private commandFor(language: LspLanguage): string | null {
+    if (language === 'typescript') {
+      const candidates = [
+        join(process.cwd(), 'node_modules', '.bin', 'typescript-language-server'),
+        resolve(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', '.bin', 'typescript-language-server')
+      ]
+      for (const candidate of candidates) {
+        if (candidate && existsSync(candidate)) return candidate
+      }
+      return 'typescript-language-server'
+    }
+
+    const candidates = [
+      join(process.cwd(), 'node_modules', '.bin', 'pyright-langserver'),
+      resolve(process.resourcesPath ?? '', 'app.asar.unpacked', 'node_modules', '.bin', 'pyright-langserver')
+    ]
+    for (const candidate of candidates) {
+      if (candidate && existsSync(candidate)) return candidate
+    }
+    return 'pyright-langserver'
+  }
+
+  private argsFor(_language: LspLanguage): string[] {
+    return ['--stdio']
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}

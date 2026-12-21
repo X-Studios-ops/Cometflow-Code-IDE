@@ -96,7 +96,13 @@ export const IPC = {
   packagesList: 'packages:list',
   packagesRun: 'packages:run',
   packagesEvent: 'packages:event',
-  formatDocument: 'format:document'
+  formatDocument: 'format:document',
+  lspStatus: 'lsp:status',
+  lspDiagnostics: 'lsp:diagnostics',
+  lspStart: 'lsp:start',
+  lspStop: 'lsp:stop',
+  lspRequest: 'lsp:request',
+  lspNotify: 'lsp:notify'
 } as const
 
 export type EditorTheme = 'light' | 'dark'
@@ -560,5 +566,13 @@ export interface CometflowBridge {
   }
   format: {
     document: (request: { path: string; language: string; content: string }) => Promise<{ content: string }>
+  }
+  lsp: {
+    start: (request: { language: string; rootPath: string }) => Promise<void>
+    stop: (request: { language: string }) => Promise<void>
+    request: (request: { language: string; method: string; params: unknown }) => Promise<unknown>
+    notify: (request: { language: string; method: string; params: unknown }) => Promise<void>
+    onStatus: (listener: (event: { language: string; status: string; message?: string }) => void) => () => void
+    onDiagnostics: (listener: (event: { uri: string; diagnostics: unknown[] }) => void) => () => void
   }
 }

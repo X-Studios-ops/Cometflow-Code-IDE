@@ -19,6 +19,8 @@ interface StatusBarProps {
   autocompleteEnabled: boolean
   autocompleteAvailable: boolean
   autocompleteTooltip: string
+  lspStatus?: string | null
+  onRestartLsp?: () => void
   onToggleAutocomplete: () => void
   onToggleTheme: () => void
   onToggleWordWrap: () => void
@@ -57,6 +59,8 @@ export function StatusBar({
   autocompleteEnabled,
   autocompleteAvailable,
   autocompleteTooltip,
+  lspStatus,
+  onRestartLsp,
   onToggleAutocomplete,
   onToggleTheme,
   onToggleWordWrap,
@@ -100,6 +104,16 @@ export function StatusBar({
           <SquareTerminal size={13} aria-hidden="true" />
           <span>Terminal</span>
         </button>
+        {lspStatus ? (
+          <button
+            type="button"
+            className="status-item status-item--button"
+            onClick={onRestartLsp}
+            title="Restart language server"
+          >
+            <span>LSP: {lspStatus}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           className={`status-item status-item--button${problemsOpen ? ' status-item--active' : ''}${hasErrors ? ' status-item--error' : ''}`}

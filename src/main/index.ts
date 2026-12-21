@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu } from 'electron'
+import { IPC } from '@shared/contracts'
 import { join, resolve } from 'node:path'
 import { resolveGithubClientId } from '@shared/github-client'
 import { createMainWindow } from './app-shell/window'
@@ -10,6 +11,7 @@ import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
 import { AgentService } from './agent/agent-service'
 import { FormatService } from './format/format-service'
+import { LspManager } from './lsp/lsp-manager'
 import { ModelManager } from './model-manager/model-manager'
 import { ApiKeyStore } from './ai-keys/api-key-store'
 import { PackageService } from './packages/package-service'
@@ -41,6 +43,18 @@ const projectFiles = new ProjectFiles()
 const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
 const modelManager = new ModelManager(settingsStore, apiKeyStore)
 const formatService = new FormatService()
+const lspManager = new LspManager({
+  onStatus: (event) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) window.webContents.send(IPC.lspStatus, event)
+    }
+  },
+  onDiagnostics: (event) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) window.webContents.send(IPC.lspDiagnostics, event)
+    }
+  }
+})
 const agentService = new AgentService({
   getRoot: () => projectFiles.rootPath,
   projectFiles,
@@ -117,6 +131,7 @@ if (!hasSingleInstanceLock) {
         apiKeyStore,
         agentService,
         formatService,
+        lspManager,
         logger
       })
       openMainWindow()

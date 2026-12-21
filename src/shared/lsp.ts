@@ -166,3 +166,45 @@ export function mergeCompletionItems(lspItems: LspCompletionItem[], aiSuggestion
 
   return result
 }
+
+export interface MonacoPosition {
+  lineNumber: number
+  column: number
+}
+
+export interface MonacoRange {
+  startLineNumber: number
+  startColumn: number
+  endLineNumber: number
+  endColumn: number
+}
+
+export function lspPositionToMonaco(position: LspPosition): MonacoPosition {
+  return {
+    lineNumber: position.line + 1,
+    column: position.character + 1
+  }
+}
+
+export function lspRangeToMonaco(range: LspRange): MonacoRange {
+  return {
+    startLineNumber: range.start.line + 1,
+    startColumn: range.start.character + 1,
+    endLineNumber: range.end.line + 1,
+    endColumn: range.end.character + 1
+  }
+}
+
+export interface MonacoCompletionItem {
+  label: string
+  insertText: string
+  detail?: string
+}
+
+export function mapLspCompletionItem(item: LspCompletionItem): MonacoCompletionItem {
+  return {
+    label: item.label ?? '',
+    insertText: item.insertText ?? item.label ?? '',
+    detail: item.detail
+  }
+}

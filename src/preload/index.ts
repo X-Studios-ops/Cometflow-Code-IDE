@@ -174,6 +174,22 @@ const bridge: CometflowBridge = {
   },
   format: {
     document: (request) => ipcRenderer.invoke(IPC.formatDocument, request)
+  },
+  lsp: {
+    start: (request) => ipcRenderer.invoke(IPC.lspStart, request),
+    stop: (request) => ipcRenderer.invoke(IPC.lspStop, request),
+    request: (request) => ipcRenderer.invoke(IPC.lspRequest, request),
+    notify: (request) => ipcRenderer.invoke(IPC.lspNotify, request),
+    onStatus: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => listener(payload as { language: string; status: string; message?: string })
+      ipcRenderer.on(IPC.lspStatus, handler)
+      return () => ipcRenderer.removeListener(IPC.lspStatus, handler)
+    },
+    onDiagnostics: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: unknown): void => listener(payload as { uri: string; diagnostics: unknown[] })
+      ipcRenderer.on(IPC.lspDiagnostics, handler)
+      return () => ipcRenderer.removeListener(IPC.lspDiagnostics, handler)
+    }
   }
 }
 

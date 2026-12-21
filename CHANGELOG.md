@@ -2,6 +2,13 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 1.5.0 - 2026-12-21
+
+- Main-process LSP manager over stdio for TypeScript/JavaScript and Python.
+- Monaco providers for hover, completion, definition, references, symbols, and rename.
+- LSP diagnostics in the Problems panel.
+- Status bar LSP state and restart action.
+
 ## 1.4.0 - 2026-12-21
 
 - Shared LSP helpers for frame parsing, URI mapping, diagnostics, symbols, and completion merging.
