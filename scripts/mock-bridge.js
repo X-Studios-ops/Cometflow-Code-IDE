@@ -68,284 +68,90 @@ window.cometflow = {
   githubAuth: { status: async () => ({ connected: false }) },
   terminal: { list: async () => [], runCommands: async () => [], create: async () => ({ ok: false, message: 'no terminal' }), write: async () => false, kill: async () => undefined, onEvent: () => () => {} },
   search: { project: async () => [] },
-  packages: { list: async () => (y\XÚØYÙ\ÎˆÈ\Ýˆ\Þ[˜È
-
-HOˆ
-È[\Îˆ×HJK[Žˆ\Þ[˜È
-
-HOˆ
-È›Ø’Yˆ	ÌIÈJKÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßHKˆ›Ü›X]ˆÈØÝ[Y[ˆ\Þ[˜È
-ŠHOˆ
-ÈÛÛ[ˆ‹˜ÛÛ[JHKˆÜˆÈÝ\ˆ\Þ[˜È
-
-HOˆ[™Yš[™YÝÜˆ\Þ[˜È
-
-HOˆ[™Yš[™Y™\]Y\Ýˆ\Þ[˜È
-
-HOˆ[›ÝYžNˆ\Þ[˜È
-
-HOˆ[™Yš[™YÛ”Ý]\Îˆ
-ØŠHOˆÈÙ][Y[Ý]
-
-
-HOˆØÛ[™ÝXYÙNˆ	Ý\\ØÜš\	ËÝ]\Îˆ	Ü™XYIßJKL
-NÈ™]\›ˆ
-
-HOˆßHKÛ‘XYÛ›ÜÝXÜÎˆ
-ØŠHOˆÈÙ][Y[Ý]
-
-
-HOˆØŠÈ\šNˆ	Ùš[N‹ËËÜÜ˜ËÚ[™^ÉËXYÛ›ÜÝXÜÎˆÞÈÙ]™\š]NˆKY\ÜØYÙNˆ	Õ\H\œ›Ü‰Ë˜[™ÙNˆÈÝ\ˆÈ[™NˆKÚ\˜XÝ\ŽˆHHKÈÙ]™\š]Nˆ‹Y\ÜØYÙNˆ	Ý[\ÙY˜\šXX›IË˜[™ÙNˆÈÝ\ˆÈ[™NˆKÚ\˜XÝ\ŽˆˆHHWHJKÌ
-NÈ™]\›ˆ
-
-HOˆßHHKˆ\Û[ˆÈ[š[Nˆ\Þ[˜È
-
-HOˆ
-ÞÈ]ˆ	ÜÜ˜ËÚ[™^ÉËÙ]™\š]Nˆ	ÝØ\›š[™ÉËY\ÜØYÙNˆ	Û›Ë][\ÙY]˜\œÈ
-›Ë][\ÙY]˜\œÊIË[™Nˆ‹ÛÛ[[ŽˆHWJK[›Ú™XÝˆ\Þ[˜È
-
-HOˆ
-ÞÈ]ˆ	ÜÜ˜ËÚ[™^ÉËÙ]™\š]Nˆ	ÝØ\›š[™ÉËY\ÜØYÙNˆ	Û›Ë][\ÙY]˜\œÈ
-›Ë][\ÙY]˜\œÊIË[™Nˆ‹ÛÛ[[ŽˆHWJHKˆ\RÙ^\ÎˆÈÝ]\Ù\Îˆ\Þ[˜È
-
-HOˆ
-ßJKØ]™Nˆ\Þ[˜È
-
-HOˆ
-ßJK™[[Ý™Nˆ\Þ[˜È
-
-HOˆ
-ßJHKˆ\ÞNˆÈÙ]ˆ\Þ[˜È
-
-HOˆ
-ÞÈ›ÝšY\Žˆ	Ý™\˜Ù[	ËÝ]\Îˆ	Û›ÝÜÙ]	ËX\ÚÙYˆ[™\šYšYYˆ˜[ÙHKÈ›ÝšY\Žˆ	ØÛÝY›\™IËÝ]\Îˆ	Û›ÝÜÙ]	ËX\ÚÙYˆ[™\šYšYYˆ˜[ÙHWJKØ]™Nˆ\Þ[˜È
-
-HOˆ
-È›ÝšY\ŽˆÝ]\Îˆ	ÜØ]™Y	ËX\ÚÙYˆ	ø (¸ (¸ (¸ (‰È
-ÈÝš[™Ê
-KœÛXÙJM
-K™\šYšYYˆ˜[ÙHJK™[[Ý™Nˆ\Þ[˜È
-
-HOˆ
-È›ÝšY\ŽˆÝ]\Îˆ	Û›ÝÜÙ]	ËX\ÚÙYˆ[™\šYšYYˆ˜[ÙHJK™\šYžNˆ\Þ[˜È
-
-HOˆ
-È›ÝšY\ŽˆÝ]\Îˆ	Ý˜[Y	ËX\ÚÙYˆ	ø (¸ (¸ (¸ (ÚÙ[‰Ë™\šYšYYˆYHJK[Žˆ\Þ[˜È
-
-HOˆ
-È›Ø’Yˆ	ÌIÈJKÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßHKˆÚ]ˆÈÝ\ˆ\Þ[˜È
-
-HOˆ
-ßJKØ[˜Ù[ˆ\Þ[˜È
-
-HOˆ[™Yš[™YÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßHKˆYÙ[ˆÈ[Žˆ\Þ[˜È
-
-HOˆ
-ßJKØ[˜Ù[ˆ\Þ[˜È
-
-HOˆ[™Yš[™Y\Nˆ\Þ[˜È
-
-HOˆ
-Èš[\ÐÚ[™ÙYˆKY][ÛœÎˆK[][ÛœÎˆš[\ÎˆÉÜÜ˜ËÚ[™^É×HJK[™Îˆ\Þ[˜È
-
-HOˆ[™Yš[™YÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßHKˆ^[œÚ[ÛœÎˆÈ\Ýˆ\Þ[˜È
-
-HOˆ×KÙ][˜X›Yˆ\Þ[˜È
-Y[˜X›Y
-HOˆ
-ÈY[˜X›Y˜[YNˆY™\œÚ[ÛŽˆ	ÌKŒŒ	Ë\ØÜš\[ÛŽˆ	ÉËÛÛ[X[™Îˆ×KXZ[Žˆ	Ú[™^šœÉË›Û\”]ˆ	ËÝ\	Ë\œ›ÜŽˆ[JK™[ØYˆ\Þ[˜È
-
-HOˆ×KÜ[‘›Û\Žˆ\Þ[˜È
-
-HOˆ[™Yš[™Y[ÛÛ[X[™ˆ\Þ[˜È
-
-HOˆ[™Yš[™YÙ]ÛÛ[X[™Îˆ\Þ[˜È
-
-HOˆ×HKˆÛÝY[Ù[ÎˆÈ\Ýˆ\Þ[˜È
-
-HOˆ×HKˆ]]ØÛÛ\]NˆÈÛÛ\]Nˆ\Þ[˜È
-
-HOˆ
-È^ˆ	ÉË™\]Y\ÝYˆ	ØLIÈJKØ[˜Ù[ˆ\Þ[˜È
-
-HOˆ[™Yš[™YKˆÛÙX˜\ÙNˆÂˆÝ\ˆ\Þ[˜È
-
-HOˆ
-ÈÝ]\Îˆ	ÚYIËš[\ÎˆÞ[X›ÛÎˆJKˆØ[˜Ù[ˆ\Þ[˜È
-
-HOˆ
-ÈÝ]\Îˆ	ÚYIËš[\ÎˆÞ[X›ÛÎˆJKˆÝ]\Îˆ\Þ[˜È
-
-HOˆ
-ÈÝ]\Îˆ	ÚYIËš[\ÎˆÞ[X›ÛÎˆJKˆÛX\Žˆ\Þ[˜È
-
-HOˆ
-ÈÝ]\Îˆ	ÚYIËš[\ÎˆÞ[X›ÛÎˆJKˆÙX\˜Úˆ\Þ[˜È
-
-HOˆ×KˆÙ]ˆ\Þ[˜È
-
-HOˆ
-ÈÞ[X›ÛÎˆ×Kš[\ÎˆÈ	ÜÜ˜ËÚ[™^ÉÎˆÈ[\ÜÎˆÉÜÜ˜ËØ\ÉË	ÜÜ˜ËÝ][ËÉ×HK	ÜÜ˜ËØ\ÉÎˆÈ[\ÜÎˆÉÜÜ˜ËÝ][ËÉ×HK	ÜÜ˜ËÝ][ËÉÎˆÈ[\ÜÎˆ×HK	ÜÜ˜ËÝšY]ËÞ	ÎˆÈ[\ÜÎˆÉÜÜ˜ËØ\É×HHKÝ][™Nˆ×HJBˆKˆÚ]X\NˆÂˆ\Ý[Îˆ\Þ[˜È
-
-HOˆ×KˆÙ][ˆ\Þ[˜È
-
-HOˆ[ˆ\Ý[š[\Îˆ\Þ[˜È
-
-HOˆ×Kˆ\Ý[ÛÛ[Y[Îˆ\Þ[˜È
-
-HOˆ×KˆÜ™X]T[ˆ\Þ[˜È
-
-HOˆ
-ßJKˆÜ™X]T™]šY]ÐÛÛ[Y[ˆ\Þ[˜È
-
-HOˆ
-ßJKˆÝX›Z]™]šY]Îˆ\Þ[˜È
-
-HOˆ
-ßJKˆ\Ý\ÜÝY\Îˆ\Þ[˜È
-
-HOˆ×KˆÙ]\ÜÝYNˆ\Þ[˜È
-
-HOˆ[ˆÜ™X]R\ÜÝYNˆ\Þ[˜È
-
-HOˆ
-ßJKˆ\]R\ÜÝYNˆ\Þ[˜È
-
-HOˆ
-ßJKˆ\Ý[œÎˆ\Þ[˜È
-
-HOˆ×KˆÙ][Žˆ\Þ[˜È
-
-HOˆ[ˆ\Ý›ØœÎˆ\Þ[˜È
-
-HOˆ×KˆÙ]›Ø“ÙÎˆ\Þ[˜È
-
-HOˆ
-ÈÙÎˆ	ÉÈJBˆKˆXYÎˆÂˆÝ\ˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙKY\ÜØYÙNˆ	ÑXYÙÙ\ˆ\È›Ý]˜Z[X›H[ˆ\ÈØ\\™H[š\›Û›Y[‰ÈJKˆ]\ÙNˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆÛÛ[YNˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆÝ\Ý™\Žˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆÝ\[Îˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆÝ\Ý]ˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆÝÜˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆÙ]œ™XZÜÚ[Îˆ\Þ[˜È
-
-HOˆ×Kˆ]˜[X]Nˆ\Þ[˜È
-
-HOˆ
-È™\Ý[ˆ	ÉË\œ›ÜŽˆ[JKˆÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßBˆKˆ\™Ø\™NˆÈ]XÝˆ\Þ[˜È
-
-HOˆ
-ÈÝ[˜[Pž]\ÎˆNNLÍNL‹œ™YT˜[Pž]\ÎˆŽMMÌŽM‹ÜNˆ	Û[ØÚÈÜIËÛÜ™\ÎˆÜNˆ	Ý[šÛ›ÝÛ‰Ëœ˜[Pž]\Îˆ[JHKˆ›ØÙ\ÜÎˆÈY]šXÜÎˆ\Þ[˜È
-
-HOˆ
-ÈÜT\˜Ù[ˆËY[[ÜžPž]\ÎˆŒŒŒMŒJK\Ý›ØÙ\ÜÙ\Îˆ\Þ[˜È
-
-HOˆ×KÝÜ›ØÙ\ÜÎˆ\Þ[˜È
-
-HOˆ[™Yš[™YKˆ[YSXXÚ[™NˆÈ\Ýˆ\Þ[˜È
-
-HOˆ
-ÞÈYˆ	ØÜLIË[Y\Ý[\ˆ]K››ÝÊ
-KX™[ˆ	ÛX[X[	Ëš[\ÎˆÉÜÜ˜ËÚ[™^É×KÚ^™Pž]\ÎˆLŒKÈYˆ	ØÜL‰Ë[Y\Ý[\ˆ]K››ÝÊ
-HHŒX™[ˆ	ØYÙ[Y]	Ëš[\ÎˆÉÜÜ˜ËØ\É×KÚ^™Pž]\ÎˆWJKÜ™X]Nˆ\Þ[˜È
-
-HOˆ
-ßJK™\ÝÜ™Nˆ\Þ[˜È
-
-HOˆ
-ßJK™XYˆ\Þ[˜È
-
-HOˆ	ËÊˆ™Y›Ü™H
-‹×™^ÜÛÛœÝHW‰ÈKˆÜ[]NˆÈÜ[Žˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙHJKX›\Îˆ\Þ[˜È
-
-HOˆ×KØÚ[XNˆ\Þ[˜È
-
-HOˆ×K]Y\žNˆ\Þ[˜È
-
-HOˆ
-È›ÝÜÎˆ×K\œ›ÜŽˆ	ÔÔS]H\È›Ý]˜Z[X›H[ˆ\ÈØ\\™H[š\›Û›Y[‰ÈJHKˆ™]šY]ÎˆÂˆÝ\ˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙKY\ÜØYÙNˆ	Ô™]šY]È\È›Ý]˜Z[X›H[ˆ\ÈØ\\™H[š\›Û›Y[‰ÈJKˆÝÜˆ\Þ[˜È
-
-HOˆ[™Yš[™YˆØÜ™Y[œÚÝˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙHJKˆÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßBˆKˆ\Ý[™ÎˆÂˆ\ØÛÝ™\Žˆ\Þ[˜È
-
-HOˆ×Kˆ[[ˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙHJKˆ[‘š[Nˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙHJKˆ[“Û™Nˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙHJKˆÛÝ™\˜YÙNˆ\Þ[˜È
-
-HOˆ[ˆKˆZPÛÙ[™ÎˆÈ[Žˆ\Þ[˜È
-
-HOˆ
-ÈÚÎˆ˜[ÙHJKØ[˜Ù[ˆ\Þ[˜È
-
-HOˆ[™Yš[™YÛ‘]™[ˆ
-
-HOˆ
-
-HOˆßHKŸB‹ËÈ[žH˜[Y\ÜXÙHÜˆY]ÙYY]\ˆÝ[™\ÛÛ™\ËÛÈØ\\™\È™]™\ˆœ™XZÈYØZ[‹‚˜ÛÛœÝÝX•[™ÈH
-
-HOˆÂˆÛÛœÝ›ˆH\Þ[˜È
-
-HOˆ×Bˆ™]\›ˆ™]È›ÞJ›‹ÂˆÙ]ˆ
-Ý›Ü
-HOˆ
-\[Ùˆ›ÜOOH	ÜÝš[™ÉÈÈ\Þ[˜È
-
-HOˆ×Hˆ[™Yš[™Y
-Kˆ\Nˆ
-
-HOˆ›ÛZ\ÙKœ™\ÛÛ™J×JBˆJBŸB˜ÛÛœÝY\[ØÚÈH
-\™Ù]
-HOˆ™]È›ÞJ\™Ù]ÂˆÙ]
-Øš‹Ù^JHÂˆYˆ
-\[ÙˆÙ^HOOH	ÜÝš[™ÉÊH™]\›ˆØš–ÚÙ^WBˆYˆ
-Ù^H[ˆØšŠHÂˆÛÛœÝ˜[YHHØš–ÚÙ^WBˆ™]\›ˆ˜[YH	‰ˆ\[Ùˆ˜[YHOOH	ÛØš™XÝ	È	‰ˆP\œ˜^Kš\Ð\œ˜^J˜[YJHÈY\[ØÚÊ˜[YJHˆ˜[YBˆBˆ™]\›ˆÝX•[™Ê
-BˆBŸJBÚ[™ÝË˜ÛÛY]›ÝÈHY\[ØÚÊÚ[™ÝË˜ÛÛY]›ÝÊBžHÈÚ[™ÝË›ØØ[ÝÜ˜YÙKœÙ]][J	ØÛÛY]›ÝË›Û˜›Ø\™[™ËŒIË	ÙÛ™IÊHHØ]ÚÈÊˆYÛ›Ü™H
-‹ÈB
+  packages: { list: async () => ({ items: [] }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
+  format: { document: async (r) => ({ content: r.content }) },
+  lsp: { start: async () => undefined, stop: async () => undefined, request: async () => null, notify: async () => undefined, onStatus: (cb) => { setTimeout(() => cb({ language: 'typescript', status: 'ready' }), 100); return () => {} }, onDiagnostics: (cb) => { setTimeout(() => cb({ uri: 'file:///src/index.ts', diagnostics: [{ severity: 1, message: 'Type error', range: { start: { line: 5, character: 0 } } }, { severity: 2, message: 'unused variable', range: { start: { line: 1, character: 6 } } }] }), 300); return () => {} } },
+  eslint: { lintFile: async () => ([{ path: 'src/index.ts', severity: 'warning', message: 'no-unused-vars (no-unused-vars)', line: 2, column: 9 }]), lintProject: async () => ([{ path: 'src/index.ts', severity: 'warning', message: 'no-unused-vars (no-unused-vars)', line: 2, column: 9 }]) },
+  apiKeys: { statuses: async () => ({}), save: async () => ({}), remove: async () => ({}) },
+  deploy: { get: async () => ([{ provider: 'vercel', status: 'not_set', masked: null, verified: false }, { provider: 'cloudflare', status: 'not_set', masked: null, verified: false }]), save: async (p, t) => ({ provider: p, status: 'saved', masked: 'â€¢â€¢â€¢â€¢' + String(t).slice(-4), verified: false }), remove: async (p) => ({ provider: p, status: 'not_set', masked: null, verified: false }), verify: async (p) => ({ provider: p, status: 'valid', masked: 'â€¢â€¢â€¢â€¢token', verified: true }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
+  chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
+  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} },
+  extensions: { list: async () => [], setEnabled: async (id, enabled) => ({ id, enabled, name: id, version: '1.0.0', description: '', commands: [], main: 'index.js', folderPath: '/tmp', error: null }), reload: async () => [], openFolder: async () => undefined, runCommand: async () => undefined, getCommands: async () => [] },
+  cloudModels: { list: async () => [] },
+  autocomplete: { complete: async () => ({ text: '', requestId: 'a1' }), cancel: async () => undefined },
+  codebase: {
+    start: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    cancel: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    status: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    clear: async () => ({ status: 'idle', files: 0, symbols: 0 }),
+    search: async () => [],
+    get: async () => ({ symbols: [], files: { 'src/index.ts': { imports: ['src/app.ts', 'src/utils.ts'] }, 'src/app.ts': { imports: ['src/utils.ts'] }, 'src/utils.ts': { imports: [] }, 'src/view.tsx': { imports: ['src/app.ts'] } }, outline: [] })
+  },
+  githubApi: {
+    listPulls: async () => [],
+    getPull: async () => null,
+    listPullFiles: async () => [],
+    listPullComments: async () => [],
+    createPull: async () => ({}),
+    createReviewComment: async () => ({}),
+    submitReview: async () => ({}),
+    listIssues: async () => [],
+    getIssue: async () => null,
+    createIssue: async () => ({}),
+    updateIssue: async () => ({}),
+    listRuns: async () => [],
+    getRun: async () => null,
+    listJobs: async () => [],
+    getJobLog: async () => ({ log: '' })
+  },
+  debug: {
+    start: async () => ({ ok: false, message: 'Debugger is not available in this capture environment.' }),
+    pause: async () => undefined,
+    continue: async () => undefined,
+    stepOver: async () => undefined,
+    stepInto: async () => undefined,
+    stepOut: async () => undefined,
+    stop: async () => undefined,
+    setBreakpoints: async () => [],
+    evaluate: async () => ({ result: '', error: null }),
+    onEvent: () => () => {}
+  },
+  hardware: { detect: async () => ({ totalRamBytes: 8589934592, freeRamBytes: 4294967296, cpu: 'mock cpu', cores: 4, gpu: 'unknown', vramBytes: null }) },
+  process: { metrics: async () => ({ cpuPercent: 3, memoryBytes: 220200960 }), listProcesses: async () => [], stopProcess: async () => undefined },
+  timeMachine: { list: async () => ([{ id: 'cp-1', timestamp: Date.now(), label: 'manual', files: ['src/index.ts'], sizeBytes: 120 }, { id: 'cp-2', timestamp: Date.now() - 60000, label: 'agent edit', files: ['src/app.ts'], sizeBytes: 80 }]), create: async () => ({}), restore: async () => ({}), read: async () => '/* before */\nexport const x = 1\n' },
+  sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },
+  preview: {
+    start: async () => ({ ok: false, message: 'Preview is not available in this capture environment.' }),
+    stop: async () => undefined,
+    screenshot: async () => ({ ok: false }),
+    onEvent: () => () => {}
+  },
+  testing: {
+    discover: async () => [],
+    runAll: async () => ({ ok: false }),
+    runFile: async () => ({ ok: false }),
+    runOne: async () => ({ ok: false }),
+    coverage: async () => null
+  },
+  aiCoding: { run: async () => ({ ok: false }), cancel: async () => undefined, onEvent: () => () => {} },
+}
+// Any namespace or method added later still resolves, so captures never break again.
+const stubThing = () => {
+  const fn = async () => []
+  return new Proxy(fn, {
+    get: (_t, prop) => (typeof prop === 'string' ? async () => [] : undefined),
+    apply: () => Promise.resolve([])
+  })
+}
+const deepMock = (target) => new Proxy(target, {
+  get(obj, key) {
+    if (typeof key !== 'string') return obj[key]
+    if (key in obj) {
+      const value = obj[key]
+      return value && typeof value === 'object' && !Array.isArray(value) ? deepMock(value) : value
+    }
+    return stubThing()
+  }
+})
+window.cometflow = deepMock(window.cometflow)
+try { window.localStorage.setItem('cometflow.onboarding.v1', 'done') } catch { /* ignore */ }
