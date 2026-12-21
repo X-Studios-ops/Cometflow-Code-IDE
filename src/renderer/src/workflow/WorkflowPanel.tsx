@@ -21,15 +21,15 @@ function stepLabel(step: CanvasStep): string {
 }
 
 function boxWidth(step: CanvasStep): number {
-  return Math.max(140, stepLabel(step).length * 7 + 24)
+  return Math.max(150, stepLabel(step).length * 7 + 28)
 }
 
-const BOX_H = 40
+const BOX_H = 44
 
 const INITIAL_STEPS: CanvasStep[] = [
   { id: 'step-1', x: 60, y: 60, kind: 'task', summary: 'Build' },
-  { id: 'step-2', x: 260, y: 60, kind: 'test', summary: 'npm test' },
-  { id: 'step-3', x: 460, y: 60, kind: 'git-commit', summary: 'Batch 47' },
+  { id: 'step-2', x: 280, y: 60, kind: 'test', summary: 'npm test' },
+  { id: 'step-3', x: 500, y: 60, kind: 'git-commit', summary: 'Batch 47' },
 ]
 const INITIAL_EDGES: CanvasEdge[] = [
   { from: 'step-1', to: 'step-2' },
@@ -48,7 +48,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
       const count = prev.length
       const col = count % 4
       const row = Math.floor(count / 4)
-      return [...prev, { id: `step-${count + 1}`, x: 60 + col * 200, y: 60 + row * 120, kind: 'task', summary: 'New step' }]
+      return [...prev, { id: `step-${count + 1}`, x: 60 + col * 220, y: 60 + row * 130, kind: 'task', summary: 'New step' }]
     })
   }
 
@@ -79,9 +79,8 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
     setMessage(`Run order: ${order.join(', ')}`)
   }
 
-  // canvas size
-  let canvasW = 800
-  let canvasH = 400
+  let canvasW = 820
+  let canvasH = 320
   for (const step of steps) {
     canvasW = Math.max(canvasW, step.x + boxWidth(step) + 60)
     canvasH = Math.max(canvasH, step.y + BOX_H + 60)
@@ -127,9 +126,10 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
           >
             <defs>
               <marker id="wf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
               </marker>
             </defs>
+            <rect x={0} y={0} width={canvasW} height={canvasH} fill="#f1f5f9" />
             {edges.map((edge, index) => {
               const from = steps.find((s) => s.id === edge.from)
               const to = steps.find((s) => s.id === edge.to)
@@ -142,11 +142,10 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
                   y1={from.y + BOX_H / 2}
                   x2={to.x}
                   y2={to.y + BOX_H / 2}
-                  stroke="#64748b"
-                  strokeWidth={2}
+                  stroke="#475569"
+                  strokeWidth={2.5}
                   opacity={0.9}
                   markerEnd="url(#wf-arrow)"
-                  onClick={() => setEdges((items) => items.filter((e) => e !== edge))}
                 />
               )
             })}
@@ -160,10 +159,10 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
                   onMouseDown={() => { dragging.current = step.id }}
                   style={{ cursor: 'grab' }}
                 >
-                  <rect width={w} height={BOX_H} rx={8} fill="var(--surface-2, #eef2f6)" stroke="var(--line-strong, #c6d0d9)" strokeWidth={1.5} />
-                  <text x={12} y={BOX_H / 2 + 4} fontSize={12} fill="var(--ink, #17212b)">{label}</text>
+                  <rect width={w} height={BOX_H} rx={10} fill="#ffffff" stroke="#334155" strokeWidth={2} />
+                  <text x={12} y={BOX_H / 2 + 5} fontSize={13} fontWeight={600} fill="#0f172a">{label}</text>
                   <g
-                    transform={`translate(${w - 26}, 8)`}
+                    transform={`translate(${w - 30}, 10)`}
                     onClick={(event) => { event.stopPropagation(); deleteStep(step.id) }}
                     onMouseDown={(event) => event.stopPropagation()}
                     style={{ cursor: 'pointer' }}
@@ -175,7 +174,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
                     cx={w}
                     cy={BOX_H / 2}
                     r={6}
-                    fill="var(--accent, #ff5a2a)"
+                    fill="#0ea5e9"
                     onMouseDown={(event) => { event.stopPropagation(); setConnecting(step.id) }}
                     onMouseUp={(event) => { event.stopPropagation(); if (connecting && connecting !== step.id) setEdges((items) => [...items, { from: connecting, to: step.id }]); setConnecting(null) }}
                     style={{ cursor: 'crosshair' }}
