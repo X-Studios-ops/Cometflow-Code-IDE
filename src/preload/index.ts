@@ -9,10 +9,6 @@ import {
 import type { PackageJobEvent } from '@shared/packages'
 import type { TerminalEvent } from '@shared/terminal'
 
-/**
- * The only bridge between the renderer and the main process. The renderer
- * gets a small set of typed functions, never Node or ipcRenderer itself.
- */
 const bridge: CometflowBridge = {
   platform: process.platform,
   app: {
@@ -38,6 +34,10 @@ const bridge: CometflowBridge = {
   },
   cloudModels: {
     list: () => ipcRenderer.invoke(IPC.cloudModelsList)
+  },
+  autocomplete: {
+    complete: (request) => ipcRenderer.invoke(IPC.autocompleteComplete, request),
+    cancel: (requestId) => ipcRenderer.invoke(IPC.autocompleteCancel, requestId)
   },
   models: {
     detect: () => ipcRenderer.invoke(IPC.modelsDetect),
