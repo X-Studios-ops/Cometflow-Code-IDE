@@ -52,7 +52,7 @@ export function VisualizerPanel() {
 
   if (!index || Object.keys(index.files ?? {}).length === 0) {
     return (
-      <div className="visualizer">
+      <div className="panel visualizer">
         <header className="visualizer__head">
           <div>
             <h2 className="visualizer__title">Visualizer</h2>
@@ -78,7 +78,7 @@ export function VisualizerPanel() {
   const positions = new Map(nodes.map((node, index) => [node.id, { x: 120 + (index % 4) * 170, y: 90 + Math.floor(index / 4) * 100 }]))
 
   return (
-    <div className="visualizer">
+    <div className="panel visualizer">
       <header className="visualizer__head">
         <div>
           <h2 className="visualizer__title">Visualizer</h2>
