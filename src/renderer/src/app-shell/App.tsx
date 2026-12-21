@@ -10,6 +10,7 @@ import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { AgentPanel } from '@renderer/agent/AgentPanel'
 import { ExtensionsPanel } from '@renderer/extensions/ExtensionsPanel'
+import { DeployPanel } from '@renderer/deploy/DeployPanel'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
 import { ModelsPanel } from '@renderer/models/ModelsPanel'
@@ -320,6 +321,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'extensions' ? (
           <ErrorBoundary label="Extensions">
             <ExtensionsPanel />
+          </ErrorBoundary>
+        ) : mode === 'deploy' ? (
+          <ErrorBoundary label="Deploy">
+            <DeployPanel folderPath={editor.folder?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'packages' ? (
           <ErrorBoundary label="Packages">

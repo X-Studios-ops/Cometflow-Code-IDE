@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RotateCcw, X } from 'lucide-react'
-import type { ApiKeyProvider, ApiKeyView, AppSettings } from '@shared/contracts'
+import type { ApiKeyProvider, ApiKeyView, AppSettings, DeployProvider, DeployTokenView } from '@shared/contracts'
 import {
   MAX_AUTOCOMPLETE_MAX_CHARS,
   MIN_AUTOCOMPLETE_MAX_CHARS
@@ -53,6 +53,17 @@ export function SettingsDialog({
   })
   const [apiKeyBusy, setApiKeyBusy] = useState<ApiKeyProvider | null>(null)
   const [apiKeyMessage, setApiKeyMessage] = useState<string | null>(null)
+  const [deployStatuses, setDeployStatuses] = useState<DeployTokenView[]>([])
+  const [deployInputs, setDeployInputs] = useState<Record<DeployProvider, string>>({
+    vercel: '',
+    cloudflare: ''
+  })
+  const [deployBusy, setDeployBusy] = useState<DeployProvider | null>(null)
+  const [deployMessage, setDeployMessage] = useState<string | null>(null)
+  const [showDeployTokens, setShowDeployTokens] = useState<Record<DeployProvider, boolean>>({
+    vercel: false,
+    cloudflare: false
+  })
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -68,6 +79,9 @@ export function SettingsDialog({
     let cancelled = false
     void window.cometflow.apiKeys.get().then((statuses) => {
       if (!cancelled) setApiKeyStatuses(statuses)
+    }).catch(() => undefined)
+    void window.cometflow.deploy.get().then((statuses) => {
+      if (!cancelled) setDeployStatuses(statuses)
     }).catch(() => undefined)
     return () => {
       cancelled = true
@@ -182,6 +196,85 @@ export function SettingsDialog({
       setApiKeyMessage(userMessageFromError(caught))
     } finally {
       setApiKeyBusy(null)
+    }
+  }
+
+  const deployProviderLabel = (provider: DeployProvider): string =>
+    provider === 'vercel' ? 'Vercel' : 'Cloudflare Pages'
+
+  const deployStatus = (provider: DeployProvider): DeployTokenView | undefined =>
+    deployStatuses.find((item) => item.provider === provider)
+
+  const deployStatusLabel = (provider: DeployProvider): string => {
+    const status = deployStatus(provider)?.status ?? 'not_set'
+    switch (status) {
+      case 'not_set':
+        return 'Not set'
+      case 'saved':
+        return 'Saved'
+      case 'valid':
+        return 'Valid'
+      case 'invalid':
+        return 'Invalid'
+    }
+  }
+
+  const deployHelpUrl = (provider: DeployProvider): string =>
+    provider === 'vercel'
+      ? 'https://vercel.com/account/tokens'
+      : 'https://dash.cloudflare.com/profile/api-tokens'
+
+  const deployHelpText = (provider: DeployProvider): string =>
+    provider === 'vercel'
+      ? 'Create a token at vercel.com/account/tokens with permission to deploy.'
+      : 'Create an API token at dash.cloudflare.com/profile/api-tokens with Account → Cloudflare Pages → Edit.'
+
+  const handleSaveDeployToken = async (provider: DeployProvider): Promise<void> => {
+    const token = deployInputs[provider].trim()
+    if (token.length === 0) return
+    setDeployBusy(provider)
+    setDeployMessage(null)
+    try {
+      const status = await window.cometflow.deploy.save(provider, token)
+      setDeployStatuses((previous) =>
+        previous.map((item) => (item.provider === provider ? status : item))
+      )
+      setDeployInputs((previous) => ({ ...previous, [provider]: '' }))
+    } catch (caught) {
+      setDeployMessage(userMessageFromError(caught))
+    } finally {
+      setDeployBusy(null)
+    }
+  }
+
+  const handleRemoveDeployToken = async (provider: DeployProvider): Promise<void> => {
+    if (!window.confirm(`Remove the saved ${deployProviderLabel(provider)} token?`)) return
+    setDeployBusy(provider)
+    setDeployMessage(null)
+    try {
+      const status = await window.cometflow.deploy.remove(provider)
+      setDeployStatuses((previous) =>
+        previous.map((item) => (item.provider === provider ? status : item))
+      )
+    } catch (caught) {
+      setDeployMessage(userMessageFromError(caught))
+    } finally {
+      setDeployBusy(null)
+    }
+  }
+
+  const handleVerifyDeployToken = async (provider: DeployProvider): Promise<void> => {
+    setDeployBusy(provider)
+    setDeployMessage(null)
+    try {
+      const status = await window.cometflow.deploy.verify(provider)
+      setDeployStatuses((previous) =>
+        previous.map((item) => (item.provider === provider ? status : item))
+      )
+    } catch (caught) {
+      setDeployMessage(userMessageFromError(caught))
+    } finally {
+      setDeployBusy(null)
     }
   }
 
@@ -770,6 +863,89 @@ export function SettingsDialog({
               })}
               {apiKeyMessage && <p className="settings-error" role="alert">{apiKeyMessage}</p>}
               <p className="field__help">Keys are verified only when you press Verify. A saved key stays unverified until then.</p>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-deploy-title">
+              <h3 id="settings-deploy-title" className="settings-section__title">
+                Deploy
+              </h3>
+              <p className="field__help">
+                Optional. Tokens stay on this device in encrypted storage. Deploys use your own Vercel or
+                Cloudflare account.
+              </p>
+              {(['vercel', 'cloudflare'] as DeployProvider[]).map((provider) => {
+                const status = deployStatus(provider)
+                const busy = deployBusy === provider
+                return (
+                  <div className="field" key={provider}>
+                    <div className="field__label-row">
+                      <span className="field__label">{deployProviderLabel(provider)}</span>
+                      <span className="field__value">{deployStatusLabel(provider)}</span>
+                    </div>
+                    {status?.masked && <p className="field__help">Saved token: {status.masked}</p>}
+                    <p className="field__help">{deployHelpText(provider)}</p>
+                    <div className="settings-footer__actions">
+                      <input
+                        className="text-input"
+                        type={showDeployTokens[provider] ? 'text' : 'password'}
+                        value={deployInputs[provider]}
+                        onChange={(event) =>
+                          setDeployInputs((previous) => ({ ...previous, [provider]: event.target.value }))
+                        }
+                        placeholder="Paste a deploy token"
+                        spellCheck={false}
+                        autoComplete="off"
+                        disabled={busy}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() =>
+                          setShowDeployTokens((previous) => ({
+                            ...previous,
+                            [provider]: !previous[provider]
+                          }))
+                        }
+                        disabled={busy}
+                      >
+                        {showDeployTokens[provider] ? 'Hide' : 'Show'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--small"
+                        onClick={() => void handleSaveDeployToken(provider)}
+                        disabled={busy || deployInputs[provider].trim().length === 0}
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() => void handleRemoveDeployToken(provider)}
+                        disabled={busy || status?.status === 'not_set'}
+                      >
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() => void handleVerifyDeployToken(provider)}
+                        disabled={busy || status?.status === 'not_set'}
+                      >
+                        {busy ? 'Working…' : 'Verify'}
+                      </button>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => void window.cometflow.app.openExternal(deployHelpUrl(provider))}
+                      >
+                        Token page
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+              {deployMessage && <p className="settings-error" role="alert">{deployMessage}</p>}
             </section>
 
             <section className="settings-section" aria-labelledby="settings-privacy-title">

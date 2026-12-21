@@ -110,11 +110,51 @@ export const IPC = {
   extensionsSetEnabled: 'extensions:set-enabled',
   extensionsReload: 'extensions:reload',
   extensionsOpenFolder: 'extensions:open-folder',
-  extensionsRunCommand: 'extensions:run-command'
+  extensionsRunCommand: 'extensions:run-command',
+  deployGet: 'deploy:get',
+  deploySave: 'deploy:save',
+  deployRemove: 'deploy:remove',
+  deployVerify: 'deploy:verify',
+  deployRun: 'deploy:run',
+  deployEvent: 'deploy:event'
 } as const
 
 export type EditorTheme = 'light' | 'dark'
 export type AppTheme = 'light' | 'dark' | 'system'
+
+export type DeployProvider = 'vercel' | 'cloudflare'
+export type DeployTokenStatus = 'not_set' | 'saved' | 'valid' | 'invalid'
+
+export interface DeployTokenView {
+  provider: DeployProvider
+  status: DeployTokenStatus
+  masked: string | null
+  verified: boolean
+}
+
+export type DeployState = 'preparing' | 'uploading' | 'building' | 'ready' | 'failed'
+
+export interface DeployRequest {
+  provider: DeployProvider
+  folderPath: string | null
+  projectName: string
+}
+
+export interface DeployProgressEvent {
+  jobId: string
+  provider: DeployProvider
+  state: DeployState
+  message: string
+  url: string | null
+}
+
+export interface DeployResult {
+  ok: boolean
+  provider: DeployProvider
+  state: DeployState
+  message: string
+  url: string | null
+}
 
 export type ApiKeyProvider = 'gemini' | 'openai' | 'anthropic' | 'openrouter'
 export type ApiKeyStatus = 'not_set' | 'saved' | 'valid' | 'invalid'
@@ -594,5 +634,13 @@ export interface CometflowBridge {
     openFolder: () => Promise<void>
     runCommand: (commandId: string) => Promise<void>
     getCommands: () => Promise<{ extensionId: string; id: string; title: string; keybinding?: string }[]>
+  }
+  deploy: {
+    get: () => Promise<DeployTokenView[]>
+    save: (provider: DeployProvider, token: string) => Promise<DeployTokenView>
+    remove: (provider: DeployProvider) => Promise<DeployTokenView>
+    verify: (provider: DeployProvider) => Promise<DeployTokenView>
+    run: (request: DeployRequest) => Promise<{ jobId: string }>
+    onEvent: (listener: (event: DeployProgressEvent) => void) => () => void
   }
 }

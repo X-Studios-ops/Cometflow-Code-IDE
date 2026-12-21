@@ -15,6 +15,8 @@ import { EslintService } from './lint/eslint-service'
 import { LspManager } from './lsp/lsp-manager'
 import { ModelManager } from './model-manager/model-manager'
 import { ApiKeyStore } from './ai-keys/api-key-store'
+import { DeployTokenStore } from './deploy/deploy-token-store'
+import { DeployService } from './deploy/deploy-service'
 import { PackageService } from './packages/package-service'
 import { SearchService } from './search/search-service'
 import { EditorSessionStore } from './session/editor-session-store'
@@ -54,6 +56,8 @@ const extensionManager = new ExtensionManager({
   }
 })
 const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
+const deployTokenStore = new DeployTokenStore(new JsonFile(join(dataDir, 'deploy-tokens.json')), electronSafeStorageCipher)
+const deployService = new DeployService({ tokenStore: deployTokenStore, fetchImpl: fetch })
 const modelManager = new ModelManager(settingsStore, apiKeyStore)
 const formatService = new FormatService()
 const eslintService = new EslintService()
@@ -143,6 +147,8 @@ if (!hasSingleInstanceLock) {
         terminalService,
         packageService,
         apiKeyStore,
+        deployTokenStore,
+        deployService,
         agentService,
         formatService,
         eslintService,

@@ -1,8 +1,8 @@
-import { Bot, Cpu, Files, GitBranch, MessageSquare, Package, Puzzle } from 'lucide-react'
+import { Bot, Cpu, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -84,6 +84,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Bot size={20} aria-hidden="true" />
         <span className="activity-bar__label">Agent</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('deploy')}
+        onClick={() => onChange('deploy')}
+        aria-current={mode === 'deploy' ? 'page' : undefined}
+        title="Deploy: publish a folder to Vercel or Cloudflare Pages"
+      >
+        <Rocket size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Deploy</span>
       </button>
 
       <button

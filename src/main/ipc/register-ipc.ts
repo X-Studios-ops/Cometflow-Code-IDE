@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type WebContents } from 'electron'
-import { IPC, type ChatStreamRequest, type ChatTurn, type ModelPullEvent } from '@shared/contracts'
+import { IPC, type ChatStreamRequest, type ChatTurn, type DeployProvider, type ModelPullEvent } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import { MAX_COMMIT_MESSAGE_LENGTH } from '@shared/git'
 import type { PackageAction, PackageEcosystem, PackageJobRequest } from '@shared/packages'
@@ -26,6 +26,8 @@ import type { SearchService } from '../search/search-service'
 import type { EditorSessionStore } from '../session/editor-session-store'
 import type { SettingsStore } from '../settings/settings-store'
 import type { ApiKeyStore } from '../ai-keys/api-key-store'
+import type { DeployTokenStore } from '../deploy/deploy-token-store'
+import type { DeployService } from '../deploy/deploy-service'
 import { requestOllamaCompletion } from '../ai-providers/ollama-autocomplete'
 import { cleanAutocompleteSuggestion, DEFAULT_AUTOCOMPLETE_MAX_CHARS } from '@shared/autocomplete'
 import type { ApiKeyProvider } from '@shared/contracts'
@@ -56,6 +58,8 @@ interface RegisterIpcOptions {
   terminalService: TerminalService
   packageService: PackageService
   apiKeyStore: ApiKeyStore
+  deployTokenStore: DeployTokenStore
+  deployService: DeployService
   agentService: AgentService
   formatService: FormatService
   eslintService: EslintService
@@ -154,6 +158,22 @@ function parseApiKeyProvider(raw: unknown): ApiKeyProvider {
   return raw as ApiKeyProvider
 }
 
+function parseDeployProvider(raw: unknown): DeployProvider {
+  if (raw !== 'vercel' && raw !== 'cloudflare') throw new Error('The deploy provider is not valid.')
+  return raw
+}
+
+function parseDeployRequest(raw: unknown): { provider: DeployProvider; folderPath: string | null; projectName: string } {
+  if (!isRecord(raw)) throw new Error('The deploy request is not valid.')
+  const provider = parseDeployProvider(raw.provider)
+  const folderPath =
+    raw.folderPath === null || raw.folderPath === undefined
+      ? null
+      : readString(raw.folderPath, 'folder path', MAX_PATH_LENGTH, true)
+  const projectName = readString(raw.projectName, 'project name', 200)
+  return { provider, folderPath, projectName }
+}
+
 interface ActiveChat {
   controller: AbortController
   senderId: number
@@ -242,6 +262,8 @@ export function registerIpc({
   terminalService,
   packageService,
   apiKeyStore,
+  deployTokenStore,
+  deployService,
   agentService,
   formatService,
   eslintService,
@@ -669,6 +691,66 @@ export function registerIpc({
     return apiKeyStore.status(provider)
   })
 
+  ipcMain.handle(IPC.deployGet, () => deployTokenStore.statuses())
+
+  ipcMain.handle(IPC.deploySave, async (_event, rawProvider: unknown, rawToken: unknown) => {
+    const provider = parseDeployProvider(rawProvider)
+    const token = readString(rawToken, 'deploy token', 4096)
+    await deployTokenStore.saveToken(provider, token)
+    return deployTokenStore.status(provider)
+  })
+
+  ipcMain.handle(IPC.deployRemove, async (_event, rawProvider: unknown) => {
+    const provider = parseDeployProvider(rawProvider)
+    await deployTokenStore.removeToken(provider)
+    return deployTokenStore.status(provider)
+  })
+
+  ipcMain.handle(IPC.deployVerify, async (_event, rawProvider: unknown) => {
+    const provider = parseDeployProvider(rawProvider)
+    const token = await deployTokenStore.loadToken(provider)
+    if (!token) return deployTokenStore.status(provider)
+    const result = await deployService.verify(provider, token)
+    await deployTokenStore.markVerified(provider, result.valid)
+    return deployTokenStore.status(provider)
+  })
+
+  ipcMain.handle(IPC.deployRun, (event, raw: unknown) => {
+    const sender = event.sender
+    const request = parseDeployRequest(raw)
+    const provider = request.provider
+    const jobId = `deploy-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    void (async () => {
+      try {
+        const token = await deployTokenStore.loadToken(provider)
+        if (!token) throw new Error('Save a deploy token in Settings first.')
+        const result = await deployService.deploy(provider, token, request.folderPath, request.projectName, (progress) => {
+          if (!sender.isDestroyed()) sender.send(IPC.deployEvent, { ...progress, jobId })
+        })
+        if (!sender.isDestroyed()) {
+          sender.send(IPC.deployEvent, {
+            jobId,
+            provider,
+            state: result.state,
+            message: result.message,
+            url: result.url
+          })
+        }
+      } catch (error) {
+        if (!sender.isDestroyed()) {
+          sender.send(IPC.deployEvent, {
+            jobId,
+            provider,
+            state: 'failed',
+            message: error instanceof Error ? error.message : 'The deploy failed.',
+            url: null
+          })
+        }
+      }
+    })()
+    return { jobId }
+  })
+
   ipcMain.handle(IPC.cloudModelsList, () => modelManager.listCloudModels())
 
   ipcMain.handle(IPC.autocompleteComplete, async (_event, raw: unknown) => {
@@ -956,7 +1038,12 @@ export function registerIpc({
       IPC.extensionsSetEnabled,
       IPC.extensionsReload,
       IPC.extensionsOpenFolder,
-      IPC.extensionsRunCommand
+      IPC.extensionsRunCommand,
+      IPC.deployGet,
+      IPC.deploySave,
+      IPC.deployRemove,
+      IPC.deployVerify,
+      IPC.deployRun
     ]) {
       ipcMain.removeHandler(channel)
     }

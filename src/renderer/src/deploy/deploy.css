@@ -1,0 +1,93 @@
+.deploy-panel {
+  padding: 20px;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.deploy-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deploy-panel__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.deploy-panel__copy {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+}
+
+.deploy-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deploy-panel__label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.deploy-panel__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.deploy-panel__row .text-input {
+  flex: 1;
+}
+
+.deploy-panel__help {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted, #6b7280);
+}
+
+.deploy-panel__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.deploy-panel__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface, #f3f4f6);
+}
+
+.deploy-panel__state {
+  font-weight: 700;
+}
+
+.deploy-panel__status--failed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.deploy-panel__status--ready {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.deploy-panel__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: deploy-spin 0.8s linear infinite;
+}
+
+@keyframes deploy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
