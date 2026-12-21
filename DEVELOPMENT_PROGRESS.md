@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 12 — UI and UX polish (finished).
+Phase 13 — final audit and release v2.0.0.
 
 ## Completed tasks
 
