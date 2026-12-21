@@ -19,6 +19,7 @@
     "test": "vitest run",
     "build": "npm run typecheck && electron-vite build",
     "screenshots": "node scripts/screenshots.mjs",
+    "glitch-pass": "node scripts/glitch-pass.mjs",
     "start": "electron-vite preview",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "dist:win:dir": "npm run build && electron-builder --win --dir --publish never"
