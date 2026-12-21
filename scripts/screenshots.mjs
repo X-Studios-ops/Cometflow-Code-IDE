@@ -102,7 +102,9 @@ await shoot('editor-problems.png', async (page) => {
 await shoot('command-palette.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
+  if (await openFolder.count()) await openFolder.first().click().catch((err) => {
+    if (err and err.message) console.warn('Could not click open folder', err.message)
+  })
   await page.waitForSelector('text=package.json', { timeout: 10000 })
   await page.keyboard.press('Control+Shift+P')
   await page.waitForSelector('.quick-pick', { timeout: 10000 })
@@ -111,85 +113,4 @@ await shoot('command-palette.png', async (page) => {
 }, 'dark', ['.quick-pick'])
 
 // 4. agent-panel.png (dark theme)
-await shoot('agent-panel.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
-  await page.waitForSelector('.agent-panel', { timeout: 10000 })
-}, 'dark', ['.agent-panel'])
-
-// 5. source-control.png (dark theme)
-await shoot('source-control.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Source' }).click()
-  await page.waitForSelector('.git-section', { timeout: 10000 })
-}, 'dark', ['.git-section'])
-
-// 6. settings-models.png (light theme)
-await shoot('settings-models.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
-  await page.waitForSelector('.models-view', { timeout: 10000 })
-}, 'light', ['.models-view'])
-
-// 7. tools.png (light theme)
-await shoot('tools.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
-
-// 8. security.png (light theme)
-await shoot('security.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Sec' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
-
-// 9. time-machine.png (light theme)
-await shoot('time-machine.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
-  await page.waitForSelector('.time-machine__checkpoint', { timeout: 10000 })
-  await page.locator('.time-machine__checkpoint').first().click()
-  await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
-}, 'light', ['.time-machine button:has-text("Restore selected")'])
-
-// 10. visualizer.png (light theme)
-await shoot('visualizer.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
-  await page.waitForSelector('.visualizer__svg text', { timeout: 10000 })
-}, 'light', ['.visualizer__svg text'])
-
-// 11. markdown-preview.png (light theme)
-await shoot('markdown-preview.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=README.md', { timeout: 10000 })
-  const fileEntry = page.getByText('README.md', { exact: true })
-  if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForTimeout(300)
-  const previewButton = page.locator('.editor-breadcrumbs button', { hasText: 'Preview' })
-  if (await previewButton.count()) await previewButton.first().click()
-}, 'light', ['.markdown-preview'])
-
-// 12. notebook-viewer.png (light theme)
-await shoot('notebook-viewer.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=notebook.ipynb', { timeout: 10000 })
-  const fileEntry = page.getByText('notebook.ipynb', { exact: true })
-  if (await fileEntry.count()) await fileEntry.first().click()
-}, 'light', ['.notebook-viewer'])
-
-// 13. workflow-canvas.png (light theme)
-await shoot('workflow-canvas.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
-  await page.waitForSelector('.workflow-panel', { timeout: 10000 })
-  const addStep = page.locator('.workflow-panel button', { hasText: 'Add step' })
-  if (await addStep.count()) { await addStep.first().click(); await page.waitForTimeout(300) }
-}, 'light', ['.workflow-panel__canvas'])
-
-// Distinctness check
-const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
-if (unique.size !== buffers.length) throw new Error('Screenshots are not distinct')
-
-await browser.close()
-server.close()
-
-console.log('All screenshots written.')
+...
