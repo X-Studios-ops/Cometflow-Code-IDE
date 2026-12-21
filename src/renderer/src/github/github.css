@@ -239,7 +239,7 @@ textarea.git-input {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-strong);
+  color: #c93a10;
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
