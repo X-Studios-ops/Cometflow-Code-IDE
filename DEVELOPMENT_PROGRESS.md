@@ -50,7 +50,10 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 46 polish and capture 
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (454 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (454 passed, 57 files), `npm run build` passed.
+- Screenshots workflow run `50891067023` (main, commit `ce5c7059`): success.
+- Glitch-pass workflow run `50891066187` (main, commit `ce5c7059`): success.
+- `workflow-canvas.png` shows a real canvas with a `step-1` box and connection handle.
 
 ## Known issues
 
@@ -59,6 +62,6 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 46 polish and capture 
 
 ## Next steps
 
-- Dispatch screenshots and glitch-pass workflows on `main` and confirm both pass.
-- Review produced PNGs, especially `workflow-canvas.png`.
+- Review produced PNGs for visualizer and time machine content (visualizer and time-machine already captured with content).
 - Decide on v2.0.2 after user review.
+- No new release prepared; v2.0.2 remains the user's decision.
