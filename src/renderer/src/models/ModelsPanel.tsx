@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   Check,
   Cpu,
@@ -14,6 +14,7 @@ import type { AppSettings, LocalModel } from '@shared/contracts'
 import { MODEL_CATALOGUE, filterCatalogue, groupCatalogueByTier, type CatalogueFilter } from '@shared/model-catalogue'
 import { formatBytes } from '@shared/models'
 import { formatRam, ramTier, ramTierLabel } from '@shared/ram'
+import { estimateFit } from '@shared/providers'
 import { ConfirmDialog } from '@renderer/editor/dialogs'
 import { useModels } from './useModels'
 import './models.css'
@@ -51,6 +52,11 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
   const [pullName, setPullName] = useState('')
   const [details, setDetails] = useState<LocalModel | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [hardware, setHardware] = useState<{ totalRamBytes: number | null; vramBytes: number | null } | null>(null)
+
+  useEffect(() => {
+    void window.cometflow.hardware.detect().then(setHardware)
+  }, [])
 
   const dark =
     settings.appTheme === 'dark' ||
@@ -68,8 +74,17 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
     event.preventDefault()
     const name = pullName.trim()
     if (name.length === 0) return
-    setPullName('')
-    void models.pullModel(name)
+    void (async () => {
+      const hardware = await window.cometflow.hardware.detect()
+      // Best-effort: block if free disk known and too small (margin 1 GB).
+      const sizeBytes = 0
+      if (hardware.freeDiskBytes !== null && sizeBytes > 0 && hardware.freeDiskBytes < sizeBytes + 1024 * 1024 * 1024) {
+        window.alert('Not enough free disk space to pull this model.')
+        return
+      }
+      setPullName('')
+      void models.pullModel(name)
+    })()
   }
 
   const confirmDelete = async (): Promise<void> => {
@@ -345,6 +360,8 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
                   {entries.map((entry) => {
                     const installed = installedNames.has(entry.tag)
                     const fits = totalRam === 0 || totalRam >= entry.ramBytes
+                    const fitBadge = estimateFit(entry.sizeBytes, hardware?.totalRamBytes ?? totalRam ?? 0, hardware?.vramBytes ?? null)
+                    if (settings.lowMemoryMode && fitBadge === 'too-heavy' && !installed) return null
                     return (
                       <article key={entry.tag} className={`models-card${installed ? ' models-card--installed' : ''}`}>
                         <div className="models-card__head">
@@ -356,6 +373,7 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
                             {entry.underrated && <span className="models-badge models-badge--underrated">Underrated pick</span>}
                             {installed && <span className="models-badge models-badge--installed">Installed</span>}
                             {!fits && totalRam > 0 && <span className="models-badge models-badge--ram">Needs more RAM</span>}
+                            <span className="models-badge">{fitBadge}</span>
                           </div>
                         </div>
                         <p className="models-card__desc">{entry.description}</p>
@@ -405,6 +423,11 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
           )}
         </section>
       </div>
+
+      <section className="models-status" aria-label="Compare models">
+        <h3>Compare models</h3>
+        <CompareModels />
+      </section>
 
       {details && (
         <div className="models-dialog" role="presentation">
@@ -465,4 +488,54 @@ function useMemoGroups(
     const groups = groupCatalogueByTier(filtered)
     return groups
   }, [installed, filter, query])
+}
+
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function CompareModels() {
+  const [modelA, setModelA] = useState('')
+  const [modelB, setModelB] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [resultA, setResultA] = useState('')
+  const [resultB, setResultB] = useState('')
+  const [latencyA, setLatencyA] = useState<number | null>(null)
+  const [latencyB, setLatencyB] = useState<number | null>(null)
+  const [ratingA, setRatingA] = useState(0)
+  const [ratingB, setRatingB] = useState(0)
+
+  const runOne = async (model: string, setResult: (v: string) => void, setLatency: (v: number | null) => void) => {
+    const start = Date.now()
+    let text = ''
+    const requestId = crypto.randomUUID()
+    const off = window.cometflow.chat.onEvent((event: any) => {
+      if (event.requestId !== requestId) return
+      if (event.type === 'delta') text += event.content ?? ''
+      if (event.type === 'done') { setResult(text); setLatency(Date.now() - start) }
+    })
+    await window.cometflow.chat.start({ requestId, messages: [{ role: 'user', content: prompt }], model })
+    off()
+  }
+
+  return (
+    <div>
+      <div className="panel__toolbar">
+        <input value={modelA} onChange={(e) => setModelA(e.target.value)} placeholder="Model A" />
+        <input value={modelB} onChange={(e) => setModelB(e.target.value)} placeholder="Model B" />
+      </div>
+      <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Prompt" />
+      <button type="button" onClick={() => { void runOne(modelA, setResultA, setLatencyA); void runOne(modelB, setResultB, setLatencyB) }}>Run</button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <div>
+          <p>Latency: {latencyA ?? 'n/a'} ms · tok/s: n/a</p>
+          <pre className="test-output">{resultA}</pre>
+          <div>{[1,2,3,4,5].map((n) => <button key={n} type="button" onClick={() => setRatingA(n)}>{n <= ratingA ? '★' : '☆'}</button>)}</div>
+        </div>
+        <div>
+          <p>Latency: {latencyB ?? 'n/a'} ms · tok/s: n/a</p>
+          <pre className="test-output">{resultB}</pre>
+          <div>{[1,2,3,4,5].map((n) => <button key={n} type="button" onClick={() => setRatingB(n)}>{n <= ratingB ? '★' : '☆'}</button>)}</div>
+        </div>
+      </div>
+    </div>
+  )
 }

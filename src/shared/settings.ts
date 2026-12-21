@@ -27,6 +27,8 @@ export const MAX_EDITOR_FONT_SIZE = 28
 export function createDefaultSettings(): AppSettings {
   return {
     ollamaUrl: DEFAULT_OLLAMA_URL,
+    lowMemoryMode: false,
+    routing: { localFirst: true },
     selectedModel: null,
     systemPrompt: DEFAULT_SYSTEM_PROMPT,
     temperature: DEFAULT_TEMPERATURE,
@@ -151,7 +153,9 @@ export function sanitizeSettings(input: unknown): AppSettings {
   const defaults = createDefaultSettings()
   if (!isRecord(input)) return defaults
 
-  const ollamaUrl = normalizeOllamaUrl(input.ollamaUrl) ?? defaults.ollamaUrl
+      const ollamaUrl = normalizeOllamaUrl(input.ollamaUrl) ?? defaults.ollamaUrl
+    const lowMemoryMode = typeof input.lowMemoryMode === 'boolean' ? input.lowMemoryMode : defaults.lowMemoryMode
+    const routing = isRecord(input.routing) ? input.routing as AppSettings['routing'] : defaults.routing
 
   const selectedModel =
     typeof input.selectedModel === 'string' && input.selectedModel.trim().length > 0
@@ -165,6 +169,8 @@ export function sanitizeSettings(input: unknown): AppSettings {
 
   return {
     ollamaUrl,
+    lowMemoryMode,
+    routing,
     selectedModel,
     systemPrompt,
     temperature: clampTemperature(input.temperature),

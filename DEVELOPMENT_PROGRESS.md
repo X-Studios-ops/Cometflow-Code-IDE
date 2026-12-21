@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 7 — GitHub and collaboration pro (UI added).
+Phase 8 — model and provider ecosystem (screens added).
 
 ## Completed tasks
 
@@ -17,7 +17,8 @@ Phase 7 — GitHub and collaboration pro (UI added).
 
 ## Pending tasks
 
-- Polish GitHub screens and add end-to-end checks.
+- Custom endpoint management and provider health UI.
+- Confirm screenshots and glitch-pass workflows.
 
 ## Changed files
 

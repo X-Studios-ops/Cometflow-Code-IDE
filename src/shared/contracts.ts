@@ -262,6 +262,8 @@ export interface CloudModelOption {
 
 export interface AppSettings {
   ollamaUrl: string
+  lowMemoryMode: boolean
+  routing: { chat?: string; autocomplete?: string; explain?: string; agent?: string; review?: string; fallback?: Record<string, string>; localFirst?: boolean }
   selectedModel: string | null
   systemPrompt: string
   temperature: number
@@ -792,7 +794,7 @@ export interface CometflowBridge {
     onEvent: (listener: (event: unknown) => void) => () => void
   }
   hardware: {
-    detect: () => Promise<{ totalRamBytes: number | null; freeRamBytes: number | null; cpuName: string | null; cpuCores: number | null; gpuName: string | null; vramBytes: number | null }>
+    detect: () => Promise<{ totalRamBytes: number | null; freeRamBytes: number | null; freeDiskBytes: number | null; cpuName: string | null; cpuCores: number | null; gpuName: string | null; vramBytes: number | null }>
   }
   sqlite: {
     open: (path: string) => Promise<{ ok: boolean; message?: string }>

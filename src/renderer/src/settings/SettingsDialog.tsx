@@ -307,7 +307,9 @@ export function SettingsDialog({
         editorFontSize: clampEditorFontSize(draft.editorFontSize),
         editorTabSize: clampEditorTabSize(draft.editorTabSize),
         appTheme: draft.appTheme,
-        autocompleteEnabled: draft.autocompleteEnabled,
+        autocompleteEnabled: draft.lowMemoryMode ? false : draft.autocompleteEnabled,
+        lowMemoryMode: draft.lowMemoryMode,
+        routing: draft.routing,
         autocompleteModel: draft.autocompleteModel,
         autocompleteMaxChars: draft.autocompleteMaxChars,
         terminalShell: draft.terminalShell,
@@ -870,6 +872,25 @@ export function SettingsDialog({
               })}
               {apiKeyMessage && <p className="settings-error" role="alert">{apiKeyMessage}</p>}
               <p className="field__help">Keys are verified only when you press Verify. A saved key stays unverified until then.</p>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-providers-title">
+              <h3 id="settings-providers-title" className="settings-section__title">Providers and low-memory mode</h3>
+              <label>
+                <input type="checkbox" checked={draft.lowMemoryMode} onChange={(event) => updateDraft('lowMemoryMode', event.target.checked)} />
+                Low-memory mode (hides heavy models and turns off autocomplete)
+              </label>
+              <p className="settings-help">Routing (local-first by default; cloud only when selected)</p>
+              {(['chat', 'autocomplete', 'explain', 'agent', 'review'] as const).map((task) => (
+                <div key={task} className="settings-row">
+                  <label>{task}</label>
+                  <input
+                    value={draft.routing?.[task] ?? ''}
+                    onChange={(event) => updateDraft('routing', { ...(draft.routing ?? {}), [task]: event.target.value })}
+                    placeholder="model name"
+                  />
+                </div>
+              ))}
             </section>
 
             <section className="settings-section" aria-labelledby="settings-deploy-title">
