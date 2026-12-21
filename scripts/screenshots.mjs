@@ -77,7 +77,7 @@ await shoot('welcome-empty.png', null, 'light', ['.empty-state'])
 
 // 2. editor-problems.png (dark theme)
 await shoot('editor-problems.png', async (page) => {
-  await page.locator('button', { hasText: 'Code' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
   await page.waitForSelector('button:has-text("Open Folder")', { timeout: 10000 })
   if (await openFolder.count()) await openFolder.first().click()
@@ -97,7 +97,7 @@ await shoot('editor-problems.png', async (page) => {
 
 // 3. command-palette.png (dark theme)
 await shoot('command-palette.png', async (page) => {
-  await page.locator('button', { hasText: 'Code' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   await page.waitForSelector('button:has-text("Open Folder")', { timeout: 10000 })
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
   if (await openFolder.count()) await openFolder.first().click()
@@ -110,19 +110,19 @@ await shoot('command-palette.png', async (page) => {
 
 // 4. agent-panel.png (dark theme)
 await shoot('agent-panel.png', async (page) => {
-  await page.locator('button', { hasText: 'Agent' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
   await page.waitForSelector('.agent-panel', { timeout: 10000 })
 }, 'dark', ['.agent-panel'])
 
 // 5. source-control.png (dark theme)
 await shoot('source-control.png', async (page) => {
-  await page.locator('button', { hasText: 'Source' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Source' }).click()
   await page.waitForSelector('.git-section', { timeout: 10000 })
 }, 'dark', ['.git-section'])
 
 // 6. settings-models.png (light theme)
 await shoot('settings-models.png', async (page) => {
-  await page.locator('button', { hasText: 'Models' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
   await page.waitForSelector('.models-view', { timeout: 10000 })
 }, 'light', ['.models-view'])
 
