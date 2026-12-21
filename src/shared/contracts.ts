@@ -95,7 +95,8 @@ export const IPC = {
   terminalEvent: 'terminal:event',
   packagesList: 'packages:list',
   packagesRun: 'packages:run',
-  packagesEvent: 'packages:event'
+  packagesEvent: 'packages:event',
+  formatDocument: 'format:document'
 } as const
 
 export type EditorTheme = 'light' | 'dark'
@@ -136,6 +137,7 @@ export interface AppSettings {
   autocompleteEnabled: boolean
   autocompleteModel: string | null
   autocompleteMaxChars: number
+  formatOnSave: boolean
   githubClientId: string | null
 }
 
@@ -555,5 +557,8 @@ export interface CometflowBridge {
     list: () => Promise<PackagesListing>
     run: (request: PackageJobRequest) => Promise<{ jobId: string }>
     onEvent: (listener: (event: PackageJobEvent) => void) => () => void
+  }
+  format: {
+    document: (request: { path: string; language: string; content: string }) => Promise<{ content: string }>
   }
 }

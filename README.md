@@ -20,6 +20,7 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 - Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 - Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
+- Format on save: run Prettier for web files or black/yapf for Python, with a setting to turn it on or off.
 
 GitHub sign-in works out of the box: the app ships with Cometflow's public GitHub OAuth client ID, so you do not need to create an OAuth app.
 

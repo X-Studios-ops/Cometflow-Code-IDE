@@ -31,6 +31,7 @@ import { cleanAutocompleteSuggestion, DEFAULT_AUTOCOMPLETE_MAX_CHARS } from '@sh
 import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
 import type { AgentService } from '../agent/agent-service'
+import type { FormatService } from '../format/format-service'
 import type { AgentPlan, AgentEvent } from '@shared/agent'
 import type { AppLogger } from '../logging/logger'
 import type { WorkspaceStore } from '../workspace/workspace-store'
@@ -53,6 +54,7 @@ interface RegisterIpcOptions {
   packageService: PackageService
   apiKeyStore: ApiKeyStore
   agentService: AgentService
+  formatService: FormatService
   logger: AppLogger
 }
 
@@ -235,6 +237,7 @@ export function registerIpc({
   packageService,
   apiKeyStore,
   agentService,
+  formatService,
   logger
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
@@ -579,6 +582,15 @@ export function registerIpc({
     return packageService.startJob(request, (jobEvent) => {
       if (!sender.isDestroyed()) sender.send(IPC.packagesEvent, jobEvent)
     })
+  })
+
+  ipcMain.handle(IPC.formatDocument, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The format request is not valid.')
+    const path = readString(raw.path, 'path', MAX_PATH_LENGTH)
+    const language = readString(raw.language, 'language', 64)
+    const content = readString(raw.content, 'content', 4_000_000, true)
+    const formatted = await formatService.format(language, path, content)
+    return { content: formatted }
   })
 
   ipcMain.handle(IPC.apiKeysGet, () => apiKeyStore.statuses())

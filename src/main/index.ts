@@ -9,6 +9,7 @@ import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
 import { AgentService } from './agent/agent-service'
+import { FormatService } from './format/format-service'
 import { ModelManager } from './model-manager/model-manager'
 import { ApiKeyStore } from './ai-keys/api-key-store'
 import { PackageService } from './packages/package-service'
@@ -39,6 +40,7 @@ const editorSessionStore = new EditorSessionStore(new JsonFile(join(dataDir, 'ed
 const projectFiles = new ProjectFiles()
 const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
 const modelManager = new ModelManager(settingsStore, apiKeyStore)
+const formatService = new FormatService()
 const agentService = new AgentService({
   getRoot: () => projectFiles.rootPath,
   projectFiles,
@@ -114,6 +116,7 @@ if (!hasSingleInstanceLock) {
         packageService,
         apiKeyStore,
         agentService,
+        formatService,
         logger
       })
       openMainWindow()

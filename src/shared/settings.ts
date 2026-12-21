@@ -44,7 +44,8 @@ export function createDefaultSettings(): AppSettings {
     showIgnoredFolders: false,
     autocompleteEnabled: DEFAULT_AUTOCOMPLETE_ENABLED,
     autocompleteModel: null,
-    autocompleteMaxChars: DEFAULT_AUTOCOMPLETE_MAX_CHARS
+    autocompleteMaxChars: DEFAULT_AUTOCOMPLETE_MAX_CHARS,
+    formatOnSave: false
   }
 }
 
@@ -173,6 +174,7 @@ export function sanitizeSettings(input: unknown): AppSettings {
       typeof input.autocompleteModel === 'string' && input.autocompleteModel.trim().length > 0
         ? input.autocompleteModel.trim().slice(0, 200)
         : null,
-    autocompleteMaxChars: clampAutocompleteMaxChars(input.autocompleteMaxChars)
+    autocompleteMaxChars: clampAutocompleteMaxChars(input.autocompleteMaxChars),
+    formatOnSave: typeof input.formatOnSave === 'boolean' ? input.formatOnSave : defaults.formatOnSave
   }
 }

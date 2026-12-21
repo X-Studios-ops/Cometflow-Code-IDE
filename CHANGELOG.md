@@ -2,6 +2,13 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 1.4.0 - 2026-12-21
+
+- Shared LSP helpers for frame parsing, URI mapping, diagnostics, symbols, and completion merging.
+- Shared formatter detection and missing-formatter messages.
+- Shared ESLint result mapping with per-file caps.
+- Format on save setting and Format Document command.
+
 ## 1.3.0 - 2026-12-21
 
 - AI agent mode: one prompt proposes multi-file changes.

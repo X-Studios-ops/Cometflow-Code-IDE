@@ -171,6 +171,9 @@ const bridge: CometflowBridge = {
         ipcRenderer.removeListener(IPC.packagesEvent, handler)
       }
     }
+  },
+  format: {
+    document: (request) => ipcRenderer.invoke(IPC.formatDocument, request)
   }
 }
 

@@ -82,6 +82,7 @@ export interface EditorWorkspaceController {
 
 interface UseEditorWorkspaceOptions {
   showIgnoredFolders: boolean
+  formatOnSave: boolean
   onError: (message: string) => void
 }
 
@@ -92,6 +93,7 @@ interface UseEditorWorkspaceOptions {
  */
 export function useEditorWorkspace({
   showIgnoredFolders,
+  formatOnSave,
   onError
 }: UseEditorWorkspaceOptions): EditorWorkspaceController {
   const [ready, setReady] = useState(false)
@@ -620,7 +622,20 @@ export function useEditorWorkspace({
       if (!tab) return false
       if (!isTabDirty(tab)) return true
 
-      const content = tab.content
+      let content = tab.content
+      if (formatOnSave) {
+        try {
+          const formatted = await window.cometflow.format.document({
+            path,
+            language: tab.language,
+            content
+          })
+          content = formatted.content
+          setTabsState((previous) => updateTabContent(previous, path, content))
+        } catch (caught) {
+          onError(userMessageFromError(caught))
+        }
+      }
       try {
         await window.cometflow.project.writeFile(path, content)
         // Saved text is what was sent. If the user kept typing, the tab stays dirty.
@@ -631,7 +646,7 @@ export function useEditorWorkspace({
         return false
       }
     },
-    [onError]
+    [formatOnSave, onError]
   )
 
   const saveAll = useCallback(async (): Promise<void> => {

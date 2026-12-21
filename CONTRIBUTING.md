@@ -119,6 +119,14 @@ Then test by hand with Ollama running and stopped:
 - Try a reply that is not valid JSON (for example by using a very small model) and confirm a readable error with Retry appears and nothing is applied.
 - Confirm no files under `node_modules`, `.git`, `dist`, or `build` are proposed or sent to the model.
 
+## Language features manual test checklist
+
+- Open a TypeScript or JavaScript file and confirm Monaco still shows diagnostics and completions.
+- Turn on **Format on save** in settings, save a file, and confirm it is formatted when Prettier is available.
+- Turn on **Format on save** for a Python file with black or yapf missing and confirm a clear message appears and the file is not reformatted.
+- Run the **Format Document** command and confirm it formats or reports a missing formatter.
+- Confirm lint and format failures never overwrite file content.
+
 ## Style
 
 - TypeScript strict mode is on. Avoid `any`.

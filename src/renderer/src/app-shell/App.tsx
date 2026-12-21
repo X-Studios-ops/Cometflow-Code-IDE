@@ -69,6 +69,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
 
   const editor = useEditorWorkspace({
     showIgnoredFolders: settings.showIgnoredFolders,
+    formatOnSave: settings.formatOnSave,
     onError: showToast
   })
 
