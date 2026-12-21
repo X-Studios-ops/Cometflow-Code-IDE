@@ -8,7 +8,6 @@ export function TitleBar() {
 
   return (
     <div className="window-titlebar" aria-hidden="true">
-      <span className="window-titlebar__title">Cometflow IDE</span>
     </div>
   )
 }
