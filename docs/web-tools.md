@@ -5,16 +5,21 @@
 - Runs the workspace dev server using a command from package.json.
 - Shows the detected localhost URL in an embedded webview.
 - Viewport buttons switch desktop, tablet, and mobile widths.
-- Network inspection is limited to what the embedded page exposes; no fake network list is shown.
+- Capture saves a PNG into screenshots/ in the workspace.
+- Page console messages are shown in the output panel.
+- Network inspection is not implemented; no fake network list is shown.
 
 ## API client
 
 - Send HTTP requests with method, URL, headers, and body.
-- Use `{{variable}}` substitution from env profiles.
-- Secrets should stay in local settings, not committed files.
+- Save requests into collections stored in .cometflow/api-collections.json.
+- Request history is stored in local settings and capped at 100 entries.
+- Named env profiles support {{var}} substitution.
+- Secret values are stored in local settings and masked in the UI.
+- WebSocket tab connects, sends messages, shows frames with timestamps, and closes cleanly.
 
 ## Data tools
 
 - JSON and YAML validation, formatting, and minification.
-- SQLite browser opens `.db` files and runs read queries.
+- SQLite browser opens .db files and runs read queries.
 - Write queries require confirmation.

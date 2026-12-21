@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifySql, detectDevServerCommand, detectPreviewUrl, serializeRequestHistory, parseRequestHistory, substituteVariables, validateJson, validateYaml } from './web-tools'
+import { capHistory, classifySql, detectDevServerCommand, detectPreviewUrl, formatWebSocketFrame, maskSecret, parseApiCollections, parseRequestHistory, serializeApiCollections, serializeRequestHistory, substituteVariables, validateJson, validateYaml } from './web-tools'
 
 describe('web tools', () => {
   it('validates json', () => {
@@ -25,5 +25,20 @@ describe('web tools', () => {
     const history = [{ id: '1', method: 'GET', url: '/x', headers: {}, body: '' }]
     const parsed = parseRequestHistory(serializeRequestHistory(history))
     expect(parsed).toHaveLength(1)
+  })
+  it('caps history', () => {
+    expect(capHistory([1, 2, 3], 2)).toEqual([2, 3])
+  })
+  it('formats websocket frame', () => {
+    expect(formatWebSocketFrame('sent', 'hi', 0)).toContain('-> hi')
+  })
+  it('masks secrets', () => {
+    expect(maskSecret('secretvalue')).not.toBe('secretvalue')
+  })
+  it('serializes collections', () => {
+    const history = [{ id: '1', method: 'GET', url: '/x', headers: {}, body: '' }]
+    const collections = [{ name: 'c', folders: [{ name: 'f', requests: history }] }]
+    const parsedCollections = parseApiCollections(serializeApiCollections(collections))
+    expect(parsedCollections).toHaveLength(1)
   })
 })

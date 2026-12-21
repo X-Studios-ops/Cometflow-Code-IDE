@@ -217,6 +217,7 @@ const bridge: CometflowBridge = {
   preview: {
     start: (command, cwd) => ipcRenderer.invoke(IPC.previewStart, command, cwd),
     stop: () => ipcRenderer.invoke(IPC.previewStop),
+    screenshot: (base64, cwd) => ipcRenderer.invoke(IPC.previewScreenshot, base64, cwd),
     onEvent: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, payload: unknown) => listener(payload)
       ipcRenderer.on(IPC.previewEvent, handler)

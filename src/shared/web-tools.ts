@@ -82,3 +82,45 @@ export function parseRequestHistory(text: string): SavedRequest[] {
     return []
   }
 }
+
+export interface ApiCollectionFolder {
+  name: string
+  requests: SavedRequest[]
+}
+
+export interface ApiCollection {
+  name: string
+  folders: ApiCollectionFolder[]
+}
+
+export function serializeApiCollections(collections: ApiCollection[]): string {
+  return JSON.stringify(collections)
+}
+
+export function parseApiCollections(text: string): ApiCollection[] {
+  try {
+    const parsed = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed as ApiCollection[] : []
+  } catch {
+    return []
+  }
+}
+
+export function capHistory<T>(history: T[], max: number): T[] {
+  if (history.length <= max) return history
+  return history.slice(history.length - max)
+}
+
+export function formatWebSocketFrame(direction: 'sent' | 'received', data: string, timestamp: number): string {
+  const label = direction === 'sent' ? '->' : '<-'
+  return `${new Date(timestamp).toISOString()} ${label} ${data}`
+}
+
+export function maskSecret(value: string): string {
+  if (value.length <= 4) return '****'
+  return `${value.slice(0, 2)}****${value.slice(-2)}`
+}
+
+export function detectLiteralToken(text: string): boolean {
+  return /bearer\s+[A-Za-z0-9._-]{8,}/i.test(text) || /token["']?\s*[:=]\s*["']?[A-Za-z0-9._-]{8,}/i.test(text)
+}

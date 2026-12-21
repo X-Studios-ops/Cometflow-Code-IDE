@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 6 — web and app development tools (partial).
+Phase 6 — web and app development tools (complete).
 
 ## Completed tasks
 
@@ -17,8 +17,7 @@ Phase 6 — web and app development tools (partial).
 
 ## Pending tasks
 
-- WebSocket client tab, screenshot capture, collections persistence, and env profile storage.
-- API history persistence.
+- None for Phase 6.
 
 ## Changed files
 
@@ -35,4 +34,4 @@ Phase 6 — web and app development tools (partial).
 
 ## Next steps
 
-- Finish Phase 6 preview and data tools, then Phase 7: GitHub and collaboration pro.
+- Phase 7: GitHub and collaboration pro.

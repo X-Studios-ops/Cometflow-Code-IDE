@@ -65,7 +65,9 @@ export function createDefaultSettings(): AppSettings {
       { prefix: 'iface', name: 'interface', body: 'interface ${1:Name} {\n  ${2:// body}\n}' },
       { prefix: 'test', name: 'test', body: 'test("${1:name}", () => {\n  ${2:// body}\n})' },
       { prefix: 'log', name: 'console log', body: 'console.log(${1:value})' }
-    ]
+    ],
+    apiHistory: [],
+    apiSecrets: {}
   }
 }
 
@@ -211,6 +213,8 @@ export function sanitizeSettings(input: unknown): AppSettings {
         }
       : defaults.agentPermissions,
     customKeybindings: Array.isArray(input.customKeybindings) ? input.customKeybindings.filter(isRecord).map((item) => ({ command: String(item.command ?? ''), key: String(item.key ?? '') })).filter((item) => item.command && item.key) : defaults.customKeybindings,
-    snippets: Array.isArray(input.snippets) ? input.snippets.filter(isRecord).map((item) => ({ prefix: String(item.prefix ?? ''), name: String(item.name ?? ''), body: String(item.body ?? '') })).filter((item) => item.prefix && item.body) : defaults.snippets
+    snippets: Array.isArray(input.snippets) ? input.snippets.filter(isRecord).map((item) => ({ prefix: String(item.prefix ?? ''), name: String(item.name ?? ''), body: String(item.body ?? '') })).filter((item) => item.prefix && item.body) : defaults.snippets,
+    apiHistory: Array.isArray(input.apiHistory) ? input.apiHistory.filter(isRecord).map((item) => ({ method: String(item.method ?? 'GET'), url: String(item.url ?? ''), status: String(item.status ?? ''), time: Number(item.time ?? 0), timestamp: Number(item.timestamp ?? Date.now()) })) : defaults.apiHistory,
+    apiSecrets: isRecord(input.apiSecrets) ? Object.fromEntries(Object.entries(input.apiSecrets).map(([key, value]) => [key, String(value)])) : defaults.apiSecrets
   }
 }

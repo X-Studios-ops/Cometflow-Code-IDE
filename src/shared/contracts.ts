@@ -151,6 +151,7 @@ export const IPC = {
   previewStart: 'preview:start',
   previewStop: 'preview:stop',
   previewEvent: 'preview:event',
+  previewScreenshot: 'preview:screenshot',
   sqliteOpen: 'sqlite:open',
   sqliteTables: 'sqlite:tables',
   sqliteSchema: 'sqlite:schema',
@@ -268,6 +269,8 @@ export interface AppSettings {
   }
   customKeybindings: { command: string; key: string }[]
   snippets: { prefix: string; name: string; body: string }[]
+  apiHistory: { method: string; url: string; status: string; time: number; timestamp: number }[]
+  apiSecrets: Record<string, string>
   githubClientId: string | null
 }
 
@@ -746,6 +749,7 @@ export interface CometflowBridge {
   preview: {
     start: (command: string, cwd?: string) => Promise<{ ok: boolean }>
     stop: () => Promise<{ ok: boolean }>
+    screenshot: (base64: string, cwd?: string) => Promise<{ path: string }>
     onEvent: (listener: (event: unknown) => void) => () => void
   }
   testing: {

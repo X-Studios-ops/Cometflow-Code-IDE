@@ -17,6 +17,18 @@ export function PreviewPanel() {
   const [url, setUrl] = useState('')
   const [output, setOutput] = useState('')
   const [viewport, setViewport] = useState('desktop')
+  const [screenshotPath, setScreenshotPath] = useState('')
+
+  useEffect(() => {
+    const view = webviewRef.current as (EventTarget & { addEventListener?: (type: string, listener: (event: unknown) => void) => void; removeEventListener?: (type: string, listener: (event: unknown) => void) => void }) | null
+    if (!view?.addEventListener) return
+    const handler = (event: unknown) => {
+      const message = (event as { message?: string }).message
+      if (message) setOutput((prev) => `${prev}\n${message}`)
+    }
+    view.addEventListener('console-message', handler)
+    return () => view.removeEventListener?.('console-message', handler)
+  }, [url])
   const webviewRef = useRef<HTMLWebViewElement | null>(null)
 
   const start = async () => {
@@ -41,6 +53,17 @@ export function PreviewPanel() {
         <button type="button" onClick={() => void start()}>Start</button>
         <button type="button" onClick={() => void window.cometflow.preview.stop()}>Stop</button>
         <button type="button" onClick={() => (webviewRef.current as { reload?: () => void } | null)?.reload?.()}>Reload</button>
+        <button type="button" onClick={async () => {
+          const view = webviewRef.current as { capturePage?: () => Promise<{ toPNG: () => Uint8Array }> } | null
+          if (!view?.capturePage) return
+          const image = await view.capturePage() as { toPNG: () => Uint8Array }
+          const png = image.toPNG()
+          let binary = ''
+          for (const byte of png) binary += String.fromCharCode(byte)
+          const base64 = btoa(binary)
+          const result = await window.cometflow.preview.screenshot(base64, undefined)
+          setScreenshotPath(result.path)
+        }}>Capture</button>
       </div>
       <div className="panel__toolbar">
         <button type="button" onClick={() => setViewport('desktop')}>Desktop</button>
@@ -48,6 +71,7 @@ export function PreviewPanel() {
         <button type="button" onClick={() => setViewport('mobile')}>Mobile</button>
       </div>
       <p>{url || 'No preview URL yet.'}</p>
+      {screenshotPath && <p>Screenshot saved: {screenshotPath}</p>}
       {url && (
         <webview ref={webviewRef} src={url} style={{ width, height: 420, border: '1px solid #ccc' }} />
       )}

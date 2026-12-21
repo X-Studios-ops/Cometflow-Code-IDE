@@ -1155,6 +1155,13 @@ export function registerIpc({
     await previewService.stop()
     return { ok: true }
   })
+  ipcMain.handle(IPC.previewScreenshot, async (_event, rawBase64: unknown, rawCwd: unknown) => {
+    if (typeof rawBase64 !== 'string' || rawBase64.length === 0) throw new Error('The screenshot data is not valid.')
+    const cwd = typeof rawCwd === 'string' ? rawCwd : projectFiles.rootPath
+    if (!cwd) throw new Error('Open a folder first.')
+    const path = await previewService.saveScreenshot(rawBase64, cwd)
+    return { path }
+  })
 
   ipcMain.handle(IPC.debugStart, async (event, raw: unknown) => {
     if (!isRecord(raw)) throw new Error('The debug request is not valid.')
