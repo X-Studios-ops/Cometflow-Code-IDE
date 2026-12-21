@@ -184,8 +184,8 @@ await shoot('notebook-viewer.png', async (page) => {
 // 13. workflow-canvas.png (light theme)
 await shoot('workflow-canvas.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel svg'])
+  await page.waitForSelector('.panel svg text', { timeout: 10000 })
+}, 'light', ['.panel svg text'])
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))

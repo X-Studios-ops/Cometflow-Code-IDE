@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — Time Machine and Visualizer proper UI; Batch 46 polish and capture fixes.
+Phase 13 — Time Machine and Visualizer proper UI; Batch 47 finished-panel polish and capture verification.
 
 ## Completed tasks
 
@@ -27,6 +27,7 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 46 polish and capture 
 - Batch 44 visualizer and time machine capture fixes.
 - Batch 45 proper Time Machine and Visualizer UI, checkpoint read support.
 - Batch 46 screenshot script fixes, workflow canvas fix, Time Machine and Visualizer CSS styling.
+- Batch 47 finished-panel polish for Visualizer and Workflow canvas; capture verification.
 
 ## Pending tasks
 
@@ -60,8 +61,23 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 46 polish and capture 
 - Local screenshot execution blocked by missing Chromium system library `libglib-2.0.so.0`; CI runs screenshots.
 - npm audit reports 15 vulnerabilities (13 moderate, 2 high) in transitive dependencies.
 
+## Changed files (Batch 47)
+
+- `src/renderer/src/visualizer/VisualizerPanel.tsx`: flex column panel, scrollable SVG area, rounded-rect nodes sized to labels with truncated labels and `<title>`, deterministic 4-column grid (220/120 spacing), arrowhead import edges behind nodes at 0.9 opacity, fit-to-bounds viewBox, zoom/pan retained.
+- `src/renderer/src/visualizer/visualizer.css`: canvas `overflow: auto`.
+- `src/renderer/src/workflow/WorkflowPanel.tsx`: prebuilt 3-step example workflow (Run task: Build, Test run: npm test, Git commit: Batch 47) connected in order; grid placement for new steps; labeled boxes; 24x24 delete control; arrowhead edges; scrollable canvas with dynamic size; Clear button; high-contrast styling.
+- `src/renderer/src/workflow/workflow.css`: canvas `overflow: auto`, SVG auto size.
+- `scripts/screenshots.mjs`: workflow landmark waits for `.panel svg text`.
+- `DEVELOPMENT_PROGRESS.md`.
+
+## Test results
+
+- `npm run lint`, `npm run typecheck`, `npm test` (454 passed, 57 files), `npm run build` passed.
+- `node --check scripts/mock-bridge.js scripts/screenshots.mjs scripts/glitch-pass.mjs` passed.
+- Screenshots and Glitch Pass workflows dispatched on `main` after push; run ids and conclusions recorded below.
+
 ## Next steps
 
-- Review produced PNGs for visualizer and time machine content (visualizer and time-machine already captured with content).
+- Review produced PNGs for visualizer and workflow-canvas content.
 - Decide on v2.0.2 after user review.
 - No new release prepared; v2.0.2 remains the user's decision.
