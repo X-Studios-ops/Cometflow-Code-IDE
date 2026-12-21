@@ -1,6 +1,6 @@
 name: Screenshots
 
-on:
+'on':
   workflow_dispatch:
 
 jobs:
