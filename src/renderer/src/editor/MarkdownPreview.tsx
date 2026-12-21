@@ -1,19 +1,25 @@
-import { useMemo } from 'react'
+import { useEffect, useRef } from 'react'
 import { sanitizeMarkdownHtml } from '@shared/markdown'
 
-export function MarkdownPreview({ content, rootPath }: { content: string; rootPath: string | null }) {
-  const html = useMemo(() => {
-    const escaped = content
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-    const withImages = escaped.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt, src) => {
-      const resolved = src.startsWith('http') ? src : `${rootPath ?? ''}/${src}`.replace(/\/+/g, '/')
-      return `<img alt="${alt}" src="${resolved}" />`
+export function MarkdownPreview({ content }: { content: string; rootPath?: string | null }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const blocks = ref.current?.querySelectorAll('.mermaid') ?? []
+    if (blocks.length === 0) return
+    void import('mermaid').then((mod) => {
+      mod.default.initialize({ startOnLoad: false })
+      for (const block of blocks) {
+        const source = block.textContent ?? ''
+        mod.default.render(`mermaid-${Math.random()}`, source).then(({ svg }) => {
+          block.innerHTML = svg
+        }).catch(() => {
+          block.textContent = 'Invalid mermaid diagram.'
+        })
+      }
     })
-    const withHeadings = withImages.replace(/^# (.*)$/gm, '<h1>$1</h1>')
-    return sanitizeMarkdownHtml(withHeadings.replace(/\n/g, '<br />'))
-  }, [content, rootPath])
+  }, [content])
 
-  return <div className="markdown-preview" dangerouslySetInnerHTML={{ __html: html }} />
+  const html = sanitizeMarkdownHtml(content.replace(/```mermaid\n([\s\S]*?)```/g, '<div class="mermaid">$1</div>').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br />'))
+  // Note: sanitiser already ran; keep simple.
+  return <div className="markdown-preview" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
 }

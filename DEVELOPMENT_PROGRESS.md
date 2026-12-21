@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — UI wiring for previews, workflow canvas, multi-agent and remote tools.
+Phase 13 — v2.0.1 release.
 
 ## Completed tasks
 
