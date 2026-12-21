@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 9 — professional developer tools (screens and actions).
+Phase 10 — security, performance and customization (pure helpers).
 
 ## Completed tasks
 
@@ -19,6 +19,7 @@ Phase 9 — professional developer tools (screens and actions).
 
 - Markdown and notebook previews.
 - Remote tools UI.
+- Security panel and audit UI.
 
 ## Changed files
 
