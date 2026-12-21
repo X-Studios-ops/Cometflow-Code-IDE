@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — final audit and release v2.0.0.
+Phase 13 — workflow builder and multi-agent added.
 
 ## Completed tasks
 
@@ -17,7 +17,6 @@ Phase 13 — final audit and release v2.0.0.
 
 ## Pending tasks
 
-- Workflow builder and multi-agent orchestration (skipped for now).
 - Markdown and notebook previews.
 - Remote tools UI.
 

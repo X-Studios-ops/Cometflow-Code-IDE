@@ -2,7 +2,7 @@ import { Bot, Bug, Clock, Cpu, Database, Files, GitBranch, Globe, Monitor, Messa
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security' | 'timemachine' | 'visualizer'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security' | 'timemachine' | 'visualizer' | 'workflow' | 'multiagent'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -227,6 +227,28 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Network size={20} aria-hidden="true" />
         <span className="activity-bar__label">Graph</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('workflow')}
+        onClick={() => onChange('workflow')}
+        aria-current={mode === 'workflow' ? 'page' : undefined}
+        title="Workflow: build and run workflows"
+      >
+        <GitBranch size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Flow</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('multiagent')}
+        onClick={() => onChange('multiagent')}
+        aria-current={mode === 'multiagent' ? 'page' : undefined}
+        title="Multi-agent collaboration"
+      >
+        <Bot size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Multi</span>
       </button>
 
       <button

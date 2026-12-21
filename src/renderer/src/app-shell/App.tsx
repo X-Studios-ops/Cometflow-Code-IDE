@@ -25,6 +25,8 @@ import { ModelsPanel } from '@renderer/models/ModelsPanel'
 import { SecurityPanel } from '@renderer/security/SecurityPanel'
 import { TimeMachinePanel } from '@renderer/time-machine/TimeMachinePanel'
 import { VisualizerPanel } from '@renderer/visualizer/VisualizerPanel'
+import { WorkflowPanel } from '@renderer/workflow/WorkflowPanel'
+import { MultiAgentPanel } from '@renderer/multi-agent/MultiAgentPanel'
 import { ToolsPanel } from '@renderer/tools/ToolsPanel'
 import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
@@ -358,6 +360,14 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'visualizer' ? (
           <ErrorBoundary label="Visualizer">
             <VisualizerPanel />
+          </ErrorBoundary>
+        ) : mode === 'workflow' ? (
+          <ErrorBoundary label="Workflow">
+            <WorkflowPanel folderPath={editor.folder?.path ?? null} />
+          </ErrorBoundary>
+        ) : mode === 'multiagent' ? (
+          <ErrorBoundary label="Multi-agent">
+            <MultiAgentPanel />
           </ErrorBoundary>
         ) : mode === 'data' ? (
           <ErrorBoundary label="Data">
