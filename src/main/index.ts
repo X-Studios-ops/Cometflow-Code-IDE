@@ -6,6 +6,7 @@ import { createMainWindow } from './app-shell/window'
 import { ProjectFiles } from './files/file-service'
 import { GitService } from './git/git-service'
 import { GitHubAuthService } from './github/github-auth'
+import { GitHubApiService } from './github/github-api'
 import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
@@ -118,6 +119,7 @@ const testService = new TestService({ getRoot: () => projectFiles.rootPath })
 const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
 const previewService = new PreviewService()
 const sqliteService = new SqliteService()
+const githubApiService = new GitHubApiService({ getToken: () => githubAuth.getToken() })
 const logger = new AppLogger(dataDir)
 
 let mainWindow: BrowserWindow | null = null
@@ -173,7 +175,8 @@ if (!hasSingleInstanceLock) {
         logger,
         extensionManager,
         previewService,
-        sqliteService
+        sqliteService,
+        githubApiService
       })
       openMainWindow()
       void extensionManager.load()

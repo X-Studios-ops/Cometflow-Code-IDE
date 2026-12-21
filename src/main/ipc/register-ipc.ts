@@ -47,6 +47,7 @@ import type { ExtensionManager } from '../extensions/extension-manager'
 import type { WorkspaceStore } from '../workspace/workspace-store'
 import type { PreviewService } from '../preview/preview-service'
 import type { SqliteService } from '../data/sqlite-service'
+import type { GitHubApiService } from '../github/github-api'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
 const MAX_TURNS = 400
@@ -78,6 +79,7 @@ interface RegisterIpcOptions {
   extensionManager: ExtensionManager
   previewService: PreviewService
   sqliteService: SqliteService
+  githubApiService: GitHubApiService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -313,8 +315,10 @@ export function registerIpc({
   logger,
   extensionManager,
   previewService,
-  sqliteService
+  sqliteService,
+  githubApiService
 }: RegisterIpcOptions): () => void {
+  void githubApiService
   const activeChats = new Map<string, ActiveChat>()
   const activeAICoding = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()

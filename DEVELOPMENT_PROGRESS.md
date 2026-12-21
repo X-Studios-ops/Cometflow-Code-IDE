@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 6 — web and app development tools (complete).
+Phase 7 — GitHub and collaboration pro (partial).
 
 ## Completed tasks
 
@@ -17,7 +17,7 @@ Phase 6 — web and app development tools (complete).
 
 ## Pending tasks
 
-- None for Phase 6.
+- Wire GitHub API service into preload, UI tabs, AI helpers, stash, cherry-pick, commit graph, conflict editor UI.
 
 ## Changed files
 
@@ -34,4 +34,4 @@ Phase 6 — web and app development tools (complete).
 
 ## Next steps
 
-- Phase 7: GitHub and collaboration pro.
+- Finish Phase 7 UI and git commands, then Phase 8: model and provider ecosystem.
