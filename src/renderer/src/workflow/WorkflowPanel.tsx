@@ -79,6 +79,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
     setMessage(`Run order: ${order.join(', ')}`)
   }
 
+  // canvas size
   let canvasW = 800
   let canvasH = 400
   for (const step of steps) {
@@ -113,6 +114,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
             width={canvasW}
             height={canvasH}
             viewBox={`0 0 ${canvasW} ${canvasH}`}
+            style={{ width: canvasW, height: canvasH }}
             onMouseMove={(event) => {
               if (!dragging.current) return
               const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
