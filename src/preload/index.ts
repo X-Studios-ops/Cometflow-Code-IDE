@@ -234,6 +234,9 @@ const bridge: CometflowBridge = {
       return () => ipcRenderer.removeListener(IPC.debugEvent, handler)
     }
   },
+  hardware: {
+    detect: () => ipcRenderer.invoke(IPC.hardwareDetect)
+  },
   sqlite: {
     open: (path) => ipcRenderer.invoke(IPC.sqliteOpen, path),
     tables: () => ipcRenderer.invoke(IPC.sqliteTables),

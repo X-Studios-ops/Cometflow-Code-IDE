@@ -176,6 +176,7 @@ export const IPC = {
   previewStop: 'preview:stop',
   previewEvent: 'preview:event',
   previewScreenshot: 'preview:screenshot',
+  hardwareDetect: 'hardware:detect',
   sqliteOpen: 'sqlite:open',
   sqliteTables: 'sqlite:tables',
   sqliteSchema: 'sqlite:schema',
@@ -789,6 +790,9 @@ export interface CometflowBridge {
     setBreakpoints: (path: string, lines: number[]) => Promise<{ ok: boolean }>
     evaluate: (expression: string, frameId?: string) => Promise<{ result: string }>
     onEvent: (listener: (event: unknown) => void) => () => void
+  }
+  hardware: {
+    detect: () => Promise<{ totalRamBytes: number | null; freeRamBytes: number | null; cpuName: string | null; cpuCores: number | null; gpuName: string | null; vramBytes: number | null }>
   }
   sqlite: {
     open: (path: string) => Promise<{ ok: boolean; message?: string }>

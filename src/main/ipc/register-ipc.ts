@@ -47,6 +47,7 @@ import type { ExtensionManager } from '../extensions/extension-manager'
 import type { WorkspaceStore } from '../workspace/workspace-store'
 import type { PreviewService } from '../preview/preview-service'
 import type { SqliteService } from '../data/sqlite-service'
+import type { HardwareService } from '../hardware/hardware-service'
 import type { GitHubApiService } from '../github/github-api'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
@@ -80,6 +81,7 @@ interface RegisterIpcOptions {
   previewService: PreviewService
   sqliteService: SqliteService
   githubApiService: GitHubApiService
+  hardwareService: HardwareService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -316,9 +318,11 @@ export function registerIpc({
   extensionManager,
   previewService,
   sqliteService,
-  githubApiService
+  githubApiService,
+  hardwareService
 }: RegisterIpcOptions): () => void {
   void githubApiService
+  void hardwareService
   const activeChats = new Map<string, ActiveChat>()
   const activeAICoding = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
@@ -1216,6 +1220,8 @@ export function registerIpc({
   ipcMain.handle(IPC.githubApiGetRun, async (_event, owner: unknown, repo: unknown, runId: unknown) => githubApiService.getWorkflowRun(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(runId, 'run id', 1, 1000000000)))
   ipcMain.handle(IPC.githubApiListJobs, async (_event, owner: unknown, repo: unknown, runId: unknown) => githubApiService.listWorkflowJobs(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(runId, 'run id', 1, 1000000000)))
   ipcMain.handle(IPC.githubApiGetJobLog, async (_event, owner: unknown, repo: unknown, jobId: unknown) => githubApiService.getJobLog(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(jobId, 'job id', 1, 1000000000)))
+
+  ipcMain.handle(IPC.hardwareDetect, async () => hardwareService.detect())
 
   ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
     if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')

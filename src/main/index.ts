@@ -21,6 +21,7 @@ import { DeployService } from './deploy/deploy-service'
 import { PackageService } from './packages/package-service'
 import { PreviewService } from './preview/preview-service'
 import { SqliteService } from './data/sqlite-service'
+import { HardwareService } from './hardware/hardware-service'
 import { SearchService } from './search/search-service'
 import { CodebaseIndexService } from './codebase/codebase-service'
 import { DebugService } from './debug/debug-service'
@@ -119,6 +120,7 @@ const testService = new TestService({ getRoot: () => projectFiles.rootPath })
 const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
 const previewService = new PreviewService()
 const sqliteService = new SqliteService()
+const hardwareService = new HardwareService()
 const githubApiService = new GitHubApiService({ getToken: () => githubAuth.getToken() })
 const logger = new AppLogger(dataDir)
 
@@ -176,7 +178,8 @@ if (!hasSingleInstanceLock) {
         extensionManager,
         previewService,
         sqliteService,
-        githubApiService
+        githubApiService,
+        hardwareService
       })
       openMainWindow()
       void extensionManager.load()
