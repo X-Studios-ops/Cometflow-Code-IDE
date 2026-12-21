@@ -1,0 +1,84 @@
+import * as yaml from 'js-yaml'
+
+export interface ValidationResult {
+  ok: boolean
+  error: string | null
+  line: number | null
+}
+
+export function validateJson(text: string): ValidationResult {
+  try {
+    JSON.parse(text)
+    return { ok: true, error: null, line: null }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const lineMatch = message.match(/position (\d+)/)
+    return { ok: false, error: message, line: lineMatch ? Number(lineMatch[1]) : null }
+  }
+}
+
+export function validateYaml(text: string): ValidationResult {
+  try {
+    yaml.load(text)
+    return { ok: true, error: null, line: null }
+  } catch (error) {
+    const anyError = error as { message?: string; mark?: { line?: number } }
+    return {
+      ok: false,
+      error: anyError.message ?? String(error),
+      line: typeof anyError.mark?.line === 'number' ? anyError.mark.line + 1 : null
+    }
+  }
+}
+
+export function substituteVariables(template: string, variables: Record<string, string>): string {
+  return template.replace(/\{\{([^}]+)\}\}/g, (_match, key: string) => variables[key.trim()] ?? '')
+}
+
+export function detectDevServerCommand(packageJson: string): { name: string; command: string } | null {
+  try {
+    const parsed = JSON.parse(packageJson) as { scripts?: Record<string, string> }
+    const scripts = parsed.scripts ?? {}
+    for (const name of ['dev', 'start', 'preview', 'serve']) {
+      if (typeof scripts[name] === 'string' && scripts[name].trim().length > 0) {
+        return { name, command: scripts[name] }
+      }
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+export function detectPreviewUrl(text: string): string | null {
+  const match = text.match(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?[^\s]*/i)
+  return match ? match[0].replace(/[.,;]+$/, '') : null
+}
+
+export function classifySql(statement: string): 'read' | 'write' {
+  const trimmed = statement.trim().replace(/^--+.*$/gm, '').trim()
+  const first = trimmed.split(/\s+/)[0]?.toLowerCase() ?? ''
+  if (['select', 'with', 'pragma', 'explain', 'show'].includes(first)) return 'read'
+  return 'write'
+}
+
+export interface SavedRequest {
+  id: string
+  method: string
+  url: string
+  headers: Record<string, string>
+  body: string
+}
+
+export function serializeRequestHistory(requests: SavedRequest[]): string {
+  return JSON.stringify(requests)
+}
+
+export function parseRequestHistory(text: string): SavedRequest[] {
+  try {
+    const parsed = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed as SavedRequest[] : []
+  } catch {
+    return []
+  }
+}

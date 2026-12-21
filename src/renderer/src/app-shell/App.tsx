@@ -11,6 +11,9 @@ import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { AgentPanel } from '@renderer/agent/AgentPanel'
 import { AICodingPanel } from '@renderer/ai-coding/AICodingPanel'
 import { CodebasePanel } from '@renderer/codebase/CodebasePanel'
+import { PreviewPanel } from '@renderer/preview/PreviewPanel'
+import { ApiPanel } from '@renderer/api/ApiPanel'
+import { DataPanel } from '@renderer/data/DataPanel'
 import { DebugPanel } from '@renderer/debug/DebugPanel'
 import { TestPanel } from '@renderer/testing/TestPanel'
 import { ExtensionsPanel } from '@renderer/extensions/ExtensionsPanel'
@@ -325,6 +328,18 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'codebase' ? (
           <ErrorBoundary label="Codebase">
             <CodebasePanel openFilePath={editor.activeTab?.path ?? null} />
+          </ErrorBoundary>
+        ) : mode === 'preview' ? (
+          <ErrorBoundary label="Preview">
+            <PreviewPanel />
+          </ErrorBoundary>
+        ) : mode === 'api' ? (
+          <ErrorBoundary label="API">
+            <ApiPanel />
+          </ErrorBoundary>
+        ) : mode === 'data' ? (
+          <ErrorBoundary label="Data">
+            <DataPanel />
           </ErrorBoundary>
         ) : mode === 'debug' ? (
           <ErrorBoundary label="Debug">

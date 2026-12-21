@@ -45,6 +45,8 @@ import type { AgentPlan, AgentEvent } from '@shared/agent'
 import type { AppLogger } from '../logging/logger'
 import type { ExtensionManager } from '../extensions/extension-manager'
 import type { WorkspaceStore } from '../workspace/workspace-store'
+import type { PreviewService } from '../preview/preview-service'
+import type { SqliteService } from '../data/sqlite-service'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
 const MAX_TURNS = 400
@@ -74,6 +76,8 @@ interface RegisterIpcOptions {
   lspManager: LspManager
   logger: AppLogger
   extensionManager: ExtensionManager
+  previewService: PreviewService
+  sqliteService: SqliteService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -307,7 +311,9 @@ export function registerIpc({
   eslintService,
   lspManager,
   logger,
-  extensionManager
+  extensionManager,
+  previewService,
+  sqliteService
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const activeAICoding = new Map<string, ActiveChat>()
@@ -621,6 +627,8 @@ export function registerIpc({
   ipcMain.handle(IPC.projectClose, () => {
     terminalService.killAll()
     void debugService.stop()
+    void previewService.stop()
+    sqliteService.dispose()
     projectFiles.close()
   })
 
@@ -1120,6 +1128,34 @@ export function registerIpc({
     await extensionManager.runCommand(raw)
   })
 
+  ipcMain.handle(IPC.sqliteOpen, async (_event, rawPath: unknown) => {
+    if (typeof rawPath !== 'string' || rawPath.length === 0) throw new Error('The database path is not valid.')
+    return sqliteService.open(rawPath)
+  })
+  ipcMain.handle(IPC.sqliteTables, async () => ({ tables: sqliteService.tables() }))
+  ipcMain.handle(IPC.sqliteSchema, async (_event, rawTable: unknown) => {
+    if (typeof rawTable !== 'string') throw new Error('The table name is not valid.')
+    return { sql: sqliteService.schema(rawTable) }
+  })
+  ipcMain.handle(IPC.sqliteQuery, async (_event, rawStatement: unknown) => {
+    if (typeof rawStatement !== 'string' || rawStatement.length === 0) throw new Error('The SQL statement is not valid.')
+    return sqliteService.query(rawStatement)
+  })
+
+  ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
+    if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')
+    const cwd = typeof rawCwd === 'string' ? rawCwd : projectFiles.rootPath
+    if (!cwd) throw new Error('Open a folder first.')
+    await previewService.start(rawCommand, cwd, (previewEvent) => {
+      if (!event.sender.isDestroyed()) event.sender.send(IPC.previewEvent, previewEvent)
+    })
+    return { ok: true }
+  })
+  ipcMain.handle(IPC.previewStop, async () => {
+    await previewService.stop()
+    return { ok: true }
+  })
+
   ipcMain.handle(IPC.debugStart, async (event, raw: unknown) => {
     if (!isRecord(raw)) throw new Error('The debug request is not valid.')
     const language = (raw.language === 'python' ? 'python' : 'node') as 'node' | 'python'
@@ -1176,6 +1212,8 @@ export function registerIpc({
     githubAuth.dispose()
     terminalService.killAll()
     void debugService.stop()
+    void previewService.stop()
+    sqliteService.dispose()
     projectFiles.close()
 
     for (const channel of [

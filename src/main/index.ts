@@ -18,6 +18,8 @@ import { ApiKeyStore } from './ai-keys/api-key-store'
 import { DeployTokenStore } from './deploy/deploy-token-store'
 import { DeployService } from './deploy/deploy-service'
 import { PackageService } from './packages/package-service'
+import { PreviewService } from './preview/preview-service'
+import { SqliteService } from './data/sqlite-service'
 import { SearchService } from './search/search-service'
 import { CodebaseIndexService } from './codebase/codebase-service'
 import { DebugService } from './debug/debug-service'
@@ -114,6 +116,8 @@ const debugService = new DebugService({
 })
 const testService = new TestService({ getRoot: () => projectFiles.rootPath })
 const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
+const previewService = new PreviewService()
+const sqliteService = new SqliteService()
 const logger = new AppLogger(dataDir)
 
 let mainWindow: BrowserWindow | null = null
@@ -167,7 +171,9 @@ if (!hasSingleInstanceLock) {
         debugService,
         testService,
         logger,
-        extensionManager
+        extensionManager,
+        previewService,
+        sqliteService
       })
       openMainWindow()
       void extensionManager.load()

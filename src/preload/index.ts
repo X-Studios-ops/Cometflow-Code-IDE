@@ -208,6 +208,21 @@ const bridge: CometflowBridge = {
       return () => ipcRenderer.removeListener(IPC.debugEvent, handler)
     }
   },
+  sqlite: {
+    open: (path) => ipcRenderer.invoke(IPC.sqliteOpen, path),
+    tables: () => ipcRenderer.invoke(IPC.sqliteTables),
+    schema: (table) => ipcRenderer.invoke(IPC.sqliteSchema, table),
+    query: (statement) => ipcRenderer.invoke(IPC.sqliteQuery, statement)
+  },
+  preview: {
+    start: (command, cwd) => ipcRenderer.invoke(IPC.previewStart, command, cwd),
+    stop: () => ipcRenderer.invoke(IPC.previewStop),
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: unknown) => listener(payload)
+      ipcRenderer.on(IPC.previewEvent, handler)
+      return () => ipcRenderer.removeListener(IPC.previewEvent, handler)
+    }
+  },
   testing: {
     discover: () => ipcRenderer.invoke(IPC.testDiscover),
     runAll: () => ipcRenderer.invoke(IPC.testRunAll),

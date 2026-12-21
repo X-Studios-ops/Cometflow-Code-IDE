@@ -147,7 +147,14 @@ export const IPC = {
   deployRemove: 'deploy:remove',
   deployVerify: 'deploy:verify',
   deployRun: 'deploy:run',
-  deployEvent: 'deploy:event'
+  deployEvent: 'deploy:event',
+  previewStart: 'preview:start',
+  previewStop: 'preview:stop',
+  previewEvent: 'preview:event',
+  sqliteOpen: 'sqlite:open',
+  sqliteTables: 'sqlite:tables',
+  sqliteSchema: 'sqlite:schema',
+  sqliteQuery: 'sqlite:query'
 } as const
 
 export type EditorTheme = 'light' | 'dark'
@@ -728,6 +735,17 @@ export interface CometflowBridge {
     stop: () => Promise<{ ok: boolean }>
     setBreakpoints: (path: string, lines: number[]) => Promise<{ ok: boolean }>
     evaluate: (expression: string, frameId?: string) => Promise<{ result: string }>
+    onEvent: (listener: (event: unknown) => void) => () => void
+  }
+  sqlite: {
+    open: (path: string) => Promise<{ ok: boolean; message?: string }>
+    tables: () => Promise<{ tables: string[] }>
+    schema: (table: string) => Promise<{ sql: string }>
+    query: (statement: string) => Promise<{ kind: 'read' | 'write'; rows?: unknown[]; changes?: number; message?: string }>
+  }
+  preview: {
+    start: (command: string, cwd?: string) => Promise<{ ok: boolean }>
+    stop: () => Promise<{ ok: boolean }>
     onEvent: (listener: (event: unknown) => void) => () => void
   }
   testing: {

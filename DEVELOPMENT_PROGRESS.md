@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 5 — debugging and testing (wired).
+Phase 6 — web and app development tools (partial).
 
 ## Completed tasks
 
@@ -17,7 +17,8 @@ Phase 5 — debugging and testing (wired).
 
 ## Pending tasks
 
-- None for Phase 5.
+- WebSocket client tab, screenshot capture, collections persistence, and env profile storage.
+- API history persistence.
 
 ## Changed files
 
@@ -26,7 +27,7 @@ Phase 5 — debugging and testing (wired).
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (399 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (405 passed), `npm run build` passed.
 
 ## Known issues
 
@@ -34,4 +35,4 @@ Phase 5 — debugging and testing (wired).
 
 ## Next steps
 
-- Phase 6: web and app development tools.
+- Finish Phase 6 preview and data tools, then Phase 7: GitHub and collaboration pro.
