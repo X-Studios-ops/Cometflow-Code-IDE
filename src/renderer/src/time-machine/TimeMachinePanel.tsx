@@ -72,12 +72,12 @@ export function TimeMachinePanel({ folderPath, openFilePath }: { folderPath: str
   const totalBytes = checkpoints.reduce((sum, checkpoint) => sum + checkpoint.sizeBytes, 0)
   const history = openFilePath ? checkpoints.filter((checkpoint) => checkpoint.files.includes(openFilePath)) : []
 
-  if (!folderPath) return <div className="time-machine"><header className="time-machine__head"><h2>Time Machine</h2><p className="time-machine__sub">Open a folder to use Time Machine.</p></header></div>
-  if (loading) return <div className="time-machine"><header className="time-machine__head"><h2>Time Machine</h2><p className="time-machine__sub">Loading checkpoints...</p></header></div>
-  if (error) return <div className="time-machine"><header className="time-machine__head"><h2>Time Machine</h2><p className="time-machine__sub">{error}</p></header><button type="button" className="btn btn--small" onClick={() => void load()}>Retry</button></div>
+  if (!folderPath) return <div className="panel time-machine"><header className="time-machine__head"><h2>Time Machine</h2><p className="time-machine__sub">Open a folder to use Time Machine.</p></header></div>
+  if (loading) return <div className="panel time-machine"><header className="time-machine__head"><h2>Time Machine</h2><p className="time-machine__sub">Loading checkpoints...</p></header></div>
+  if (error) return <div className="panel time-machine"><header className="time-machine__head"><h2>Time Machine</h2><p className="time-machine__sub">{error}</p></header><button type="button" className="btn btn--small" onClick={() => void load()}>Retry</button></div>
 
   return (
-    <div className="time-machine">
+    <div className="panel time-machine">
       <header className="time-machine__head">
         <div>
           <h2 className="time-machine__title">Time Machine</h2>
@@ -99,7 +99,7 @@ export function TimeMachinePanel({ folderPath, openFilePath }: { folderPath: str
         {checkpoints.map((checkpoint) => (
           <div
             key={checkpoint.id}
-            className={`time-machine__checkpoint${selectedCheckpoint === checkpoint.id ? ' time-machine__checkpoint--selected' : ''}`}
+            className={`time-machine__row${selectedCheckpoint === checkpoint.id ? ' time-machine__row--selected' : ''}`}
             onClick={() => selectCheckpoint(checkpoint)}
           >
             <div className="time-machine__checkpoint-head">
