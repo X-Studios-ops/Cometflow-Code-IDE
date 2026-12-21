@@ -1,0 +1,17 @@
+{
+  "id": "hello-plugin",
+  "name": "Hello Plugin",
+  "version": "1.0.0",
+  "description": "A small example plugin for Cometflow.",
+  "main": "index.js",
+  "activationEvents": ["onStartup"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "hello",
+        "title": "Insert Timestamp Comment",
+        "keybinding": "Ctrl+Alt+T"
+      }
+    ]
+  }
+}

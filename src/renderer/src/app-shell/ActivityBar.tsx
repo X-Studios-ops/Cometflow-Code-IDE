@@ -1,8 +1,8 @@
-import { Bot, Cpu, Files, GitBranch, MessageSquare, Package } from 'lucide-react'
+import { Bot, Cpu, Files, GitBranch, MessageSquare, Package, Puzzle } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -84,6 +84,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Bot size={20} aria-hidden="true" />
         <span className="activity-bar__label">Agent</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('extensions')}
+        onClick={() => onChange('extensions')}
+        aria-current={mode === 'extensions' ? 'page' : undefined}
+        title="Extensions: manage installed plugins"
+      >
+        <Puzzle size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Exts</span>
       </button>
     </nav>
   )

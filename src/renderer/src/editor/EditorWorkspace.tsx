@@ -15,7 +15,8 @@ import {
   TextWrap,
   Trash2,
   WandSparkles,
-  X
+  X,
+  Puzzle
 } from 'lucide-react'
 import type { AppSettings, ProjectEntryKind } from '@shared/contracts'
 import { dirtyTabs, isTabDirty } from '@shared/editor'
@@ -124,6 +125,7 @@ export function EditorWorkspace({
   const [quickOpenOpen, setQuickOpenOpen] = useState(false)
   const [quickFiles, setQuickFiles] = useState<string[] | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [extensionCommands, setExtensionCommands] = useState<{ extensionId: string; id: string; title: string }[]>([])
   const [pendingLocation, setPendingLocation] = useState<PendingLocation | null>(null)
 
   const [confirmState, setConfirmState] = useState<ConfirmRequest | null>(null)
@@ -427,6 +429,10 @@ export function EditorWorkspace({
     return () => window.clearTimeout(timer)
   }, [pendingLocation, activeTab?.path])
 
+  useEffect(() => {
+    void window.cometflow.extensions.getCommands().then(setExtensionCommands).catch(() => undefined)
+  }, [])
+
   const commands = useMemo<CommandItem[]>(() => {
     const hasFolder = folder !== null
     const hasActive = activeTab !== null
@@ -649,6 +655,16 @@ export function EditorWorkspace({
         run: () => {
           void terminal.runCommand(command.command)
         }
+      })),
+      ...extensionCommands.map((command) => ({
+        id: `ext:${command.extensionId}:${command.id}`,
+        label: command.title,
+        group: 'Extension',
+        icon: <Puzzle size={15} />,
+        keywords: `extension ${command.extensionId}`,
+        run: () => {
+          void window.cometflow.extensions.runCommand(`ext:${command.extensionId}:${command.id}`)
+        }
       }))
     ]
       .filter((command) => {
@@ -707,6 +723,7 @@ export function EditorWorkspace({
     tabs.length,
     tabsState,
     terminal,
+    extensionCommands,
     toggleMinimap,
     toggleTheme,
     toggleWordWrap

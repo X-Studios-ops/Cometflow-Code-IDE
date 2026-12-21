@@ -194,6 +194,24 @@ const bridge: CometflowBridge = {
       ipcRenderer.on(IPC.lspDiagnostics, handler)
       return () => ipcRenderer.removeListener(IPC.lspDiagnostics, handler)
     }
+  },
+  extensions: {
+    list: () => ipcRenderer.invoke(IPC.extensionsList),
+    setEnabled: (id: string, enabled: boolean) => ipcRenderer.invoke(IPC.extensionsSetEnabled, id, enabled),
+    reload: () => ipcRenderer.invoke(IPC.extensionsReload),
+    openFolder: () => ipcRenderer.invoke(IPC.extensionsOpenFolder),
+    runCommand: (commandId: string) => ipcRenderer.invoke(IPC.extensionsRunCommand, commandId),
+    getCommands: async () => {
+      const records = await ipcRenderer.invoke(IPC.extensionsList)
+      const commands: { extensionId: string; id: string; title: string; keybinding?: string }[] = []
+      for (const record of records ?? []) {
+        if (!record.enabled || record.error) continue
+        for (const command of record.commands ?? []) {
+          commands.push({ extensionId: record.id, id: command.id, title: command.title, keybinding: command.keybinding })
+        }
+      }
+      return commands
+    }
   }
 }
 

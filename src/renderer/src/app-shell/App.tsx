@@ -9,6 +9,7 @@ import { Composer } from '@renderer/chat/Composer'
 import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { AgentPanel } from '@renderer/agent/AgentPanel'
+import { ExtensionsPanel } from '@renderer/extensions/ExtensionsPanel'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
 import { ModelsPanel } from '@renderer/models/ModelsPanel'
@@ -315,6 +316,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
                 for (const path of paths) void editor.reloadFile(path)
               }}
             />
+          </ErrorBoundary>
+        ) : mode === 'extensions' ? (
+          <ErrorBoundary label="Extensions">
+            <ExtensionsPanel />
           </ErrorBoundary>
         ) : mode === 'packages' ? (
           <ErrorBoundary label="Packages">

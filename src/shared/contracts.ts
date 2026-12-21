@@ -1,3 +1,4 @@
+import type { ExtensionRecord } from './extensions'
 import type { ApplyPreview } from './code-apply'
 import type { AgentEvent, AgentRunRequest, AgentApplyRequest, AgentApplyResult } from './agent'
 import type { GitHubClientSource } from './github-client'
@@ -104,7 +105,12 @@ export const IPC = {
   lspRequest: 'lsp:request',
   lspNotify: 'lsp:notify',
   eslintLintFile: 'eslint:lintFile',
-  eslintLintProject: 'eslint:lintProject'
+  eslintLintProject: 'eslint:lintProject',
+  extensionsList: 'extensions:list',
+  extensionsSetEnabled: 'extensions:set-enabled',
+  extensionsReload: 'extensions:reload',
+  extensionsOpenFolder: 'extensions:open-folder',
+  extensionsRunCommand: 'extensions:run-command'
 } as const
 
 export type EditorTheme = 'light' | 'dark'
@@ -580,5 +586,13 @@ export interface CometflowBridge {
   eslint: {
     lintFile: (request: { cwd: string; filePath: string }) => Promise<unknown[]>
     lintProject: (request: { cwd: string }) => Promise<unknown[]>
+  }
+  extensions: {
+    list: () => Promise<ExtensionRecord[]>
+    setEnabled: (id: string, enabled: boolean) => Promise<ExtensionRecord | null>
+    reload: () => Promise<ExtensionRecord[]>
+    openFolder: () => Promise<void>
+    runCommand: (commandId: string) => Promise<void>
+    getCommands: () => Promise<{ extensionId: string; id: string; title: string; keybinding?: string }[]>
   }
 }

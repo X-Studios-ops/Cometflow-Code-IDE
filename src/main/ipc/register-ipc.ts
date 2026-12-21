@@ -36,6 +36,7 @@ import type { EslintService } from '../lint/eslint-service'
 import type { LspManager } from '../lsp/lsp-manager'
 import type { AgentPlan, AgentEvent } from '@shared/agent'
 import type { AppLogger } from '../logging/logger'
+import type { ExtensionManager } from '../extensions/extension-manager'
 import type { WorkspaceStore } from '../workspace/workspace-store'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
@@ -60,6 +61,7 @@ interface RegisterIpcOptions {
   eslintService: EslintService
   lspManager: LspManager
   logger: AppLogger
+  extensionManager: ExtensionManager
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -244,7 +246,8 @@ export function registerIpc({
   formatService,
   eslintService,
   lspManager,
-  logger
+  logger,
+  extensionManager
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
@@ -849,6 +852,21 @@ export function registerIpc({
     )
   })
 
+  ipcMain.handle(IPC.extensionsList, () => extensionManager.getRecords())
+  ipcMain.handle(IPC.extensionsSetEnabled, async (_event, rawId: unknown, rawEnabled: unknown) => {
+    if (typeof rawId !== 'string' || typeof rawEnabled !== 'boolean') throw new Error('Invalid extension request.')
+    return extensionManager.setEnabled(rawId, rawEnabled)
+  })
+  ipcMain.handle(IPC.extensionsReload, () => extensionManager.reload())
+  ipcMain.handle(IPC.extensionsOpenFolder, async () => {
+    const { shell } = await import('electron')
+    await shell.openPath(extensionManager.getPluginsDir())
+  })
+  ipcMain.handle(IPC.extensionsRunCommand, async (_event, raw: unknown) => {
+    if (typeof raw !== 'string') throw new Error('Invalid command.')
+    await extensionManager.runCommand(raw)
+  })
+
   return () => {
     for (const chat of activeChats.values()) chat.controller.abort()
     activeChats.clear()
@@ -933,7 +951,12 @@ export function registerIpc({
       IPC.agentRun,
       IPC.agentCancel,
       IPC.agentApply,
-      IPC.agentUndo
+      IPC.agentUndo,
+      IPC.extensionsList,
+      IPC.extensionsSetEnabled,
+      IPC.extensionsReload,
+      IPC.extensionsOpenFolder,
+      IPC.extensionsRunCommand
     ]) {
       ipcMain.removeHandler(channel)
     }

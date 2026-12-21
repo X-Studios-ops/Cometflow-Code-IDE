@@ -154,7 +154,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
         <h2>Agent mode</h2>
       </header>
 
-      <div className="agent-panel__form">
+      <div className="agent-panel__card">
         <label className="agent-panel__label" htmlFor="agent-prompt">
           Task
         </label>
@@ -211,6 +211,13 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
               Retry
             </button>
           )}
+        </div>
+      )}
+
+      {status === 'idle' && !plan && !error && (
+        <div className="agent-panel__empty">
+          <h3>What agent mode does</h3>
+          <p>Describe a change and Cometflow proposes edits across files for your review. Nothing is applied until you approve it.</p>
         </div>
       )}
 

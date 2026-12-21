@@ -23,6 +23,7 @@ import { JsonFile } from './storage/json-file'
 import { AppLogger } from './logging/logger'
 import { TerminalService } from './terminal/terminal-service'
 import { WorkspaceStore } from './workspace/workspace-store'
+import { ExtensionManager } from './extensions/extension-manager'
 
 const APP_NAME = 'Cometflow IDE'
 const APP_ID = 'com.xstudiosops.cometflow'
@@ -41,6 +42,17 @@ const settingsStore = new SettingsStore(new JsonFile(join(dataDir, 'settings.jso
 const workspaceStore = new WorkspaceStore(new JsonFile(join(dataDir, 'workspace.json')))
 const editorSessionStore = new EditorSessionStore(new JsonFile(join(dataDir, 'editor-session.json')))
 const projectFiles = new ProjectFiles()
+const extensionManager = new ExtensionManager({
+  pluginsDir: join(dataDir, 'plugins'),
+  stateFile: join(dataDir, 'extensions.json'),
+  storageDir: join(dataDir, 'extension-storage'),
+  getWorkspacePath: () => projectFiles.rootPath,
+  notify: (message) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) window.webContents.send('extensions:message', message)
+    }
+  }
+})
 const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
 const modelManager = new ModelManager(settingsStore, apiKeyStore)
 const formatService = new FormatService()
@@ -135,9 +147,11 @@ if (!hasSingleInstanceLock) {
         formatService,
         eslintService,
         lspManager,
-        logger
+        logger,
+        extensionManager
       })
       openMainWindow()
+      void extensionManager.load()
 
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) openMainWindow()

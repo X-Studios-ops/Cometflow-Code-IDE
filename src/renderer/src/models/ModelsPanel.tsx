@@ -52,7 +52,9 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
   const [details, setDetails] = useState<LocalModel | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
-  const dark = settings.editorTheme === 'dark'
+  const dark =
+    settings.appTheme === 'dark' ||
+    (settings.appTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   const catalog = models.catalog
   const online = catalog?.online ?? false
   const installedNames = new Set((catalog?.models ?? []).map((model) => model.name))
