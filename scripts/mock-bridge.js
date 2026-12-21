@@ -1,9 +1,9 @@
 /* eslint-disable no-undef */
 window.cometflow = {
   platform: 'linux',
-  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '1.10.0', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
+  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '2.0.0', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
   clipboard: { writeText: async () => undefined },
-  settings: { get: async () => ({ appTheme: 'dark', editorTheme: 'dark', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true, snippets: [], keybindings: {}, aiAutoContext: true, chatCompression: true, lowMemoryMode: false, taskModels: {}, projectProfiles: {}, deployProviders: [] }), save: async (s) => s },
+  settings: { get: async () => ({ appTheme: 'light', editorTheme: 'light', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true, snippets: [], keybindings: {}, aiAutoContext: true, chatCompression: true, lowMemoryMode: false, taskModels: {}, projectProfiles: {}, deployProviders: [] }), save: async (s) => s },
   workspace: { load: async () => ({ threads: [], activeThreadId: null }), save: async () => undefined },
   project: {
     openDialog: async () => ({ path: '/tmp/sample-workspace', name: 'sample-workspace' }),
@@ -116,6 +116,7 @@ window.cometflow = {
     onEvent: () => () => {}
   },
   hardware: { detect: async () => ({ totalRamBytes: 8589934592, freeRamBytes: 4294967296, cpu: 'mock cpu', cores: 4, gpu: 'unknown', vramBytes: null }) },
+  process: { metrics: async () => ({ cpuPercent: 3, memoryBytes: 220200960 }), listProcesses: async () => [], stopProcess: async () => undefined },
   sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },
   preview: {
     start: async () => ({ ok: false, message: 'Preview is not available in this capture environment.' }),
@@ -133,6 +134,13 @@ window.cometflow = {
   aiCoding: { run: async () => ({ ok: false }), cancel: async () => undefined, onEvent: () => () => {} },
 }
 // Any namespace or method added later still resolves, so captures never break again.
+const stubThing = () => {
+  const fn = async () => []
+  return new Proxy(fn, {
+    get: (_t, prop) => (typeof prop === 'string' ? async () => [] : undefined),
+    apply: () => Promise.resolve([])
+  })
+}
 const deepMock = (target) => new Proxy(target, {
   get(obj, key) {
     if (typeof key !== 'string') return obj[key]
@@ -140,7 +148,7 @@ const deepMock = (target) => new Proxy(target, {
       const value = obj[key]
       return value && typeof value === 'object' && !Array.isArray(value) ? deepMock(value) : value
     }
-    return async () => []
+    return stubThing()
   }
 })
 window.cometflow = deepMock(window.cometflow)
