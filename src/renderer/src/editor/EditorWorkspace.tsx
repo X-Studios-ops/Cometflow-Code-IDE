@@ -31,6 +31,11 @@ import {
   MIN_EDITOR_FONT_SIZE,
   clampEditorFontSize
 } from '@shared/settings'
+import {
+  resolveAutocompleteModel,
+  isAutocompleteAvailable,
+  autocompleteStatusReason
+} from '@shared/autocomplete'
 import { CometMark } from '@renderer/app-shell/Brand'
 import { ConfirmDialog, PromptDialog } from './dialogs'
 import { Explorer } from './Explorer'
@@ -51,6 +56,8 @@ interface EditorWorkspaceProps {
   settings: AppSettings
   onChangeSettings: (patch: Partial<AppSettings>) => void
   onOpenSettings: () => void
+  installedModels: string[]
+  ollamaOnline: boolean
 }
 
 interface ConfirmRequest {
@@ -87,12 +94,13 @@ interface PendingLocation {
 const IS_MAC = window.cometflow.platform === 'darwin'
 const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl'
 
-/** The Code view: explorer, tabs, Monaco, status bar, quick open, and palette. */
 export function EditorWorkspace({
   controller,
   settings,
   onChangeSettings,
-  onOpenSettings
+  onOpenSettings,
+  installedModels,
+  ollamaOnline
 }: EditorWorkspaceProps) {
   const { folder, tabs, tabsState, activeTab, notice, tree, expanded, selection } = controller
 
@@ -139,10 +147,6 @@ export function EditorWorkspace({
     setPromptState(null)
   }, [])
 
-  /* ------------------------------------------------------------------------ */
-  /* Settings toggles                                                         */
-  /* ------------------------------------------------------------------------ */
-
   const toggleTheme = useCallback(() => {
     onChangeSettings({ editorTheme: settings.editorTheme === 'dark' ? 'light' : 'dark' })
   }, [onChangeSettings, settings.editorTheme])
@@ -161,10 +165,6 @@ export function EditorWorkspace({
     },
     [onChangeSettings, settings.editorFontSize]
   )
-
-  /* ------------------------------------------------------------------------ */
-  /* Overlays                                                                 */
-  /* ------------------------------------------------------------------------ */
 
   const openQuickOpen = useCallback(() => {
     if (!folder) return
@@ -204,7 +204,6 @@ export function EditorWorkspace({
     [controller]
   )
 
-  // Project search belongs to the open folder; leave it when the folder closes.
   useEffect(() => {
     if (!folder) setSearchOpen(false)
   }, [folder])
@@ -244,10 +243,6 @@ export function EditorWorkspace({
     },
     [controller]
   )
-
-  /* ------------------------------------------------------------------------ */
-  /* File actions                                                             */
-  /* ------------------------------------------------------------------------ */
 
   const handleOpenFolder = useCallback(async () => {
     if (dirtyTabs(controller.tabsState).length > 0) {
@@ -421,10 +416,6 @@ export function EditorWorkspace({
     }, 60)
     return () => window.clearTimeout(timer)
   }, [pendingLocation, activeTab?.path])
-
-  /* ------------------------------------------------------------------------ */
-  /* Commands                                                                 */
-  /* ------------------------------------------------------------------------ */
 
   const commands = useMemo<CommandItem[]>(() => {
     const hasFolder = folder !== null
@@ -734,10 +725,6 @@ export function EditorWorkspace({
     [commands]
   )
 
-  /* ------------------------------------------------------------------------ */
-  /* Keyboard shortcuts                                                       */
-  /* ------------------------------------------------------------------------ */
-
   const keyboardRef = useRef({
     overlayOpen: false,
     activePath: null as string | null,
@@ -819,10 +806,6 @@ export function EditorWorkspace({
     return () => window.removeEventListener('keydown', handler, true)
   }, [])
 
-  /* ------------------------------------------------------------------------ */
-  /* Derived values                                                           */
-  /* ------------------------------------------------------------------------ */
-
   const sizeBytes = useMemo(
     () => (activeTab ? new TextEncoder().encode(activeTab.content).length : null),
     [activeTab]
@@ -830,6 +813,22 @@ export function EditorWorkspace({
 
   const activePath = tabsState.activePath
   const dark = settings.editorTheme === 'dark'
+
+  const resolvedAutocompleteModel = resolveAutocompleteModel(
+    installedModels,
+    settings.autocompleteModel,
+    settings.selectedModel
+  )
+  const autocompleteAvailable = isAutocompleteAvailable(ollamaOnline, resolvedAutocompleteModel)
+  const autocompleteTooltip = autocompleteStatusReason(
+    settings.autocompleteEnabled,
+    ollamaOnline,
+    resolvedAutocompleteModel
+  )
+
+  const toggleAutocomplete = useCallback(() => {
+    onChangeSettings({ autocompleteEnabled: !settings.autocompleteEnabled })
+  }, [onChangeSettings, settings.autocompleteEnabled])
 
   return (
     <>
@@ -895,6 +894,12 @@ export function EditorWorkspace({
             minimap={settings.editorMinimap}
             fontSize={settings.editorFontSize}
             tabSize={settings.editorTabSize}
+            autocompleteEnabled={settings.autocompleteEnabled}
+            autocompleteModel={settings.autocompleteModel}
+            autocompleteMaxChars={settings.autocompleteMaxChars}
+            installedModels={installedModels}
+            selectedModel={settings.selectedModel}
+            ollamaOnline={ollamaOnline}
             onChange={controller.updateContent}
             onCursor={setCursor}
             onProblems={setProblems}
@@ -1060,6 +1065,10 @@ export function EditorWorkspace({
           wordWrap={settings.editorWordWrap}
           minimap={settings.editorMinimap}
           hasTab={activeTab !== null}
+          autocompleteEnabled={settings.autocompleteEnabled}
+          autocompleteAvailable={autocompleteAvailable}
+          autocompleteTooltip={autocompleteTooltip}
+          onToggleAutocomplete={toggleAutocomplete}
           onToggleTheme={toggleTheme}
           onToggleWordWrap={toggleWordWrap}
           onToggleMinimap={toggleMinimap}
