@@ -31,7 +31,7 @@ window.cometflow = {
     rename: async (oldPath, newName) => ({ path: oldPath.split('/').slice(0,-1).concat(newName).join('/') }),
     remove: async () => undefined
   },
-  editorSession: { load: async () => ({ folderPath: null, openTabs: [], activeTab: null }), save: async () => undefined },
+  editorSession: { load: async () => ({ folderPath: '/tmp/sample-workspace', openTabs: [], activeTab: null }), save: async () => undefined },
   modelManager: { catalog: async () => ({ online: true, models: [{ name: 'qwen2.5-coder:7b' }] }), refresh: async () => ({ online: true, models: [{ name: 'qwen2.5-coder:7b' }] }) },
   models: { detect: async () => ({ online: false, cliAvailable: false, providerLabel: 'Ollama', baseUrl: 'http://127.0.0.1:11434', version: null, models: [], totalRamBytes: 0, error: null }), pull: async () => ({ jobId: '1' }), cancelPull: async () => undefined, delete: async () => undefined, onPullEvent: () => () => {} },
   git: {
@@ -85,7 +85,7 @@ window.cometflow = {
     status: async () => ({ status: 'idle', files: 0, symbols: 0 }),
     clear: async () => ({ status: 'idle', files: 0, symbols: 0 }),
     search: async () => [],
-    get: async () => ({ symbols: [], files: { 'src/index.ts': { imports: ['src/app.ts'] }, 'src/app.ts': { imports: [] } }, outline: [] })
+    get: async () => ({ symbols: [], files: { 'src/index.ts': { imports: ['src/app.ts', 'src/utils.ts'] }, 'src/app.ts': { imports: ['src/utils.ts'] }, 'src/utils.ts': { imports: [] }, 'src/view.tsx': { imports: ['src/app.ts'] } }, outline: [] })
   },
   githubApi: {
     listPulls: async () => [],

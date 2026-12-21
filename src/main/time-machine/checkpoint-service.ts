@@ -50,6 +50,15 @@ export class CheckpointService {
     return checkpoint
   }
 
+  read(workspace: string, checkpointIdValue: string, file: string): string {
+    const dir = join(this.root(workspace), checkpointIdValue)
+    try {
+      return readFileSync(join(dir, file.replace(/[\\/]/g, '__')), 'utf8')
+    } catch {
+      return ''
+    }
+  }
+
   restore(workspace: string, checkpointIdValue: string, files: string[]): string[] {
     const dir = join(this.root(workspace), checkpointIdValue)
     const restored: string[] = []

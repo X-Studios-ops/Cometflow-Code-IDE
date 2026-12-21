@@ -1242,6 +1242,7 @@ export function registerIpc({
   ipcMain.handle(IPC.checkpointList, async (_event, workspace: unknown) => checkpointService.list(String(workspace ?? '')))
   ipcMain.handle(IPC.checkpointCreate, async (_event, workspace: unknown, label: unknown, files: unknown) => checkpointService.create(String(workspace ?? ''), String(label ?? ''), Array.isArray(files) ? files.map(String) : []))
   ipcMain.handle(IPC.checkpointRestore, async (_event, workspace: unknown, checkpointId: unknown, files: unknown) => checkpointService.restore(String(workspace ?? ''), String(checkpointId ?? ''), Array.isArray(files) ? files.map(String) : []))
+  ipcMain.handle(IPC.checkpointRead, async (_event, workspace: unknown, checkpointId: unknown, file: unknown) => checkpointService.read(String(workspace ?? ''), String(checkpointId ?? ''), String(file ?? '')))
 
   ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
     if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')

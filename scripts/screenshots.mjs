@@ -145,14 +145,16 @@ await shoot('security.png', async (page) => {
 // 9. time-machine.png (light theme)
 await shoot('time-machine.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel button:has-text("Restore")'])
+  await page.waitForSelector('.time-machine__row', { timeout: 10000 })
+  await page.locator('.time-machine__row').first().click()
+  await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
+}, 'light', ['.time-machine__row button:has-text("Restore")'])
 
 // 10. visualizer.png (light theme)
 await shoot('visualizer.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel svg circle'])
+  await page.waitForSelector('.panel svg text', { timeout: 10000 })
+}, 'light', ['.panel svg text'])
 
 // 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {

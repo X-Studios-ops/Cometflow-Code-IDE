@@ -251,7 +251,8 @@ const bridge: CometflowBridge = {
   timeMachine: {
     list: (workspace) => ipcRenderer.invoke(IPC.checkpointList, workspace),
     create: (workspace, label, files) => ipcRenderer.invoke(IPC.checkpointCreate, workspace, label, files),
-    restore: (workspace, checkpointId, files) => ipcRenderer.invoke(IPC.checkpointRestore, workspace, checkpointId, files)
+    restore: (workspace, checkpointId, files) => ipcRenderer.invoke(IPC.checkpointRestore, workspace, checkpointId, files),
+    read: (workspace, checkpointId, file) => ipcRenderer.invoke(IPC.checkpointRead, workspace, checkpointId, file)
   },
   sqlite: {
     open: (path) => ipcRenderer.invoke(IPC.sqliteOpen, path),

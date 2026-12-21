@@ -185,6 +185,7 @@ export const IPC = {
   checkpointList: 'checkpoint:list',
   checkpointCreate: 'checkpoint:create',
   checkpointRestore: 'checkpoint:restore',
+  checkpointRead: 'checkpoint:read',
   sqliteOpen: 'sqlite:open',
   sqliteTables: 'sqlite:tables',
   sqliteSchema: 'sqlite:schema',
@@ -822,6 +823,7 @@ export interface CometflowBridge {
     list: (workspace: string) => Promise<{ id: string; timestamp: number; label: string; files: string[]; sizeBytes: number }[]>
     create: (workspace: string, label: string, files: string[]) => Promise<{ id: string; timestamp: number; label: string; files: string[]; sizeBytes: number }>
     restore: (workspace: string, checkpointId: string, files: string[]) => Promise<string[]>
+    read: (workspace: string, checkpointId: string, file: string) => Promise<string>
   }
   sqlite: {
     open: (path: string) => Promise<{ ok: boolean; message?: string }>

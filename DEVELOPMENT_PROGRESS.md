@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — v2.0.1 release.
+Phase 13 — Time Machine and Visualizer proper UI.
 
 ## Completed tasks
 
