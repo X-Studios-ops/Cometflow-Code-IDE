@@ -1,4 +1,9 @@
 import type { AppSettings, AppTheme, EditorTheme } from './contracts'
+import {
+  DEFAULT_AUTOCOMPLETE_ENABLED,
+  DEFAULT_AUTOCOMPLETE_MAX_CHARS,
+  clampAutocompleteMaxChars
+} from './autocomplete'
 
 export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434'
 export const DEFAULT_SYSTEM_PROMPT =
@@ -8,7 +13,6 @@ export const MIN_TEMPERATURE = 0
 export const MAX_TEMPERATURE = 2
 export const MAX_SYSTEM_PROMPT_LENGTH = 20_000
 
-/** GitHub OAuth app client IDs are short public strings such as `Ov23li...`. */
 export const GITHUB_CLIENT_ID_PATTERN = /^[A-Za-z0-9._-]{6,100}$/
 
 export const DEFAULT_EDITOR_THEME: EditorTheme = 'light'
@@ -37,7 +41,10 @@ export function createDefaultSettings(): AppSettings {
     terminalShell: null,
     gitAuthorName: '',
     gitAuthorEmail: '',
-    showIgnoredFolders: false
+    showIgnoredFolders: false,
+    autocompleteEnabled: DEFAULT_AUTOCOMPLETE_ENABLED,
+    autocompleteModel: null,
+    autocompleteMaxChars: DEFAULT_AUTOCOMPLETE_MAX_CHARS
   }
 }
 
@@ -45,11 +52,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/**
- * Accepts addresses such as "localhost:11434" and returns a clean http(s)
- * base URL without a trailing slash. Returns null when the input is not a
- * usable server address.
- */
 export function normalizeOllamaUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
 
@@ -75,7 +77,6 @@ export function normalizeOllamaUrl(raw: unknown): string | null {
   }
 }
 
-/** True when the server address points back to this computer. */
 export function isLoopbackUrl(raw: string): boolean {
   const normalized = normalizeOllamaUrl(raw)
   if (!normalized) return false
@@ -102,17 +103,12 @@ export function clampEditorTabSize(value: unknown): number {
   return Math.round(clamped)
 }
 
-/** Rounds the font size to a whole pixel inside the allowed range. */
 export function clampEditorFontSize(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_EDITOR_FONT_SIZE
   const clamped = Math.min(MAX_EDITOR_FONT_SIZE, Math.max(MIN_EDITOR_FONT_SIZE, value))
   return Math.round(clamped)
 }
 
-/**
- * Accepts a public GitHub OAuth client ID. Returns null for empty or invalid
- * input, which makes the app show the setup instructions instead.
- */
 export function normalizeGithubClientId(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   const trimmed = raw.trim()
@@ -128,10 +124,6 @@ function sanitizeAppTheme(value: unknown): AppTheme {
   return value === 'light' || value === 'dark' || value === 'system' ? value : DEFAULT_APP_THEME
 }
 
-/**
- * Turns unknown input (a renderer payload or a JSON file) into valid settings.
- * Missing or invalid fields fall back to safe defaults.
- */
 export function sanitizeSettings(input: unknown): AppSettings {
   const defaults = createDefaultSettings()
   if (!isRecord(input)) return defaults
@@ -174,6 +166,13 @@ export function sanitizeSettings(input: unknown): AppSettings {
     showIgnoredFolders:
       typeof input.showIgnoredFolders === 'boolean'
         ? input.showIgnoredFolders
-        : defaults.showIgnoredFolders
+        : defaults.showIgnoredFolders,
+    autocompleteEnabled:
+      typeof input.autocompleteEnabled === 'boolean' ? input.autocompleteEnabled : defaults.autocompleteEnabled,
+    autocompleteModel:
+      typeof input.autocompleteModel === 'string' && input.autocompleteModel.trim().length > 0
+        ? input.autocompleteModel.trim().slice(0, 200)
+        : null,
+    autocompleteMaxChars: clampAutocompleteMaxChars(input.autocompleteMaxChars)
   }
 }

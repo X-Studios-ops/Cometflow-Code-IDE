@@ -11,13 +11,6 @@ import type {
 } from './search'
 import type { RunCommand, TerminalCreateResult, TerminalEvent } from './terminal'
 
-/**
- * The contract between the Electron main process, the preload bridge, and
- * the React renderer. Keep this file free of Node and DOM imports so both
- * sides can use it.
- */
-
-/** IPC channel names. Preload is the only place that exposes them as methods. */
 export const IPC = {
   appInfo: 'app:info',
   appOpenExternal: 'app:open-external',
@@ -30,6 +23,8 @@ export const IPC = {
   apiKeysRemove: 'api-keys:remove',
   apiKeysVerify: 'api-keys:verify',
   cloudModelsList: 'cloud-models:list',
+  autocompleteComplete: 'autocomplete:complete',
+  autocompleteCancel: 'autocomplete:cancel',
   clipboardWriteText: 'clipboard:write-text',
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
@@ -97,10 +92,6 @@ export const IPC = {
   packagesEvent: 'packages:event'
 } as const
 
-/* -------------------------------------------------------------------------- */
-/* Settings                                                                    */
-/* -------------------------------------------------------------------------- */
-
 export type EditorTheme = 'light' | 'dark'
 export type AppTheme = 'light' | 'dark' | 'system'
 
@@ -121,43 +112,28 @@ export interface CloudModelOption {
 }
 
 export interface AppSettings {
-  /** Base address of the Ollama server, without a trailing slash. */
   ollamaUrl: string
-  /** Name of the selected Ollama model, for example "qwen2.5-coder:7b". */
   selectedModel: string | null
   systemPrompt: string
   temperature: number
   sendOnEnter: boolean
-  /** Editor color theme. The editor switches; the rest of the app stays light. */
   editorTheme: EditorTheme
-  /** Application color theme. */
   appTheme: AppTheme
-  /** Editor tab size in spaces. */
   editorTabSize: number
-  /** Preferred terminal shell command, or null for automatic. */
   terminalShell: string | null
-  /** Git author name used for commits. */
   gitAuthorName: string
-  /** Git author email used for commits. */
   gitAuthorEmail: string
   editorWordWrap: boolean
   editorMinimap: boolean
   editorFontSize: number
-  /** Show node_modules, .git, dist, and build in the explorer and quick open. */
   showIgnoredFolders: boolean
-  /**
-   * Client ID of the GitHub OAuth app used for device-flow sign-in. A client
-   * ID is public, not a secret. Null means not configured in settings.
-   */
+  autocompleteEnabled: boolean
+  autocompleteModel: string | null
+  autocompleteMaxChars: number
   githubClientId: string | null
 }
 
-/* -------------------------------------------------------------------------- */
-/* Models                                                                      */
-/* -------------------------------------------------------------------------- */
-
 export interface LocalModel {
-  /** Full Ollama model name, including its tag. Used as the model ID. */
   name: string
   sizeBytes: number
   parameterSize: string | null
@@ -168,21 +144,14 @@ export interface LocalModel {
 
 export interface ModelCatalogStatus {
   online: boolean
-  /** True when the `ollama` command exists on PATH. */
   cliAvailable: boolean
   providerLabel: string
   baseUrl: string
   version: string | null
   models: LocalModel[]
-  /** Total system RAM in bytes, used for the hardware hint. */
   totalRamBytes: number
-  /** User-facing reason when the provider is offline. */
   error: string | null
 }
-
-/* -------------------------------------------------------------------------- */
-/* Model catalogue and pulls                                                    */
-/* -------------------------------------------------------------------------- */
 
 export interface ModelPullProgress {
   status: string
@@ -195,10 +164,6 @@ export type ModelPullEvent =
   | { type: 'progress'; model: string; progress: ModelPullProgress }
   | { type: 'done'; model: string; message: string }
   | { type: 'error'; model: string; message: string }
-
-/* -------------------------------------------------------------------------- */
-/* Chat                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export type ChatRole = 'user' | 'assistant'
 
@@ -218,10 +183,6 @@ export type ChatStreamEvent =
   | { requestId: string; type: 'done'; reason: 'complete' | 'stopped' }
   | { requestId: string; type: 'error'; message: string }
 
-/* -------------------------------------------------------------------------- */
-/* Workspace                                                                   */
-/* -------------------------------------------------------------------------- */
-
 export type MessageStatus = 'streaming' | 'done' | 'stopped' | 'error'
 
 export interface ChatMessage {
@@ -229,7 +190,6 @@ export interface ChatMessage {
   role: ChatRole
   content: string
   createdAt: number
-  /** The model that wrote an assistant message. Null for user messages. */
   model: string | null
   status: MessageStatus
   error: string | null
@@ -248,10 +208,6 @@ export interface WorkspaceState {
   threads: ChatThread[]
 }
 
-/* -------------------------------------------------------------------------- */
-/* Project files                                                               */
-/* -------------------------------------------------------------------------- */
-
 export type ProjectEntryKind = 'file' | 'directory'
 
 export interface ProjectEntry {
@@ -260,17 +216,13 @@ export interface ProjectEntry {
 }
 
 export interface OpenedProject {
-  /** Absolute folder path on this computer. */
   path: string
-  /** The last part of the path. Shown in the explorer header. */
   name: string
 }
 
 export interface OpenedFile {
-  /** Relative path inside the open folder, with `/` separators. */
   path: string
   content: string
-  /** Size of the file on disk, in bytes. */
   size: number
 }
 
@@ -281,51 +233,34 @@ export interface SavedFile {
 
 export interface FileSearchResult {
   files: string[]
-  /** True when the folder holds more files than the search limit. */
   truncated: boolean
 }
 
-/* -------------------------------------------------------------------------- */
-/* Editor                                                                      */
-/* -------------------------------------------------------------------------- */
-
 export interface EditorTab {
-  /** Relative path inside the open folder, with `/` separators. */
   path: string
-  /** Current text in the editor buffer. */
   content: string
-  /** Text that was last loaded from or written to disk. */
   savedContent: string
   language: LanguageId
 }
 
 export interface EditorSession {
-  /** Absolute path of the last opened folder, or null. */
   folderPath: string | null
-  /** Relative paths of the tabs that were open, in tab order. */
   openTabs: string[]
   activeTab: string | null
 }
 
-/* -------------------------------------------------------------------------- */
-/* GitHub account                                                              */
-/* -------------------------------------------------------------------------- */
-
 export interface GitHubUser {
   login: string
   name: string | null
-  /** Avatar image as a data URL, so the renderer never loads remote images. */
   avatarDataUrl: string | null
   htmlUrl: string
 }
 
 export interface GitHubAuthStatus {
-  /** True when a GitHub OAuth client ID is available (env, settings, or the built-in default). */
   configured: boolean
   configSource: GitHubClientSource | null
   signedIn: boolean
   user: GitHubUser | null
-  /** False when Electron safeStorage cannot encrypt on this computer. */
   encryptionAvailable: boolean
   deviceFlowUrl: string
 }
@@ -343,14 +278,9 @@ export type DeviceFlowPollState = 'pending' | 'slow_down' | 'complete' | 'expire
 export interface DeviceFlowPoll {
   state: DeviceFlowPollState
   message: string | null
-  /** New polling interval when GitHub asks the app to slow down. */
   intervalSeconds: number | null
   user: GitHubUser | null
 }
-
-/* -------------------------------------------------------------------------- */
-/* Git and source control                                                      */
-/* -------------------------------------------------------------------------- */
 
 export type GitChangeKind =
   | 'modified'
@@ -364,13 +294,10 @@ export type GitChangeKind =
   | 'other'
 
 export interface GitChange {
-  /** Path relative to the repository root, with `/` separators. */
   path: string
   originalPath: string | null
   kind: GitChangeKind
-  /** True for an index (staged) change, false for a worktree change. */
   staged: boolean
-  /** Short status code shown in the UI, for example `M`, `A`, `D`, or `?`. */
   code: string
 }
 
@@ -381,15 +308,11 @@ export interface GitHubRepoRef {
 }
 
 export interface GitRepositoryInfo {
-  /** Absolute path of the repository root. */
   root: string
   name: string
-  /** Current branch name, or null when HEAD is detached. */
   branch: string | null
   detached: boolean
-  /** True when the branch has no commits yet. */
   unborn: boolean
-  /** Short hash of HEAD when the branch has commits. */
   headShort: string | null
   upstream: string | null
   ahead: number
@@ -400,7 +323,6 @@ export interface GitRepositoryInfo {
 }
 
 export interface GitBranch {
-  /** Short name: `main` for a local branch, `origin/main` for a remote one. */
   name: string
   fullName: string
   remote: boolean
@@ -408,7 +330,6 @@ export interface GitBranch {
   upstream: string | null
   ahead: number
   behind: number
-  /** True when the upstream branch no longer exists on the remote. */
   gone: boolean
   commit: string
   subject: string
@@ -417,7 +338,6 @@ export interface GitBranch {
 export interface GitCommitFile {
   path: string
   originalPath: string | null
-  /** Single-letter status: `A`, `M`, `D`, `R`, `C`, `T`. */
   status: string
 }
 
@@ -426,7 +346,6 @@ export interface GitCommit {
   shortHash: string
   author: string
   email: string
-  /** ISO 8601 date of the commit. */
   date: string
   parents: string[]
   subject: string
@@ -457,12 +376,10 @@ export interface GitSnapshot {
   gitAvailable: boolean
   gitVersion: string | null
   gitDownloadUrl: string
-  /** Null when no folder is open, git is missing, or the folder is not a repository. */
   repo: GitRepositoryInfo | null
   changes: GitChange[]
   branches: GitBranch[]
   history: GitCommit[]
-  /** True when at least one file has an unresolved merge conflict. */
   conflicted: boolean
 }
 
@@ -477,33 +394,25 @@ export interface GitDiffPreview {
 export interface GitOperationResult {
   ok: boolean
   message: string
-  /** Files with unresolved conflicts; empty when there is no conflict. */
   conflicts: string[]
   failure: GitFailureKind | null
 }
 
 export interface GitCloneProgress {
-  /** 0 to 100, or null while git has not reported a percentage yet. */
   percent: number | null
   phase: string
 }
 
 export interface GitCloneResult {
   ok: boolean
-  /** Absolute path of the cloned folder when the clone succeeded. */
   path: string | null
   message: string
 }
-
-/* -------------------------------------------------------------------------- */
-/* App                                                                         */
-/* -------------------------------------------------------------------------- */
 
 export interface AppInfo {
   name: string
   version: string
   platform: string
-  /** Folder that holds settings.json and workspace.json on this device. */
   dataPath: string
 }
 
@@ -515,10 +424,6 @@ export interface UpdateCheckResult {
   message: string
 }
 
-/**
- * The API exposed on `window.cometflow` by the preload script.
- * The renderer has no direct access to Node, Electron, or the network.
- */
 export interface CometflowBridge {
   readonly platform: string
   app: {
@@ -545,12 +450,22 @@ export interface CometflowBridge {
   cloudModels: {
     list: () => Promise<CloudModelOption[]>
   }
+  autocomplete: {
+    complete: (request: {
+      requestId: string
+      model: string
+      prefix: string
+      suffix: string
+      language: string | null
+      maxChars: number
+    }) => Promise<{ suggestion: string }>
+    cancel: (requestId: string) => Promise<void>
+  }
   models: {
     detect: () => Promise<ModelCatalogStatus>
     pull: (model: string) => Promise<{ jobId: string }>
     cancelPull: (jobId: string) => Promise<void>
     delete: (model: string) => Promise<void>
-    /** Subscribe to model pull progress. Returns an unsubscribe function. */
     onPullEvent: (listener: (event: ModelPullEvent) => void) => () => void
   }
   workspace: {
@@ -560,16 +475,12 @@ export interface CometflowBridge {
   chat: {
     start: (request: ChatStreamRequest) => Promise<{ accepted: true }>
     cancel: (requestId: string) => Promise<void>
-    /** Subscribe to stream events. Returns an unsubscribe function. */
     onEvent: (listener: (event: ChatStreamEvent) => void) => () => void
   }
   project: {
-    /** Shows the folder picker and opens the chosen folder. Null when cancelled. */
     openDialog: () => Promise<OpenedProject | null>
-    /** Opens a folder by its absolute path, for example from the last session. */
     open: (path: string) => Promise<OpenedProject>
     close: () => Promise<void>
-    /** Lists one folder. `includeIgnored` also returns node_modules, .git, dist, and build. */
     list: (relativePath: string, includeIgnored: boolean) => Promise<ProjectEntry[]>
     readFile: (relativePath: string) => Promise<OpenedFile>
     writeFile: (relativePath: string, content: string) => Promise<SavedFile>
@@ -578,9 +489,7 @@ export interface CometflowBridge {
     rename: (relativePath: string, newName: string) => Promise<{ path: string }>
     remove: (relativePath: string) => Promise<void>
     searchFiles: (includeIgnored: boolean) => Promise<FileSearchResult>
-    /** Builds a diff preview for AI code without writing anything. */
     previewWrite: (relativePath: string, content: string) => Promise<ApplyPreview>
-    /** Writes AI code to an existing file or creates a new file inside the open folder. */
     applyWrite: (relativePath: string, content: string) => Promise<SavedFile>
   }
   editorSession: {
@@ -615,7 +524,6 @@ export interface CometflowBridge {
     setRemote: (url: string) => Promise<GitOperationResult>
     chooseCloneTarget: () => Promise<string | null>
     clone: (url: string, parentDirectory: string) => Promise<GitCloneResult>
-    /** Subscribe to clone progress. Returns an unsubscribe function. */
     onCloneProgress: (listener: (progress: GitCloneProgress) => void) => () => void
   }
   search: {
@@ -628,13 +536,11 @@ export interface CometflowBridge {
     write: (id: string, data: string) => Promise<boolean>
     kill: (id: string) => Promise<void>
     runCommands: () => Promise<RunCommand[]>
-    /** Subscribe to terminal output and exit events. Returns an unsubscribe function. */
     onEvent: (listener: (event: TerminalEvent) => void) => () => void
   }
   packages: {
     list: () => Promise<PackagesListing>
     run: (request: PackageJobRequest) => Promise<{ jobId: string }>
-    /** Subscribe to package job progress. Returns an unsubscribe function. */
     onEvent: (listener: (event: PackageJobEvent) => void) => () => void
   }
 }
