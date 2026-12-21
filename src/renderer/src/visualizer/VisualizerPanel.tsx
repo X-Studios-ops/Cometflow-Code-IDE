@@ -148,7 +148,7 @@ export function VisualizerPanel() {
         >
           <defs>
             <marker id="vis-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155" />
             </marker>
           </defs>
           <g transform={`translate(${offset.x},${offset.y}) scale(${scale})`}>
@@ -159,11 +159,11 @@ export function VisualizerPanel() {
               const to = positions.get(edge.to)
               if (!from || !to || !fromNode || !toNode) return null
               const dim = highlight && !(highlight.has(edge.from) && highlight.has(edge.to))
-              const fx = from.x + nodeWidth(edge.from) / 2
+              const fx = from.x + nodeWidth(edge.from)
               const fy = from.y + NODE_H / 2
-              const tx = to.x + nodeWidth(edge.to) / 2
+              const tx = to.x
               const ty = to.y + NODE_H / 2
-              return <line key={index} x1={fx} y1={fy} x2={tx} y2={ty} stroke="#475569" strokeWidth={2.5} opacity={dim ? 0.2 : 0.9} markerEnd="url(#vis-arrow)" />
+              return <line key={index} x1={fx} y1={fy} x2={tx} y2={ty} stroke="#334155" strokeWidth={2.5} opacity={dim ? 0.2 : 0.9} markerEnd="url(#vis-arrow)" />
             })}
             {nodes.map((node) => {
               const pos = positions.get(node.id)
