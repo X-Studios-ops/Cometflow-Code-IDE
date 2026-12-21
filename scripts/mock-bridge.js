@@ -22,7 +22,7 @@ window.cometflow = {
       ]
       return []
     },
-    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '').length }),
+    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello ${name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello ${name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '').length }),
     writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
     createFile: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
@@ -71,5 +71,7 @@ window.cometflow = {
   lsp: { start: async () => undefined, stop: async () => undefined, request: async () => null, notify: async () => undefined, onStatus: (cb) => { setTimeout(() => cb({ language: 'typescript', status: 'ready' }), 100); return () => {} }, onDiagnostics: (cb) => { setTimeout(() => cb({ uri: 'file:///src/index.ts', diagnostics: [{ severity: 1, message: 'Type error', range: { start: { line: 5, character: 0 } } }, { severity: 2, message: 'unused variable', range: { start: { line: 1, character: 6 } } }] }), 300); return () => {} } },
   eslint: { lintFile: async () => ([{ path: 'src/index.ts', severity: 'warning', message: 'no-unused-vars (no-unused-vars)', line: 2, column: 9 }]), lintProject: async () => ([{ path: 'src/index.ts', severity: 'warning', message: 'no-unused-vars (no-unused-vars)', line: 2, column: 9 }]) },
   apiKeys: { statuses: async () => ({}), save: async () => ({}), remove: async () => ({}) },
-  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} }
+  chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
+  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} },
+
 }
