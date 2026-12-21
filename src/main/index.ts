@@ -19,6 +19,7 @@ import { DeployTokenStore } from './deploy/deploy-token-store'
 import { DeployService } from './deploy/deploy-service'
 import { PackageService } from './packages/package-service'
 import { SearchService } from './search/search-service'
+import { CodebaseIndexService } from './codebase/codebase-service'
 import { EditorSessionStore } from './session/editor-session-store'
 import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
@@ -102,6 +103,7 @@ const gitService = new GitService({
   getSettings: () => settingsStore.get()
 })
 const searchService = new SearchService({ getRoot: () => projectFiles.rootPath })
+const codebaseIndexService = new CodebaseIndexService(dataDir)
 const terminalService = new TerminalService({ getRoot: () => projectFiles.rootPath, getSettings: () => settingsStore.get() })
 const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
 const logger = new AppLogger(dataDir)
@@ -150,6 +152,7 @@ if (!hasSingleInstanceLock) {
         deployTokenStore,
         deployService,
         agentService,
+        codebaseIndexService,
         formatService,
         eslintService,
         lspManager,

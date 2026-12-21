@@ -34,6 +34,14 @@ const bridge: CometflowBridge = {
     complete: (request) => ipcRenderer.invoke(IPC.autocompleteComplete, request),
     cancel: (requestId) => ipcRenderer.invoke(IPC.autocompleteCancel, requestId)
   },
+  codebase: {
+    start: () => ipcRenderer.invoke(IPC.codebaseIndexStart),
+    cancel: () => ipcRenderer.invoke(IPC.codebaseIndexCancel),
+    status: () => ipcRenderer.invoke(IPC.codebaseIndexStatus),
+    clear: () => ipcRenderer.invoke(IPC.codebaseIndexClear),
+    search: (question: string) => ipcRenderer.invoke(IPC.codebaseIndexSearch, question),
+    get: () => ipcRenderer.invoke(IPC.codebaseIndexGet)
+  },
   agent: {
     run: (request: AgentRunRequest) => ipcRenderer.invoke(IPC.agentRun, request),
     cancel: (requestId: string) => ipcRenderer.invoke(IPC.agentCancel, requestId),

@@ -1,6 +1,7 @@
 import type { ExtensionRecord } from './extensions'
 import type { ApplyPreview } from './code-apply'
 import type { AgentEvent, AgentRunRequest, AgentApplyRequest, AgentApplyResult, AgentBackupManifest } from './agent'
+import type { CodebaseIndex } from './codebase'
 import type { GitHubClientSource } from './github-client'
 import type { PackagesListing, PackageJobEvent, PackageJobRequest } from './packages'
 import type { LanguageId } from './project'
@@ -40,6 +41,12 @@ export const IPC = {
   agentRestoreCheckpoint: 'agent:restore-checkpoint',
   agentRecovery: 'agent:recovery',
   agentEvent: 'agent:event',
+  codebaseIndexStart: 'codebase:index-start',
+  codebaseIndexCancel: 'codebase:index-cancel',
+  codebaseIndexStatus: 'codebase:index-status',
+  codebaseIndexClear: 'codebase:index-clear',
+  codebaseIndexSearch: 'codebase:index-search',
+  codebaseIndexGet: 'codebase:index-get',
   clipboardWriteText: 'clipboard:write-text',
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
@@ -584,6 +591,14 @@ export interface CometflowBridge {
     restoreCheckpoint: (id: string) => Promise<void>
     recovery: () => Promise<{ checkpointId: string | null; summary: string } | null>
     onEvent: (listener: (event: AgentEvent) => void) => () => void
+  }
+  codebase: {
+    start: () => Promise<{ accepted: true }>
+    cancel: () => Promise<void>
+    status: () => Promise<{ indexed: number; total: number; ready: boolean }>
+    clear: () => Promise<void>
+    search: (question: string) => Promise<string[]>
+    get: () => Promise<CodebaseIndex | null>
   }
   models: {
     detect: () => Promise<ModelCatalogStatus>

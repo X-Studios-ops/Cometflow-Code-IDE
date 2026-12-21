@@ -34,6 +34,8 @@ import { cleanAutocompleteSuggestion, DEFAULT_AUTOCOMPLETE_MAX_CHARS } from '@sh
 import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
 import type { AgentService } from '../agent/agent-service'
+import type { CodebaseIndexService } from '../codebase/codebase-service'
+import { rankFilesForQuestion } from '@shared/codebase'
 import type { FormatService } from '../format/format-service'
 import type { EslintService } from '../lint/eslint-service'
 import type { LspManager } from '../lsp/lsp-manager'
@@ -62,6 +64,7 @@ interface RegisterIpcOptions {
   deployTokenStore: DeployTokenStore
   deployService: DeployService
   agentService: AgentService
+  codebaseIndexService: CodebaseIndexService
   formatService: FormatService
   eslintService: EslintService
   lspManager: LspManager
@@ -293,6 +296,7 @@ export function registerIpc({
   deployTokenStore,
   deployService,
   agentService,
+  codebaseIndexService,
   formatService,
   eslintService,
   lspManager,
@@ -976,6 +980,45 @@ export function registerIpc({
 
   ipcMain.handle(IPC.agentRecovery, async () => {
     return agentService.recovery()
+  })
+
+  let codebaseProgress = { indexed: 0, total: 0, ready: false }
+  ipcMain.handle(IPC.codebaseIndexStart, async () => {
+    const root = projectFiles.rootPath
+    if (!root) throw new Error('Open a folder first.')
+    codebaseIndexService.setRoot(root)
+    await codebaseIndexService.load()
+    codebaseProgress = { indexed: 0, total: 0, ready: codebaseIndexService.getIndex() !== null }
+    void codebaseIndexService.build((indexed, total) => {
+      codebaseProgress = { indexed, total, ready: indexed >= total && total > 0 }
+    }).then((index) => {
+      codebaseProgress = { indexed: codebaseProgress.total, total: codebaseProgress.total, ready: index !== null }
+    })
+    return { accepted: true as const }
+  })
+
+  ipcMain.handle(IPC.codebaseIndexCancel, () => {
+    codebaseIndexService.cancel()
+  })
+
+  ipcMain.handle(IPC.codebaseIndexStatus, () => {
+    return codebaseProgress
+  })
+
+  ipcMain.handle(IPC.codebaseIndexClear, async () => {
+    await codebaseIndexService.clear()
+    codebaseProgress = { indexed: 0, total: 0, ready: false }
+  })
+
+  ipcMain.handle(IPC.codebaseIndexSearch, (_event, raw: unknown) => {
+    const question = typeof raw === 'string' ? raw : ''
+    const index = codebaseIndexService.getIndex()
+    if (!index) return []
+    return rankFilesForQuestion(index, question, 12)
+  })
+
+  ipcMain.handle(IPC.codebaseIndexGet, () => {
+    return codebaseIndexService.getIndex()
   })
 
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())

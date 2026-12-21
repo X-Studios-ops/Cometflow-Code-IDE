@@ -1,8 +1,8 @@
-import { Bot, Cpu, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket, Wand2 } from 'lucide-react'
+import { Bot, Cpu, Database, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket, Wand2 } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -106,6 +106,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Wand2 size={20} aria-hidden="true" />
         <span className="activity-bar__label">AI</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('codebase')}
+        onClick={() => onChange('codebase')}
+        aria-current={mode === 'codebase' ? 'page' : undefined}
+        title="Codebase intelligence"
+      >
+        <Database size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Index</span>
       </button>
 
       <button

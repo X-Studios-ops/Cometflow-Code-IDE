@@ -140,8 +140,18 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
 
       if (settings.aiAutoContext) {
         try {
-          const result = await window.cometflow.project.searchFiles(false)
-          const candidates = result.files.slice(0, 50)
+          let candidatePaths: string[] = []
+          try {
+            candidatePaths = await window.cometflow.codebase.search(messageContent)
+          } catch {
+            candidatePaths = []
+          }
+          if (candidatePaths.length === 0) {
+            const result = await window.cometflow.project.searchFiles(false)
+            candidatePaths = result.files.slice(0, 50)
+          }
+          const result = { files: candidatePaths }
+          const candidates = result.files.slice(0, 12)
           const loaded = await Promise.all(
             candidates.map(async (path) => {
               if (isSensitiveContextPath(path)) return null

@@ -2,18 +2,19 @@
 
 ## Current phase
 
-Phase 2 — advanced coding agent (complete).
+Phase 3 — codebase intelligence (complete).
 
 ## Completed tasks
 
 - Phase 0 audit written to `docs/audit.md`.
 - v1.9.0 released with deploy features.
 - Phase 1 complete.
-- Phase 2 agent modes, permissions, checkpoints, recovery, retry limits, and docs added.
+- Phase 2 complete.
+- Phase 3 codebase indexer, panel, health checks, architecture outline, change impact, and repo Q&A added.
 
 ## Pending tasks
 
-- None for Phase 2.
+- None for Phase 3.
 
 ## Changed files
 
@@ -22,7 +23,7 @@ Phase 2 — advanced coding agent (complete).
 
 ## Test results
 
-- `npm run lint`, `npm run typecheck`, `npm test` (380 passed), `npm run build` passed.
+- `npm run lint`, `npm run typecheck`, `npm test` (383 passed), `npm run build` passed.
 
 ## Known issues
 
@@ -30,4 +31,4 @@ Phase 2 — advanced coding agent (complete).
 
 ## Next steps
 
-- Phase 3: codebase intelligence.
+- Phase 4: advanced editor.

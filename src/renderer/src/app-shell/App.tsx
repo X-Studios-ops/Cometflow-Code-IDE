@@ -10,6 +10,7 @@ import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { AgentPanel } from '@renderer/agent/AgentPanel'
 import { AICodingPanel } from '@renderer/ai-coding/AICodingPanel'
+import { CodebasePanel } from '@renderer/codebase/CodebasePanel'
 import { ExtensionsPanel } from '@renderer/extensions/ExtensionsPanel'
 import { DeployPanel } from '@renderer/deploy/DeployPanel'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
@@ -318,6 +319,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
                 for (const path of paths) void editor.reloadFile(path)
               }}
             />
+          </ErrorBoundary>
+        ) : mode === 'codebase' ? (
+          <ErrorBoundary label="Codebase">
+            <CodebasePanel openFilePath={editor.activeTab?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'extensions' ? (
           <ErrorBoundary label="Extensions">
