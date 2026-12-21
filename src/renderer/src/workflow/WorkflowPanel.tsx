@@ -35,7 +35,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
   }
 
   return (
-    <div className="workflow-panel">
+    <div className="panel workflow-panel">
       <header className="workflow-panel__head">
         <div>
           <h2 className="workflow-panel__title">Workflow canvas</h2>
