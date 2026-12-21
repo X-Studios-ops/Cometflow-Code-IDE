@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 5 — debugging and testing (complete).
+Phase 5 — debugging and testing (wired).
 
 ## Completed tasks
 
@@ -17,7 +17,7 @@ Phase 5 — debugging and testing (complete).
 
 ## Pending tasks
 
-- None for Phase 4.
+- None for Phase 5.
 
 ## Changed files
 

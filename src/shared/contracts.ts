@@ -121,6 +121,22 @@ export const IPC = {
   lspNotify: 'lsp:notify',
   eslintLintFile: 'eslint:lintFile',
   eslintLintProject: 'eslint:lintProject',
+  debugStart: 'debug:start',
+  debugPause: 'debug:pause',
+  debugContinue: 'debug:continue',
+  debugStepOver: 'debug:step-over',
+  debugStepInto: 'debug:step-into',
+  debugStepOut: 'debug:step-out',
+  debugStop: 'debug:stop',
+  debugSetBreakpoints: 'debug:set-breakpoints',
+  debugEvaluate: 'debug:evaluate',
+  debugEvent: 'debug:event',
+  testDiscover: 'test:discover',
+  testRunAll: 'test:run-all',
+  testRunFile: 'test:run-file',
+  testRunOne: 'test:run-one',
+  testCoverage: 'test:coverage',
+  testEvent: 'test:event',
   extensionsList: 'extensions:list',
   extensionsSetEnabled: 'extensions:set-enabled',
   extensionsReload: 'extensions:reload',
@@ -701,6 +717,25 @@ export interface CometflowBridge {
   eslint: {
     lintFile: (request: { cwd: string; filePath: string }) => Promise<unknown[]>
     lintProject: (request: { cwd: string }) => Promise<unknown[]>
+  }
+  debug: {
+    start: (request: { language: string; program?: string | null; args?: string[]; cwd?: string | null }) => Promise<{ ok: boolean }>
+    pause: () => Promise<{ ok: boolean }>
+    continue: () => Promise<{ ok: boolean }>
+    stepOver: () => Promise<{ ok: boolean }>
+    stepInto: () => Promise<{ ok: boolean }>
+    stepOut: () => Promise<{ ok: boolean }>
+    stop: () => Promise<{ ok: boolean }>
+    setBreakpoints: (path: string, lines: number[]) => Promise<{ ok: boolean }>
+    evaluate: (expression: string, frameId?: string) => Promise<{ result: string }>
+    onEvent: (listener: (event: unknown) => void) => () => void
+  }
+  testing: {
+    discover: () => Promise<{ framework: string | null; files: string[]; tests: { id: string; framework: string; file: string; name: string }[] }>
+    runAll: () => Promise<{ ok: boolean; output: string; results: { name: string; file: string | null; status: string; durationMs: number | null }[] }>
+    runFile: (path: string) => Promise<{ ok: boolean; output: string; results: { name: string; file: string | null; status: string; durationMs: number | null }[] }>
+    runOne: (name: string) => Promise<{ ok: boolean; output: string; results: { name: string; file: string | null; status: string; durationMs: number | null }[] }>
+    coverage: () => Promise<{ ok: boolean; output: string; summary: { files: number; coveredLinesPercent: number } | null }>
   }
   extensions: {
     list: () => Promise<ExtensionRecord[]>

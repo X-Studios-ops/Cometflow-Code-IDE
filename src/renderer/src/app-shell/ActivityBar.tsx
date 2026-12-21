@@ -1,8 +1,8 @@
-import { Bot, Cpu, Database, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket, Wand2 } from 'lucide-react'
+import { Bot, Bug, Cpu, Database, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket, TestTube, Wand2 } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -106,6 +106,28 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Wand2 size={20} aria-hidden="true" />
         <span className="activity-bar__label">AI</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('debug')}
+        onClick={() => onChange('debug')}
+        aria-current={mode === 'debug' ? 'page' : undefined}
+        title="Debug: run and debug programs"
+      >
+        <Bug size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Debug</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('testing')}
+        onClick={() => onChange('testing')}
+        aria-current={mode === 'testing' ? 'page' : undefined}
+        title="Testing: discover and run tests"
+      >
+        <TestTube size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Test</span>
       </button>
 
       <button

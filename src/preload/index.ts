@@ -192,6 +192,29 @@ const bridge: CometflowBridge = {
     lintFile: (request) => ipcRenderer.invoke(IPC.eslintLintFile, request),
     lintProject: (request) => ipcRenderer.invoke(IPC.eslintLintProject, request)
   },
+  debug: {
+    start: (request) => ipcRenderer.invoke(IPC.debugStart, request),
+    pause: () => ipcRenderer.invoke(IPC.debugPause),
+    continue: () => ipcRenderer.invoke(IPC.debugContinue),
+    stepOver: () => ipcRenderer.invoke(IPC.debugStepOver),
+    stepInto: () => ipcRenderer.invoke(IPC.debugStepInto),
+    stepOut: () => ipcRenderer.invoke(IPC.debugStepOut),
+    stop: () => ipcRenderer.invoke(IPC.debugStop),
+    setBreakpoints: (path, lines) => ipcRenderer.invoke(IPC.debugSetBreakpoints, path, lines),
+    evaluate: (expression, frameId) => ipcRenderer.invoke(IPC.debugEvaluate, expression, frameId),
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: unknown) => listener(payload)
+      ipcRenderer.on(IPC.debugEvent, handler)
+      return () => ipcRenderer.removeListener(IPC.debugEvent, handler)
+    }
+  },
+  testing: {
+    discover: () => ipcRenderer.invoke(IPC.testDiscover),
+    runAll: () => ipcRenderer.invoke(IPC.testRunAll),
+    runFile: (path) => ipcRenderer.invoke(IPC.testRunFile, path),
+    runOne: (name) => ipcRenderer.invoke(IPC.testRunOne, name),
+    coverage: () => ipcRenderer.invoke(IPC.testCoverage)
+  },
   lsp: {
     start: (request) => ipcRenderer.invoke(IPC.lspStart, request),
     stop: (request) => ipcRenderer.invoke(IPC.lspStop, request),

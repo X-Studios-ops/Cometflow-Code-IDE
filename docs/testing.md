@@ -10,8 +10,8 @@
 - Run all: the project's test script or `pytest`.
 - Run one file: pass the file path to the runner.
 - Run one test: pass the test name filter.
+- Coverage runs the runner coverage command when available.
 
-## Coverage
+## Notes
 
-- Run the runner's coverage command when available.
-- Summary comes from the runner report file; no numbers are invented.
+- Output comes from the real runner. Numbers come from the report.

@@ -36,6 +36,8 @@ import type { TerminalService } from '../terminal/terminal-service'
 import type { AgentService } from '../agent/agent-service'
 import type { CodebaseIndexService } from '../codebase/codebase-service'
 import { rankFilesForQuestion } from '@shared/codebase'
+import type { DebugService } from '../debug/debug-service'
+import type { TestService } from '../testing/test-service'
 import type { FormatService } from '../format/format-service'
 import type { EslintService } from '../lint/eslint-service'
 import type { LspManager } from '../lsp/lsp-manager'
@@ -65,6 +67,8 @@ interface RegisterIpcOptions {
   deployService: DeployService
   agentService: AgentService
   codebaseIndexService: CodebaseIndexService
+  debugService: DebugService
+  testService: TestService
   formatService: FormatService
   eslintService: EslintService
   lspManager: LspManager
@@ -297,6 +301,8 @@ export function registerIpc({
   deployService,
   agentService,
   codebaseIndexService,
+  debugService,
+  testService,
   formatService,
   eslintService,
   lspManager,
@@ -614,6 +620,7 @@ export function registerIpc({
 
   ipcMain.handle(IPC.projectClose, () => {
     terminalService.killAll()
+    void debugService.stop()
     projectFiles.close()
   })
 
@@ -1113,6 +1120,51 @@ export function registerIpc({
     await extensionManager.runCommand(raw)
   })
 
+  ipcMain.handle(IPC.debugStart, async (event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The debug request is not valid.')
+    const language = (raw.language === 'python' ? 'python' : 'node') as 'node' | 'python'
+    const request = {
+      language,
+      program: typeof raw.program === 'string' ? raw.program : null,
+      args: Array.isArray(raw.args) ? raw.args.filter((item): item is string => typeof item === 'string') : [],
+      cwd: typeof raw.cwd === 'string' ? raw.cwd : null
+    }
+    await debugService.start(request, (debugEvent) => {
+      if (!event.sender.isDestroyed()) event.sender.send(IPC.debugEvent, debugEvent)
+    })
+    return { ok: true }
+  })
+  ipcMain.handle(IPC.debugPause, async () => { await debugService.pause(); return { ok: true } })
+  ipcMain.handle(IPC.debugContinue, async () => { await debugService.continue(); return { ok: true } })
+  ipcMain.handle(IPC.debugStepOver, async () => { await debugService.stepOver(); return { ok: true } })
+  ipcMain.handle(IPC.debugStepInto, async () => { await debugService.stepInto(); return { ok: true } })
+  ipcMain.handle(IPC.debugStepOut, async () => { await debugService.stepOut(); return { ok: true } })
+  ipcMain.handle(IPC.debugStop, async () => { await debugService.stop(); return { ok: true } })
+  ipcMain.handle(IPC.debugSetBreakpoints, async (_event, rawPath: unknown, rawLines: unknown) => {
+    if (typeof rawPath !== 'string') throw new Error('The breakpoint path is not valid.')
+    if (!Array.isArray(rawLines)) throw new Error('The breakpoint lines are not valid.')
+    const lines = rawLines.filter((item): item is number => typeof item === 'number' && Number.isInteger(item))
+    await debugService.setBreakpoints(rawPath, lines)
+    return { ok: true }
+  })
+  ipcMain.handle(IPC.debugEvaluate, async (_event, rawExpression: unknown, rawFrameId: unknown) => {
+    if (typeof rawExpression !== 'string' || rawExpression.length === 0) throw new Error('The expression is not valid.')
+    const frameId = typeof rawFrameId === 'string' ? rawFrameId : undefined
+    return { result: await debugService.evaluate(rawExpression, frameId) }
+  })
+
+  ipcMain.handle(IPC.testDiscover, async () => testService.discover())
+  ipcMain.handle(IPC.testRunAll, async () => testService.runAll())
+  ipcMain.handle(IPC.testRunFile, async (_event, rawPath: unknown) => {
+    if (typeof rawPath !== 'string' || rawPath.length === 0) throw new Error('The test file is not valid.')
+    return testService.runFile(rawPath)
+  })
+  ipcMain.handle(IPC.testRunOne, async (_event, rawName: unknown) => {
+    if (typeof rawName !== 'string' || rawName.length === 0) throw new Error('The test name is not valid.')
+    return testService.runOne(rawName)
+  })
+  ipcMain.handle(IPC.testCoverage, async () => testService.coverage())
+
   return () => {
     for (const chat of activeChats.values()) chat.controller.abort()
     activeChats.clear()
@@ -1123,6 +1175,7 @@ export function registerIpc({
     busySenders.clear()
     githubAuth.dispose()
     terminalService.killAll()
+    void debugService.stop()
     projectFiles.close()
 
     for (const channel of [

@@ -20,6 +20,9 @@ import { DeployService } from './deploy/deploy-service'
 import { PackageService } from './packages/package-service'
 import { SearchService } from './search/search-service'
 import { CodebaseIndexService } from './codebase/codebase-service'
+import { DebugService } from './debug/debug-service'
+import { NodeDebugAdapter, PythonDebugAdapter } from './debug/debug-adapters'
+import { TestService } from './testing/test-service'
 import { EditorSessionStore } from './session/editor-session-store'
 import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
@@ -105,6 +108,11 @@ const gitService = new GitService({
 const searchService = new SearchService({ getRoot: () => projectFiles.rootPath })
 const codebaseIndexService = new CodebaseIndexService(dataDir)
 const terminalService = new TerminalService({ getRoot: () => projectFiles.rootPath, getSettings: () => settingsStore.get() })
+const debugService = new DebugService({
+  getRoot: () => projectFiles.rootPath,
+  createAdapter: (language) => (language === 'python' ? new PythonDebugAdapter() : new NodeDebugAdapter())
+})
+const testService = new TestService({ getRoot: () => projectFiles.rootPath })
 const packageService = new PackageService({ getRoot: () => projectFiles.rootPath })
 const logger = new AppLogger(dataDir)
 
@@ -156,6 +164,8 @@ if (!hasSingleInstanceLock) {
         formatService,
         eslintService,
         lspManager,
+        debugService,
+        testService,
         logger,
         extensionManager
       })
