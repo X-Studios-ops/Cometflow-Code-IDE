@@ -8,6 +8,7 @@ import { GitHubAuthService } from './github/github-auth'
 import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
+import { AgentService } from './agent/agent-service'
 import { ModelManager } from './model-manager/model-manager'
 import { ApiKeyStore } from './ai-keys/api-key-store'
 import { PackageService } from './packages/package-service'
@@ -38,6 +39,13 @@ const editorSessionStore = new EditorSessionStore(new JsonFile(join(dataDir, 'ed
 const projectFiles = new ProjectFiles()
 const apiKeyStore = new ApiKeyStore(new JsonFile(join(dataDir, 'api-keys.json')), electronSafeStorageCipher)
 const modelManager = new ModelManager(settingsStore, apiKeyStore)
+const agentService = new AgentService({
+  getRoot: () => projectFiles.rootPath,
+  projectFiles,
+  modelManager,
+  settingsStore,
+  backupDir: join(dataDir, 'agent-backups')
+})
 
 // GitHub sign-in: the token is stored encrypted with Electron safeStorage.
 const githubTokenStore = new GitHubTokenStore(
@@ -105,6 +113,7 @@ if (!hasSingleInstanceLock) {
         terminalService,
         packageService,
         apiKeyStore,
+        agentService,
         logger
       })
       openMainWindow()

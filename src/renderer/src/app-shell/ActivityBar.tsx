@@ -1,8 +1,8 @@
-import { Cpu, Files, GitBranch, MessageSquare, Package } from 'lucide-react'
+import { Bot, Cpu, Files, GitBranch, MessageSquare, Package } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -73,6 +73,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <MessageSquare size={20} aria-hidden="true" />
         <span className="activity-bar__label">Chat</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('agent')}
+        onClick={() => onChange('agent')}
+        aria-current={mode === 'agent' ? 'page' : undefined}
+        title="Agent: propose multi-file changes for review"
+      >
+        <Bot size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Agent</span>
       </button>
     </nav>
   )

@@ -8,6 +8,7 @@ import type { ApplyCodeRequest } from '@renderer/chat/MarkdownContent'
 import { Composer } from '@renderer/chat/Composer'
 import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
+import { AgentPanel } from '@renderer/agent/AgentPanel'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
 import { GitHubPanel } from '@renderer/github/GitHubPanel'
 import { ModelsPanel } from '@renderer/models/ModelsPanel'
@@ -261,7 +262,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
       catalog.models.length === 0
         ? 'No models installed yet. Pull one with Ollama, then refresh the model picker.'
         : 'Choose an installed model from the picker to start.'
-  } else if (isCloudModel && selectedModel) {
   } else if (!selectedModelInstalled) {
     blockedReason = `The selected model "${selectedModel}" is not installed. Choose another model.`
   }
@@ -303,6 +303,17 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'models' ? (
           <ErrorBoundary label="Models">
             <ModelsPanel settings={settings} selectedModel={settings.selectedModel} onSelectModel={handleSelectModel} />
+          </ErrorBoundary>
+        ) : mode === 'agent' ? (
+          <ErrorBoundary label="Agent">
+            <AgentPanel
+              folderPath={editor.folder?.path ?? null}
+              openFilePath={editor.activeTab?.path ?? null}
+              settingsModel={settings.selectedModel}
+              onFilesChanged={(paths) => {
+                for (const path of paths) void editor.reloadFile(path)
+              }}
+            />
           </ErrorBoundary>
         ) : mode === 'packages' ? (
           <ErrorBoundary label="Packages">

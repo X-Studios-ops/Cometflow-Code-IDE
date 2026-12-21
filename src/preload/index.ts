@@ -1,11 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import {
-  IPC,
-  type ChatStreamEvent,
-  type CometflowBridge,
-  type GitCloneProgress,
-  type ModelPullEvent
-} from '@shared/contracts'
+import { IPC, type ChatStreamEvent, type CometflowBridge, type GitCloneProgress, type ModelPullEvent } from '@shared/contracts'
+import type { AgentEvent, AgentRunRequest, AgentApplyRequest } from '@shared/agent'
 import type { PackageJobEvent } from '@shared/packages'
 import type { TerminalEvent } from '@shared/terminal'
 
@@ -38,6 +33,21 @@ const bridge: CometflowBridge = {
   autocomplete: {
     complete: (request) => ipcRenderer.invoke(IPC.autocompleteComplete, request),
     cancel: (requestId) => ipcRenderer.invoke(IPC.autocompleteCancel, requestId)
+  },
+  agent: {
+    run: (request: AgentRunRequest) => ipcRenderer.invoke(IPC.agentRun, request),
+    cancel: (requestId: string) => ipcRenderer.invoke(IPC.agentCancel, requestId),
+    apply: (request: AgentApplyRequest) => ipcRenderer.invoke(IPC.agentApply, request),
+    undo: () => ipcRenderer.invoke(IPC.agentUndo),
+    onEvent: (listener: (event: AgentEvent) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: AgentEvent): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC.agentEvent, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC.agentEvent, handler)
+      }
+    }
   },
   models: {
     detect: () => ipcRenderer.invoke(IPC.modelsDetect),

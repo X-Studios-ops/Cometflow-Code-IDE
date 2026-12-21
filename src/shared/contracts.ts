@@ -1,4 +1,5 @@
 import type { ApplyPreview } from './code-apply'
+import type { AgentEvent, AgentRunRequest, AgentApplyRequest, AgentApplyResult } from './agent'
 import type { GitHubClientSource } from './github-client'
 import type { PackagesListing, PackageJobEvent, PackageJobRequest } from './packages'
 import type { LanguageId } from './project'
@@ -25,6 +26,11 @@ export const IPC = {
   cloudModelsList: 'cloud-models:list',
   autocompleteComplete: 'autocomplete:complete',
   autocompleteCancel: 'autocomplete:cancel',
+  agentRun: 'agent:run',
+  agentCancel: 'agent:cancel',
+  agentApply: 'agent:apply',
+  agentUndo: 'agent:undo',
+  agentEvent: 'agent:event',
   clipboardWriteText: 'clipboard:write-text',
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
@@ -460,6 +466,13 @@ export interface CometflowBridge {
       maxChars: number
     }) => Promise<{ suggestion: string }>
     cancel: (requestId: string) => Promise<void>
+  }
+  agent: {
+    run: (request: AgentRunRequest) => Promise<{ accepted: true }>
+    cancel: (requestId: string) => Promise<void>
+    apply: (request: AgentApplyRequest) => Promise<AgentApplyResult>
+    undo: () => Promise<void>
+    onEvent: (listener: (event: AgentEvent) => void) => () => void
   }
   models: {
     detect: () => Promise<ModelCatalogStatus>

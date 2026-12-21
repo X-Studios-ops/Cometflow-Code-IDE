@@ -1,0 +1,412 @@
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import {
+  AGENT_MAX_CONTEXT_CHARS,
+  AGENT_MAX_CONTEXT_FILES,
+  AGENT_MAX_FILE_CONTEXT_CHARS,
+  buildAgentFileDiff,
+  extractImportSpecifiers,
+  extractNamedPaths,
+  formatAgentContext,
+  isBlockedContextPath,
+  isEnvFilePath,
+  isSafeAgentPath,
+  parseAgentPlan,
+  resolveRelativeImport,
+  type AgentBackupEntry,
+  type AgentBackupManifest,
+  type AgentEvent,
+  type AgentFileDiff,
+  type AgentOperation,
+  type AgentPlan,
+  type AgentScope,
+  type AgentRunRequest,
+  type AgentApplyResult
+} from '@shared/agent'
+import { createLineDiff } from '@shared/code-apply'
+import { isIgnoredFolderName } from '@shared/project'
+import type { ProjectFiles } from '../files/file-service'
+import type { ModelManager } from '../model-manager/model-manager'
+import type { SettingsStore } from '../settings/settings-store'
+
+interface AgentServiceOptions {
+  getRoot: () => string | null
+  projectFiles: ProjectFiles
+  modelManager: ModelManager
+  settingsStore: SettingsStore
+  backupDir: string
+}
+
+
+const AGENT_SYSTEM_PROMPT =
+  'You are a coding agent inside Cometflow IDE. Read the task and the provided files. ' +
+  'Return strict JSON only, with no Markdown outside the JSON. ' +
+  'The JSON shape is {"summary":"short plain words","operations":[{"path":"relative/path","action":"create|update|delete","content":"full file content or null for delete"}]}. ' +
+  'Use relative paths only. Never change files outside the open folder, .git, or node_modules. ' +
+  'For update and create, provide the complete new file content. For delete, set content to null. ' +
+  'Keep changes minimal and correct.'
+
+export class AgentService {
+  private lastBackup: AgentBackupManifest | null = null
+  private readonly backups = new Map<string, AgentBackupManifest>()
+
+  constructor(private readonly options: AgentServiceOptions) {}
+
+  async run(request: AgentRunRequest, signal: AbortSignal, onEvent: (event: AgentEvent) => void): Promise<void> {
+    const root = this.options.getRoot()
+    if (!root) {
+      onEvent({ requestId: request.requestId, type: 'error', message: 'Open a folder first.' })
+      return
+    }
+
+    if (!request.prompt.trim()) {
+      onEvent({ requestId: request.requestId, type: 'error', message: 'Enter a task for the agent.' })
+      return
+    }
+
+    onEvent({ requestId: request.requestId, type: 'status', status: 'thinking' })
+
+    let contextText: string
+    try {
+      onEvent({ requestId: request.requestId, type: 'status', status: 'reading' })
+      const gathered = await this.gatherContext(request, signal)
+      contextText = formatAgentContext(gathered.files, gathered.outline)
+    } catch (error) {
+      onEvent({
+        requestId: request.requestId,
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Could not read project files.'
+      })
+      return
+    }
+
+    const settings = await this.options.settingsStore.get()
+    const model = settings.selectedModel
+    if (!model) {
+      onEvent({ requestId: request.requestId, type: 'error', message: 'Choose a model first.' })
+      return
+    }
+
+    let providerContext
+    try {
+      providerContext = await this.options.modelManager.prepareChat()
+    } catch (error) {
+      onEvent({
+        requestId: request.requestId,
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Could not prepare the model.'
+      })
+      return
+    }
+
+    const userPrompt = [
+      `Task: ${request.prompt.trim()}`,
+      `Scope: ${request.scope}${request.scopePath ? ` (${request.scopePath})` : ''}`,
+      request.openFilePath ? `Open file: ${request.openFilePath}` : '',
+      '',
+      'Context:',
+      contextText
+    ]
+      .filter((line) => line !== '')
+      .join('\n')
+
+    const messages = [
+      { role: 'system' as const, content: AGENT_SYSTEM_PROMPT },
+      { role: 'user' as const, content: userPrompt }
+    ]
+
+    let output = ''
+    try {
+      await providerContext.provider.streamChat(
+        { model, messages, temperature: Math.min(settings.temperature, 0.4) },
+        signal,
+        (delta) => {
+          output += delta
+        }
+      )
+    } catch (error) {
+      if (signal.aborted) {
+        onEvent({ requestId: request.requestId, type: 'error', message: 'Stopped.' })
+        return
+      }
+      onEvent({
+        requestId: request.requestId,
+        type: 'error',
+        message: error instanceof Error ? error.message : 'The model request failed.'
+      })
+      return
+    }
+
+    if (signal.aborted) {
+      onEvent({ requestId: request.requestId, type: 'error', message: 'Stopped.' })
+      return
+    }
+
+    let plan: AgentPlan
+    try {
+      plan = parseAgentPlan(output)
+    } catch (error) {
+      onEvent({
+        requestId: request.requestId,
+        type: 'error',
+        message: error instanceof Error ? error.message : 'The agent reply was invalid.',
+        retryable: true
+      })
+      return
+    }
+
+    const diffs: AgentFileDiff[] = []
+    for (const operation of plan.operations) {
+      let oldText: string | null
+      try {
+        const opened = await this.options.projectFiles.readFile(operation.path)
+        oldText = opened.content
+      } catch {
+        oldText = null
+      }
+      const newText = operation.action === 'delete' ? '' : (operation.content ?? '')
+      diffs.push(buildAgentFileDiff(operation.path, operation.action, oldText, newText))
+    }
+
+    onEvent({ requestId: request.requestId, type: 'status', status: 'ready' })
+    onEvent({ requestId: request.requestId, type: 'plan', plan, diffs })
+  }
+
+  async apply(
+    plan: AgentPlan,
+    approvedPaths: string[],
+    onEvent: (event: AgentEvent) => void,
+    requestId: string
+  ): Promise<AgentApplyResult> {
+    const root = this.options.getRoot()
+    if (!root) throw new Error('Open a folder first.')
+
+    const approved = new Set(approvedPaths)
+    const operations = plan.operations.filter((operation) => approved.has(operation.path) && isSafeAgentPath(operation.path))
+    if (operations.length === 0) {
+      throw new Error('Choose at least one file to apply.')
+    }
+
+    onEvent({ requestId, type: 'status', status: 'applying' })
+
+    const backupEntries: AgentBackupEntry[] = []
+    for (const operation of operations) {
+      let existed: boolean
+      let content: string | null
+      try {
+        const opened = await this.options.projectFiles.readFile(operation.path)
+        existed = true
+        content = opened.content
+      } catch {
+        existed = false
+        content = null
+      }
+      backupEntries.push({ path: operation.path, existed, content })
+    }
+
+    let filesChanged = 0
+    let additions = 0
+    let deletions = 0
+    const changed: string[] = []
+
+    for (const operation of operations) {
+      if (operation.action === 'delete') {
+        try {
+          await this.options.projectFiles.remove(operation.path)
+        } catch {
+          // Keep going with the remaining files.
+        }
+        const oldText = backupEntries.find((entry) => entry.path === operation.path)?.content ?? null
+        const count = createLineDiff(operation.path, oldText, '')
+        deletions += count.deletions
+      } else {
+        const content = operation.content ?? ''
+        await this.options.projectFiles.applyWrite(operation.path, content)
+        const oldText = backupEntries.find((entry) => entry.path === operation.path)?.content ?? null
+        const count = createLineDiff(operation.path, oldText, content)
+        additions += count.additions
+        deletions += count.deletions
+      }
+      filesChanged += 1
+      changed.push(operation.path)
+    }
+
+    const manifest: AgentBackupManifest = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      createdAt: Date.now(),
+      summary: plan.summary,
+      entries: backupEntries
+    }
+    this.lastBackup = manifest
+    this.backups.set(manifest.id, manifest)
+    await this.persistBackup(manifest)
+
+    onEvent({ requestId, type: 'status', status: 'done' })
+    return { filesChanged, additions, deletions, files: changed }
+  }
+
+  async undoLast(): Promise<void> {
+    const manifest = this.lastBackup
+    if (!manifest) {
+      throw new Error('There is no agent change to undo.')
+    }
+
+    for (const entry of manifest.entries) {
+      if (entry.existed) {
+        await this.options.projectFiles.applyWrite(entry.path, entry.content ?? '')
+      } else {
+        try {
+          await this.options.projectFiles.remove(entry.path)
+        } catch {
+          // The file may already be gone.
+        }
+      }
+    }
+
+    this.lastBackup = null
+    this.backups.delete(manifest.id)
+    await rm(this.backupPath(manifest.id), { force: true }).catch(() => undefined)
+  }
+
+  hasUndo(): boolean {
+    return this.lastBackup !== null
+  }
+
+  private async gatherContext(
+    request: AgentRunRequest,
+    signal: AbortSignal
+  ): Promise<{ files: { path: string; content: string }[]; outline: string[] }> {
+    const files = new Map<string, string>()
+    let totalChars = 0
+
+    const tryAdd = async (relativePath: string): Promise<void> => {
+      if (signal.aborted) throw new Error('Stopped.')
+      const normalized = relativePath.replace(/\\/g, '/').trim()
+      if (!normalized || isBlockedContextPath(normalized)) return
+      if (files.has(normalized)) return
+      if (files.size >= AGENT_MAX_CONTEXT_FILES) return
+
+      // Explicit .env request is a hard stop.
+      if (isEnvFilePath(normalized)) {
+        throw new Error('The agent cannot include .env files. Remove them from the request and try again.')
+      }
+
+      let content: string
+      try {
+        const opened = await this.options.projectFiles.readFile(normalized)
+        content = opened.content
+      } catch {
+        return
+      }
+
+      if (content.length > AGENT_MAX_FILE_CONTEXT_CHARS) {
+        content = content.slice(0, AGENT_MAX_FILE_CONTEXT_CHARS)
+      }
+      if (totalChars + content.length > AGENT_MAX_CONTEXT_CHARS) {
+        return
+      }
+      files.set(normalized, content)
+      totalChars += content.length
+    }
+
+    // Open file first.
+    if (request.openFilePath) {
+      await tryAdd(request.openFilePath)
+      const openContent = files.get(request.openFilePath.replace(/\\/g, '/').trim())
+      if (openContent) {
+        for (const specifier of extractImportSpecifiers(openContent)) {
+          const resolved = resolveRelativeImport(request.openFilePath, specifier)
+          if (!resolved) continue
+          // Try the path as-is and with common extensions.
+          const candidates = [resolved, `${resolved}.ts`, `${resolved}.tsx`, `${resolved}.js`, `${resolved}.jsx`, `${resolved}.json`, `${resolved}/index.ts`, `${resolved}/index.js`]
+          for (const candidate of candidates) {
+            await tryAdd(candidate)
+          }
+        }
+      }
+    }
+
+    // Files named in the prompt.
+    for (const named of extractNamedPaths(request.prompt)) {
+      await tryAdd(named)
+    }
+
+    // Scope handling.
+    if (request.scope === 'file') {
+      if (request.scopePath) await tryAdd(request.scopePath)
+    } else if (request.scope === 'folder' && request.scopePath) {
+      await this.addFolderFiles(request.scopePath, tryAdd, signal)
+    } else {
+      // Project scope: add a small outline only.
+    }
+
+    // Env guard: if the user named an env file, stop.
+    for (const named of extractNamedPaths(request.prompt)) {
+      if (isEnvFilePath(named)) {
+        throw new Error('The agent cannot include .env files. Remove them from the request and try again.')
+      }
+    }
+    if (request.scopePath && isEnvFilePath(request.scopePath)) {
+      throw new Error('The agent cannot include .env files. Remove them from the request and try again.')
+    }
+    if (request.openFilePath && isEnvFilePath(request.openFilePath)) {
+      throw new Error('The agent cannot include .env files. Remove them from the request and try again.')
+    }
+
+    // Project outline.
+    let outline: string[]
+    try {
+      const result = await this.options.projectFiles.searchFiles(false)
+      outline = result.files.filter((path) => !isBlockedContextPath(path)).slice(0, 120)
+    } catch {
+      outline = []
+    }
+
+    // For folder scope, also include outline of that folder.
+    if (request.scope === 'folder' && request.scopePath) {
+      outline = outline.filter((path) => path === request.scopePath || path.startsWith(`${request.scopePath}/`))
+    }
+    if (request.scope === 'file' && request.openFilePath) {
+      outline = [request.openFilePath]
+    }
+
+    return { files: [...files.entries()].map(([path, content]) => ({ path, content })), outline }
+  }
+
+  private async addFolderFiles(folder: string, tryAdd: (path: string) => Promise<void>, signal: AbortSignal): Promise<void> {
+    const normalizedFolder = folder.replace(/\\/g, '/').trim()
+    let entries: { name: string; kind: 'file' | 'directory' }[]
+    try {
+      entries = await this.options.projectFiles.list(normalizedFolder, false)
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (signal.aborted) throw new Error('Stopped.')
+      const child = normalizedFolder === '' ? entry.name : `${normalizedFolder}/${entry.name}`
+      if (entry.kind === 'directory') {
+        if (isIgnoredFolderName(entry.name)) continue
+        await this.addFolderFiles(child, tryAdd, signal)
+      } else {
+        await tryAdd(child)
+      }
+    }
+  }
+
+  private backupPath(id: string): string {
+    return join(this.options.backupDir, `agent-backup-${id}.json`)
+  }
+
+  private async persistBackup(manifest: AgentBackupManifest): Promise<void> {
+    try {
+      await mkdir(this.options.backupDir, { recursive: true })
+      await writeFile(this.backupPath(manifest.id), JSON.stringify(manifest), 'utf8')
+      // Keep a pointer to the latest backup.
+      await writeFile(join(this.options.backupDir, 'agent-last-backup.json'), JSON.stringify({ id: manifest.id }), 'utf8')
+    } catch {
+      // Backup persistence is best effort; in-memory undo still works.
+    }
+  }
+}
+
+export type { AgentPlan, AgentOperation, AgentFileDiff, AgentScope, AgentEvent }

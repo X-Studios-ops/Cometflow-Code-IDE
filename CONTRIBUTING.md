@@ -105,6 +105,20 @@ Then test by hand with Ollama running and stopped:
 - Source Control remote: **Push**, **Pull**, **Fetch**, and **Sync** against a real remote. Change the same file in two clones to create a conflict and confirm Pull reports the conflict, lists the files, and **Abort merge** asks first.
 - Source Control branches and history: create a branch, switch branches, check out a remote-only branch, and pull the latest. Select commits in History and confirm author, time, message, and changed files.
 
+## Agent mode manual test checklist
+
+- Open **Agent** from the activity bar. With no folder open, confirm it says to open a folder first. With no model selected, confirm it says to choose a model.
+- Enter a task and run with scope Whole project. Confirm status shows Thinking, then Reading files, then Ready to review.
+- Confirm the plan summary and a list of proposed files appear, each with new/edited/deleted, diff, and + / - counts.
+- Uncheck one file, use Reject all, then Approve all; confirm checkboxes behave.
+- Apply approved and confirm only checked files change on disk, clean open tabs reload, and dirty tabs are left alone.
+- Confirm the summary shows files changed and lines added/removed.
+- Run Undo last agent change, confirm the dialog, and verify files restore.
+- Cancel a run while it is thinking or reading and confirm nothing changes.
+- Include a task that names a `.env` file and confirm the agent stops with a clear warning.
+- Try a reply that is not valid JSON (for example by using a very small model) and confirm a readable error with Retry appears and nothing is applied.
+- Confirm no files under `node_modules`, `.git`, `dist`, or `build` are proposed or sent to the model.
+
 ## Style
 
 - TypeScript strict mode is on. Avoid `any`.

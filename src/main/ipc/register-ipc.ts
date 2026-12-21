@@ -30,6 +30,8 @@ import { requestOllamaCompletion } from '../ai-providers/ollama-autocomplete'
 import { cleanAutocompleteSuggestion, DEFAULT_AUTOCOMPLETE_MAX_CHARS } from '@shared/autocomplete'
 import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
+import type { AgentService } from '../agent/agent-service'
+import type { AgentPlan, AgentEvent } from '@shared/agent'
 import type { AppLogger } from '../logging/logger'
 import type { WorkspaceStore } from '../workspace/workspace-store'
 
@@ -50,6 +52,7 @@ interface RegisterIpcOptions {
   terminalService: TerminalService
   packageService: PackageService
   apiKeyStore: ApiKeyStore
+  agentService: AgentService
   logger: AppLogger
 }
 
@@ -231,11 +234,13 @@ export function registerIpc({
   terminalService,
   packageService,
   apiKeyStore,
+  agentService,
   logger
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
   const activeAutocompletes = new Map<string, AbortController>()
+  const activeAgents = new Map<string, AbortController>()
   const busySenders = new Set<number>()
 
   const runChat = async (
@@ -647,6 +652,68 @@ export function registerIpc({
     if (controller) controller.abort()
   })
 
+  ipcMain.handle(IPC.agentRun, async (event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The agent request is not valid.')
+    const requestId = readString(raw.requestId, 'request id', 100)
+    const prompt = readString(raw.prompt, 'task', 100_000, true)
+    if (prompt.trim().length === 0) throw new Error('Enter a task for the agent.')
+    const scopeRaw = raw.scope
+    if (scopeRaw !== 'project' && scopeRaw !== 'folder' && scopeRaw !== 'file') {
+      throw new Error('The agent scope is not valid.')
+    }
+    const scope = scopeRaw
+    const scopePath =
+      raw.scopePath === null || raw.scopePath === undefined
+        ? null
+        : readString(raw.scopePath, 'scope path', MAX_PATH_LENGTH, true)
+    const openFilePath =
+      raw.openFilePath === null || raw.openFilePath === undefined
+        ? null
+        : readString(raw.openFilePath, 'open file', MAX_PATH_LENGTH, true)
+
+    const sender = event.sender
+    const controller = new AbortController()
+    activeAgents.set(requestId, controller)
+    const emit = (payload: unknown) => {
+      if (!sender.isDestroyed()) sender.send(IPC.agentEvent, payload)
+    }
+
+    void agentService
+      .run({ requestId, prompt, scope, scopePath, openFilePath }, controller.signal, emit as (event: AgentEvent) => void)
+      .finally(() => {
+        if (activeAgents.get(requestId) === controller) activeAgents.delete(requestId)
+      })
+
+    return { accepted: true as const }
+  })
+
+  ipcMain.handle(IPC.agentCancel, (_event, raw: unknown) => {
+    if (typeof raw !== 'string' || raw.length > 100) return
+    const controller = activeAgents.get(raw)
+    if (controller) controller.abort()
+  })
+
+  ipcMain.handle(IPC.agentApply, async (event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The agent apply request is not valid.')
+    const requestId = readString(raw.requestId, 'request id', 100)
+    const planRaw = raw.plan
+    if (!isRecord(planRaw) || typeof planRaw.summary !== 'string' || !Array.isArray(planRaw.operations)) {
+      throw new Error('The agent plan is not valid.')
+    }
+    const plan = planRaw as unknown as AgentPlan
+    const approvedPaths = readStringArray(raw.approvedPaths, 'approved files', 1000)
+    const sender = event.sender
+    const emit = (payload: unknown) => {
+      if (!sender.isDestroyed()) sender.send(IPC.agentEvent, payload)
+    }
+    return await agentService.apply(plan, approvedPaths, emit as (event: AgentEvent) => void, requestId)
+  })
+
+  ipcMain.handle(IPC.agentUndo, async () => {
+    await agentService.undoLast()
+    return { ok: true as const }
+  })
+
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())
   ipcMain.handle(IPC.editorSessionSave, (_event, raw: unknown) => editorSessionStore.save(raw))
 
@@ -727,6 +794,8 @@ export function registerIpc({
   return () => {
     for (const chat of activeChats.values()) chat.controller.abort()
     activeChats.clear()
+    for (const controller of activeAgents.values()) controller.abort()
+    activeAgents.clear()
     busySenders.clear()
     githubAuth.dispose()
     terminalService.killAll()
@@ -802,7 +871,11 @@ export function registerIpc({
       IPC.apiKeysVerify,
       IPC.cloudModelsList,
       IPC.autocompleteComplete,
-      IPC.autocompleteCancel
+      IPC.autocompleteCancel,
+      IPC.agentRun,
+      IPC.agentCancel,
+      IPC.agentApply,
+      IPC.agentUndo
     ]) {
       ipcMain.removeHandler(channel)
     }

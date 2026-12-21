@@ -19,6 +19,7 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 - A Models panel: detects Ollama, lists installed models, and offers a curated free catalogue with one-click pull, delete, and a hardware hint.
 - Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
+- Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
 
 GitHub sign-in works out of the box: the app ships with Cometflow's public GitHub OAuth client ID, so you do not need to create an OAuth app.
 
@@ -31,7 +32,7 @@ Cometflow can use cloud models beside local Ollama models. Open **Settings → A
 - You can also type a model id that is not in the list.
 - If a key stops working during a chat, Cometflow shows a clear message and you can switch back to an Ollama model.
 
-Not built yet: tool use or autonomous AI edits in the editor, model downloads inside the app, and providers other than Ollama.
+Not built yet: model downloads inside the app, and providers other than Ollama.
 
 ## Screenshots
 

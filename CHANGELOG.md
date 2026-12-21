@@ -2,6 +2,14 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 1.3.0 - 2026-12-21
+
+- AI agent mode: one prompt proposes multi-file changes.
+- Per-file diff review with approve/skip, approve all, and reject all.
+- Safe apply with backups and undo last agent change.
+- Context gathering with ignore rules and .env blocking.
+- Strict JSON validation with retry on parse failure.
+
 ## 1.2.0 - 2026-12-21
 
 - Inline AI autocomplete (ghost text) using a free local Ollama model.
