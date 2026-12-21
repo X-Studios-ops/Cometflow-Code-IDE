@@ -1,8 +1,8 @@
-import { Bot, Bug, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Package, Puzzle, Rocket, Table, TestTube, Wand2 } from 'lucide-react'
+import { Bot, Bug, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Package, Puzzle, Rocket, Table, TestTube, Wand2, Wrench } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -172,6 +172,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Table size={20} aria-hidden="true" />
         <span className="activity-bar__label">Data</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('tools')}
+        onClick={() => onChange('tools')}
+        aria-current={mode === 'tools' ? 'page' : undefined}
+        title="Tools: docker, wsl, ssh and sftp"
+      >
+        <Wrench size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Tools</span>
       </button>
 
       <button
