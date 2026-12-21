@@ -97,9 +97,21 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 
 async function shoot(name, fn, theme = 'dark') {
   const page = await context.newPage()
+  const consoleMessages = []
+  page.on('console', (msg) => consoleMessages.push(`[${msg.type()}] ${msg.text()}`))
+  page.on('pageerror', (err) => consoleMessages.push(`[pageerror] ${err.message}`))
   await page.addInitScript(mockBridge)
   await page.goto('file://' + join(root, 'out', 'renderer', 'index.html'))
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(2000)
+  const state = await page.evaluate(() => ({
+    rootHtmlLength: document.getElementById('root')?.innerHTML?.length ?? -1,
+    rootChildCount: document.getElementById('root')?.childElementCount ?? -1,
+    appShell: !!document.querySelector('.app'),
+    splash: !!document.querySelector('.splash'),
+    bodyText: (document.body?.innerText || '').slice(0, 300)
+  }))
+  console.log('DIAG', name, JSON.stringify(state))
+  console.log('CONSOLE', name, JSON.stringify(consoleMessages))
   if (theme === 'light') {
     await page.evaluate(() => { document.documentElement.dataset.appTheme = 'light'; document.documentElement.classList.remove('app-theme--dark') })
   }
