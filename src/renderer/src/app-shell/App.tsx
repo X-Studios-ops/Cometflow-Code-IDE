@@ -32,11 +32,6 @@ interface WorkspaceAppProps {
   saveSettings: (next: AppSettings) => Promise<AppSettings>
 }
 
-/**
- * The working app, mounted once settings are loaded. Holds the workspace,
- * model catalog, chat controller, and editor state together so switching
- * chats, models, or views never drops work in progress.
- */
 function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   const [mode, setMode] = useState<WorkspaceMode>('chat')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -71,7 +66,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   const chat = useChat(settings, workspace)
   const { activeStream, send: sendMessage, stop: stopStream } = chat
 
-  // The editor state lives here so switching to Chat keeps open tabs, buffers, and the folder.
   const editor = useEditorWorkspace({
     showIgnoredFolders: settings.showIgnoredFolders,
     onError: showToast
@@ -111,7 +105,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     if (workspaceError) showToast(`Could not save your chats: ${workspaceError}`)
   }, [workspaceError, showToast])
 
-  // Apply the application theme to the document root, following the system when asked.
   useEffect(() => {
     const root = document.documentElement
     const apply = (): void => {
@@ -130,7 +123,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     return () => media.removeEventListener('change', listener)
   }, [settings.appTheme])
 
-  // Pick the first installed model on first run, or after models are added.
   useEffect(() => {
     const catalog = models.catalog
     if (!catalog?.online || settings.selectedModel !== null) return
@@ -169,7 +161,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     [saveSettings, showToast]
   )
 
-  // Quick editor toggles (status bar, command palette) save straight away.
   const handleChangeSettings = useCallback(
     (patch: Partial<AppSettings>) => {
       void saveSettings({ ...settings, ...patch }).catch((caught: unknown) => {
@@ -179,7 +170,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     [settings, saveSettings, showToast]
   )
 
-  // Opens the folder a clone just created, then shows it in Code mode.
   const openFolderPath = editor.openFolderPath
   const handleOpenFolderFromGit = useCallback(
     async (path: string): Promise<void> => {
@@ -205,7 +195,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     [openEditorFile]
   )
 
-  // AI code blocks can only be applied to files inside an open folder.
   const canApplyCode = editor.folder !== null
   const handleRequestApply = useCallback((request: ApplyCodeRequest) => {
     setApplyRequest(request)
@@ -273,7 +262,6 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ? 'No models installed yet. Pull one with Ollama, then refresh the model picker.'
         : 'Choose an installed model from the picker to start.'
   } else if (isCloudModel && selectedModel) {
-    // Allow cloud models when a key is saved; the main process reports a clearer error if it is invalid.
   } else if (!selectedModelInstalled) {
     blockedReason = `The selected model "${selectedModel}" is not installed. Choose another model.`
   }
@@ -308,6 +296,8 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
             settings={settings}
             onChangeSettings={handleChangeSettings}
             onOpenSettings={() => setSettingsOpen(true)}
+            installedModels={models.catalog?.models.map((model) => model.name) ?? []}
+            ollamaOnline={models.catalog?.online ?? false}
           />
           </ErrorBoundary>
         ) : mode === 'models' ? (
@@ -469,7 +459,6 @@ function StartupError({ message, onRetry }: { message: string; onRetry: () => vo
   )
 }
 
-/** App root: loads settings before mounting the workspace. */
 export function App() {
   const settingsController = useSettings()
   const isWindows = window.cometflow.platform === 'win32'
