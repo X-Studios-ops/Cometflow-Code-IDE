@@ -73,7 +73,7 @@ const themes = ['dark', 'light']
 
 async function measure(page) {
   return page.evaluate(() => {
-    function selectorFor(el) {
+        function selectorFor(el) {
       if (!el) return ''
       const tag = el.tagName.toLowerCase()
       const id = el.id ? '#' + el.id : ''
@@ -104,12 +104,14 @@ async function measure(page) {
       while (node && node !== document.documentElement) {
         const cs = getComputedStyle(node)
         const c = rgb(cs.backgroundColor)
-        if (c) {
+        if (c && (cs.backgroundColor.includes('rgba') ? !cs.backgroundColor.endsWith(', 0)') : true)) {
+          // check alpha
           const am = cs.backgroundColor.match(/rgba\(\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/)
           if (!am || parseFloat(am[1]) > 0) return c
         }
         node = node.parentElement
       }
+      // fallback body bg
       const bodyCs = getComputedStyle(document.body)
       const bc = rgb(bodyCs.backgroundColor)
       return bc || [255, 255, 255]
@@ -131,15 +133,18 @@ async function measure(page) {
       const cs = getComputedStyle(el)
       if (cs.display === 'none' || cs.visibility === 'hidden') continue
       const rect = el.getBoundingClientRect()
+      // clipped text
       if (el.scrollWidth > el.clientWidth + 1 && (cs.overflowX === 'hidden' || cs.overflow === 'hidden')) {
         if (clippedText.length < 8) clippedText.push(selectorFor(el))
       }
       if (el.scrollHeight > el.clientHeight + 1 && (cs.overflowY === 'hidden' || cs.overflow === 'hidden')) {
         if (clippedText.length < 8) clippedText.push(selectorFor(el) + '(v)')
       }
+      // overflow viewport
       if (rect.right > vw + 1 || rect.bottom > vh + 1 || rect.left < -1 || rect.top < -1) {
         if (overflowViewport.length < 8) overflowViewport.push(selectorFor(el))
       }
+      // overflow container
       const parent = el.parentElement
       if (parent) {
         const pcs = getComputedStyle(parent)
@@ -150,16 +155,19 @@ async function measure(page) {
           }
         }
       }
+      // opacity 0 visible
       if (parseFloat(cs.opacity) === 0 && cs.visibility !== 'hidden' && cs.display !== 'none') {
         if (rect.width > 0 || rect.height > 0) {
           if (opacityZero.length < 8) opacityZero.push(selectorFor(el))
         }
       }
+      // zero size buttons/icons
       if (el.tagName === 'BUTTON' || el.tagName === 'SVG') {
         if (rect.width < 1 || rect.height < 1) {
           if (zeroSize.length < 8) zeroSize.push(selectorFor(el))
         }
       }
+      // low contrast for text
       if (el.childNodes.length > 0) {
         let hasText = false
         for (const n of el.childNodes) {
@@ -178,6 +186,7 @@ async function measure(page) {
       }
     }
 
+    // overlapping siblings
     const parents = new Set(all.map((e) => e.parentElement).filter(Boolean))
     for (const p of parents) {
       const kids = Array.from(p.children)
