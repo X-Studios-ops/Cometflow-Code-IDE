@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type ChatStreamEvent, type CometflowBridge, type DeployProgressEvent, type GitCloneProgress, type ModelPullEvent } from '@shared/contracts'
+import { IPC, type AICodingEvent, type ChatStreamEvent, type CometflowBridge, type DeployProgressEvent, type GitCloneProgress, type ModelPullEvent } from '@shared/contracts'
 import type { AgentEvent, AgentRunRequest, AgentApplyRequest } from '@shared/agent'
 import type { PackageJobEvent } from '@shared/packages'
 import type { TerminalEvent } from '@shared/terminal'
@@ -211,6 +211,15 @@ const bridge: CometflowBridge = {
         }
       }
       return commands
+    }
+  },
+  aiCoding: {
+    run: (request) => ipcRenderer.invoke(IPC.aiCodingRun, request),
+    cancel: (requestId) => ipcRenderer.invoke(IPC.aiCodingCancel, requestId),
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: AICodingEvent) => listener(payload)
+      ipcRenderer.on(IPC.aiCodingEvent, handler)
+      return () => ipcRenderer.removeListener(IPC.aiCodingEvent, handler)
     }
   },
   deploy: {

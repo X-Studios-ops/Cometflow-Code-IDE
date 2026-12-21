@@ -27,6 +27,9 @@ export const IPC = {
   cloudModelsList: 'cloud-models:list',
   autocompleteComplete: 'autocomplete:complete',
   autocompleteCancel: 'autocomplete:cancel',
+  aiCodingRun: 'ai-coding:run',
+  aiCodingCancel: 'ai-coding:cancel',
+  aiCodingEvent: 'ai-coding:event',
   agentRun: 'agent:run',
   agentCancel: 'agent:cancel',
   agentApply: 'agent:apply',
@@ -156,6 +159,30 @@ export interface DeployResult {
   url: string | null
 }
 
+export type AICodingTaskType =
+  | 'explain'
+  | 'fix'
+  | 'refactor'
+  | 'generate-from-comment'
+  | 'generate-docs'
+  | 'suggest-imports'
+  | 'explain-diagnostic'
+
+export interface AICodingRequest {
+  requestId: string
+  task: AICodingTaskType
+  model: string
+  filePath: string | null
+  selection: string
+  diagnostic: string | null
+  context: string | null
+}
+
+export type AICodingEvent =
+  | { requestId: string; type: 'delta'; content: string }
+  | { requestId: string; type: 'done'; reason: 'complete' | 'stopped' }
+  | { requestId: string; type: 'error'; message: string }
+
 export type ApiKeyProvider = 'gemini' | 'openai' | 'anthropic' | 'openrouter'
 export type ApiKeyStatus = 'not_set' | 'saved' | 'valid' | 'invalid'
 
@@ -192,6 +219,7 @@ export interface AppSettings {
   autocompleteModel: string | null
   autocompleteMaxChars: number
   formatOnSave: boolean
+  aiAutoContext: boolean
   githubClientId: string | null
 }
 
@@ -522,6 +550,11 @@ export interface CometflowBridge {
       maxChars: number
     }) => Promise<{ suggestion: string }>
     cancel: (requestId: string) => Promise<void>
+  }
+  aiCoding: {
+    run: (request: AICodingRequest) => Promise<{ accepted: true }>
+    cancel: (requestId: string) => Promise<void>
+    onEvent: (listener: (event: AICodingEvent) => void) => () => void
   }
   agent: {
     run: (request: AgentRunRequest) => Promise<{ accepted: true }>

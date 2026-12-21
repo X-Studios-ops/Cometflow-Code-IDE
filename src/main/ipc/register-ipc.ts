@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type WebContents } from 'electron'
-import { IPC, type ChatStreamRequest, type ChatTurn, type DeployProvider, type ModelPullEvent } from '@shared/contracts'
+import { IPC, type AICodingRequest, type ChatStreamRequest, type ChatTurn, type DeployProvider, type ModelPullEvent } from '@shared/contracts'
+import { buildAICodingPrompt } from '@shared/ai-coding'
 import { userMessageFromError } from '@shared/errors'
 import { MAX_COMMIT_MESSAGE_LENGTH } from '@shared/git'
 import type { PackageAction, PackageEcosystem, PackageJobRequest } from '@shared/packages'
@@ -234,6 +235,33 @@ function parseChatRequest(raw: unknown): ChatStreamRequest {
   return { requestId, model: model.trim(), messages: turns }
 }
 
+function parseAICodingRequest(raw: unknown): AICodingRequest {
+  if (!isRecord(raw)) throw new Error('The AI coding request is not valid.')
+  const { requestId, task, model, filePath, selection, diagnostic, context } = raw
+  if (typeof requestId !== 'string' || !REQUEST_ID_PATTERN.test(requestId)) {
+    throw new Error('The AI coding request ID is not valid.')
+  }
+  const tasks = ['explain', 'fix', 'refactor', 'generate-from-comment', 'generate-docs', 'suggest-imports', 'explain-diagnostic']
+  if (typeof task !== 'string' || !tasks.includes(task)) {
+    throw new Error('The AI coding task is not valid.')
+  }
+  if (typeof model !== 'string' || model.trim().length === 0 || model.length > 200) {
+    throw new Error('Select a model before running an AI coding action.')
+  }
+  if (typeof selection !== 'string' || selection.trim().length === 0 || selection.length > 100000) {
+    throw new Error('Select some code first.')
+  }
+  return {
+    requestId,
+    task: task as AICodingRequest['task'],
+    model: model.trim(),
+    filePath: typeof filePath === 'string' ? filePath : null,
+    selection,
+    diagnostic: typeof diagnostic === 'string' ? diagnostic : null,
+    context: typeof context === 'string' ? context : null
+  }
+}
+
 function compareVersions(left: string, right: string): number {
   const parse = (value: string): number[] =>
     value
@@ -272,6 +300,7 @@ export function registerIpc({
   extensionManager
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
+  const activeAICoding = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
   const activeAutocompletes = new Map<string, AbortController>()
   const activeAgents = new Map<string, AbortController>()
@@ -325,6 +354,48 @@ export function registerIpc({
       if (activeChats.get(request.requestId) === entry) {
         activeChats.delete(request.requestId)
       }
+    }
+  }
+
+  const runAICoding = async (
+    sender: WebContents,
+    request: AICodingRequest,
+    entry: ActiveChat,
+    context: ChatContext
+  ): Promise<void> => {
+    const emit = (payload: { type: 'delta'; content: string } | { type: 'done'; reason: 'complete' | 'stopped' } | { type: 'error'; message: string }): void => {
+      if (sender.isDestroyed()) return
+      sender.send(IPC.aiCodingEvent, { requestId: request.requestId, ...payload })
+    }
+
+    const { system, user } = buildAICodingPrompt(
+      request.task,
+      request.selection,
+      request.filePath,
+      request.context ?? request.diagnostic ?? undefined
+    )
+
+    const messages: ProviderMessage[] = []
+    const systemPrompt = context.settings.systemPrompt.trim()
+    if (systemPrompt.length > 0) messages.push({ role: 'system', content: systemPrompt })
+    messages.push({ role: 'system', content: system })
+    messages.push({ role: 'user', content: user })
+
+    const abortOnDestroy = (): void => entry.controller.abort()
+    sender.once('destroyed', abortOnDestroy)
+    try {
+      await context.provider.streamChat(
+        { model: request.model, messages, temperature: context.settings.temperature },
+        entry.controller.signal,
+        (content) => emit({ type: 'delta', content })
+      )
+      emit({ type: 'done', reason: entry.controller.signal.aborted ? 'stopped' : 'complete' })
+    } catch (error) {
+      if (entry.controller.signal.aborted || isAbortError(error)) emit({ type: 'done', reason: 'stopped' })
+      else emit({ type: 'error', message: userMessageFromError(error) })
+    } finally {
+      if (!sender.isDestroyed()) sender.removeListener('destroyed', abortOnDestroy)
+      if (activeAICoding.get(request.requestId) === entry) activeAICoding.delete(request.requestId)
     }
   }
 
@@ -486,6 +557,28 @@ export function registerIpc({
     if (chat && chat.senderId === event.sender.id) {
       chat.controller.abort()
     }
+  })
+
+  ipcMain.handle(IPC.aiCodingRun, async (event, raw: unknown) => {
+    const request = parseAICodingRequest(raw)
+    const senderId = event.sender.id
+    if (activeAICoding.has(request.requestId)) {
+      throw new Error('This request is already running.')
+    }
+
+    const context = await modelManager.prepareChat()
+    if (event.sender.isDestroyed()) throw new Error('The window closed before the reply could start.')
+
+    const entry: ActiveChat = { controller: new AbortController(), senderId }
+    activeAICoding.set(request.requestId, entry)
+    void runAICoding(event.sender, request, entry, context)
+    return { accepted: true as const }
+  })
+
+  ipcMain.handle(IPC.aiCodingCancel, (event, raw: unknown) => {
+    if (typeof raw !== 'string' || raw.length > 100) return
+    const entry = activeAICoding.get(raw)
+    if (entry && entry.senderId === event.sender.id) entry.controller.abort()
   })
 
   ipcMain.handle(IPC.projectOpenDialog, async (event) => {
@@ -952,6 +1045,8 @@ export function registerIpc({
   return () => {
     for (const chat of activeChats.values()) chat.controller.abort()
     activeChats.clear()
+    for (const chat of activeAICoding.values()) chat.controller.abort()
+    activeAICoding.clear()
     for (const controller of activeAgents.values()) controller.abort()
     activeAgents.clear()
     busySenders.clear()

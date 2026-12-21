@@ -1,8 +1,8 @@
-import { Bot, Cpu, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket } from 'lucide-react'
+import { Bot, Cpu, Files, GitBranch, MessageSquare, Package, Puzzle, Rocket, Wand2 } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -95,6 +95,17 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Rocket size={20} aria-hidden="true" />
         <span className="activity-bar__label">Deploy</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('ai')}
+        onClick={() => onChange('ai')}
+        aria-current={mode === 'ai' ? 'page' : undefined}
+        title="AI coding: explain, fix, refactor with diff preview"
+      >
+        <Wand2 size={20} aria-hidden="true" />
+        <span className="activity-bar__label">AI</span>
       </button>
 
       <button

@@ -9,6 +9,7 @@ import { Composer } from '@renderer/chat/Composer'
 import { useChat } from '@renderer/chat/useChat'
 import { EditorWorkspace } from '@renderer/editor/EditorWorkspace'
 import { AgentPanel } from '@renderer/agent/AgentPanel'
+import { AICodingPanel } from '@renderer/ai-coding/AICodingPanel'
 import { ExtensionsPanel } from '@renderer/extensions/ExtensionsPanel'
 import { DeployPanel } from '@renderer/deploy/DeployPanel'
 import { useEditorWorkspace } from '@renderer/editor/useEditorWorkspace'
@@ -321,6 +322,10 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'extensions' ? (
           <ErrorBoundary label="Extensions">
             <ExtensionsPanel />
+          </ErrorBoundary>
+        ) : mode === 'ai' ? (
+          <ErrorBoundary label="AI coding">
+            <AICodingPanel openFilePath={editor.activeTab?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'deploy' ? (
           <ErrorBoundary label="Deploy">

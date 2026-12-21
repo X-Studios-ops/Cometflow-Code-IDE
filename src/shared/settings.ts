@@ -45,7 +45,8 @@ export function createDefaultSettings(): AppSettings {
     autocompleteEnabled: DEFAULT_AUTOCOMPLETE_ENABLED,
     autocompleteModel: null,
     autocompleteMaxChars: DEFAULT_AUTOCOMPLETE_MAX_CHARS,
-    formatOnSave: false
+    formatOnSave: false,
+    aiAutoContext: true
   }
 }
 
@@ -175,6 +176,7 @@ export function sanitizeSettings(input: unknown): AppSettings {
         ? input.autocompleteModel.trim().slice(0, 200)
         : null,
     autocompleteMaxChars: clampAutocompleteMaxChars(input.autocompleteMaxChars),
-    formatOnSave: typeof input.formatOnSave === 'boolean' ? input.formatOnSave : defaults.formatOnSave
+    formatOnSave: typeof input.formatOnSave === 'boolean' ? input.formatOnSave : defaults.formatOnSave,
+    aiAutoContext: typeof input.aiAutoContext === 'boolean' ? input.aiAutoContext : defaults.aiAutoContext
   }
 }

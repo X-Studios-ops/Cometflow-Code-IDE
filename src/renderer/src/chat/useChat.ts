@@ -2,6 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppSettings, ChatMessage, ChatTurn } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import { historyFromMessages, titleFromPrompt } from '@shared/workspace'
+import {
+  compressChatHistory,
+  getContextWindow,
+  isSensitiveContextPath,
+  parseContextMentions,
+  promptFits,
+  rankRelevantFiles,
+  stripContextMentions
+} from '@shared/ai-coding'
 import type { WorkspaceController } from '@renderer/workspace/useWorkspace'
 
 export interface ActiveStream {
@@ -66,10 +75,67 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
   }, [updateMessage, setStream])
 
   const send = useCallback(
-    (text: string) => {
+    async (text: string) => {
       const content = text.trim()
       const model = settings.selectedModel
       if (content.length === 0 || !model || activeStreamRef.current) return
+
+      const mentions = parseContextMentions(content)
+      const contextParts: string[] = []
+      for (const mention of mentions) {
+        if (mention.type !== 'file' || !mention.value) continue
+        if (isSensitiveContextPath(mention.value)) continue
+        try {
+          const file = await window.cometflow.project.readFile(mention.value)
+          contextParts.push(`File ${mention.value}:\n${file.content.slice(0, 20000)}`)
+        } catch {
+          // Ignore unreadable files.
+        }
+      }
+
+      let messageContent = stripContextMentions(content)
+      if (contextParts.length > 0) {
+        messageContent = `${messageContent}\n\nIncluded context:\n${contextParts.join('\n\n')}`
+      }
+
+      if (settings.aiAutoContext) {
+        try {
+          const result = await window.cometflow.project.searchFiles(false)
+          const candidates = result.files.slice(0, 50)
+          const loaded = await Promise.all(
+            candidates.map(async (path) => {
+              if (isSensitiveContextPath(path)) return null
+              try {
+                const file = await window.cometflow.project.readFile(path)
+                return { path, content: file.content }
+              } catch {
+                return null
+              }
+            })
+          )
+          const files = loaded.filter((item): item is { path: string; content: string } => item !== null)
+          const ranked = rankRelevantFiles(messageContent, files, 3)
+          for (const path of ranked) {
+            const file = files.find((item) => item.path === path)
+            if (file) contextParts.push(`File ${file.path}:\n${file.content.slice(0, 12000)}`)
+          }
+          if (ranked.length > 0) {
+            messageContent = `${messageContent}\n\nAutomatically included context:\n${ranked
+              .map((path) => {
+                const file = files.find((item) => item.path === path)
+                return file ? `File ${file.path}:\n${file.content.slice(0, 12000)}` : ''
+              })
+              .filter(Boolean)
+              .join('\n\n')}`
+          }
+        } catch {
+          // Ignore retrieval failures.
+        }
+      }
+
+      if (!promptFits(model, messageContent)) {
+        return
+      }
 
       let history: ChatMessage[] = []
       let threadId: string
@@ -78,7 +144,7 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
       const userMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'user',
-        content,
+        content: messageContent,
         createdAt: now,
         model: null,
         status: 'done',
@@ -109,8 +175,12 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
         })
       }
 
-      const turns: ChatTurn[] = [...historyFromMessages(history), { role: 'user', content }]
-      const requestId = crypto.randomUUID()
+      const previousTurns = historyFromMessages(history)
+      const compressed = compressChatHistory(previousTurns, Math.floor(getContextWindow(model) * 0.6))
+      const turns: ChatTurn[] = [...compressed.messages, { role: 'user', content: messageContent }]
+      if (compressed.compressed) {
+        // Mark compression in the assistant message? Keep simple.
+      }      const requestId = crypto.randomUUID()
 
       setStream({ requestId, threadId, messageId: assistantMessage.id, model })
 
@@ -135,6 +205,7 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
       appendMessages,
       startThread,
       updateMessage,
+      settings.aiAutoContext,
       setStream
     ]
   )
