@@ -27,8 +27,7 @@ const screens = [
   { key: 'editor-problems', fn: async (page) => {
       await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
       const openFolder = page.locator('button', { hasText: 'Open Folder' })
-      await page.waitForSelector('button:has-text("Open Folder")', { timeout: 10000 })
-      if (await openFolder.count()) await openFolder.first().click()
+      if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
       await page.waitForSelector('text=src', { timeout: 10000 })
       const srcDir = page.getByText('src', { exact: true })
       if (await srcDir.count()) await srcDir.first().click()
@@ -45,9 +44,8 @@ const screens = [
     }, landmarks: ['.problems'] },
   { key: 'command-palette', fn: async (page) => {
       await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-      await page.waitForSelector('button:has-text("Open Folder")', { timeout: 10000 })
       const openFolder = page.locator('button', { hasText: 'Open Folder' })
-      if (await openFolder.count()) await openFolder.first().click()
+      if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
       await page.waitForSelector('text=package.json', { timeout: 10000 })
       await page.keyboard.press('Control+Shift+P')
       await page.waitForSelector('.quick-pick', { timeout: 10000 })
