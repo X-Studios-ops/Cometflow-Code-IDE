@@ -26,6 +26,8 @@ import type { SearchService } from '../search/search-service'
 import type { EditorSessionStore } from '../session/editor-session-store'
 import type { SettingsStore } from '../settings/settings-store'
 import type { ApiKeyStore } from '../ai-keys/api-key-store'
+import { requestOllamaCompletion } from '../ai-providers/ollama-autocomplete'
+import { cleanAutocompleteSuggestion, DEFAULT_AUTOCOMPLETE_MAX_CHARS } from '@shared/autocomplete'
 import type { ApiKeyProvider } from '@shared/contracts'
 import type { TerminalService } from '../terminal/terminal-service'
 import type { AppLogger } from '../logging/logger'
@@ -54,7 +56,6 @@ interface RegisterIpcOptions {
 const MAX_PATH_LENGTH = 4_096
 const MAX_NAME_LENGTH = 512
 
-/** Validates one untrusted renderer string argument. */
 function readString(raw: unknown, label: string, maxLength: number, allowEmpty = false): string {
   if (typeof raw !== 'string' || raw.length > maxLength || (!allowEmpty && raw.length === 0)) {
     throw new Error(`The ${label} is not valid.`)
@@ -62,7 +63,6 @@ function readString(raw: unknown, label: string, maxLength: number, allowEmpty =
   return raw
 }
 
-/** Validates a list of repo-relative paths from the renderer. */
 function readStringArray(raw: unknown, label: string, maxItems: number): string[] {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > maxItems) {
     throw new Error(`The ${label} is not valid.`)
@@ -70,7 +70,6 @@ function readStringArray(raw: unknown, label: string, maxItems: number): string[
   return raw.map((item) => readString(item, 'file path', MAX_PATH_LENGTH))
 }
 
-/** Validates a whole number argument, for example a line or column number. */
 function readInteger(raw: unknown, label: string, min: number, max: number): number {
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < min || raw > max) {
     throw new Error(`The ${label} is not valid.`)
@@ -85,7 +84,6 @@ function readGlobField(raw: unknown, label: string): string {
   return parseGlobPatterns(text).join(',')
 }
 
-/** Validates an untrusted search payload. */
 function parseSearchRequest(raw: unknown): ProjectSearchRequest {
   if (!isRecord(raw)) throw new Error('The search request is not valid.')
   return {
@@ -162,7 +160,6 @@ function isAbortError(error: unknown): boolean {
   )
 }
 
-/** Validates an untrusted renderer payload before it reaches a provider. */
 function parseChatRequest(raw: unknown): ChatStreamRequest {
   if (!isRecord(raw)) throw new Error('The chat request is not valid.')
 
@@ -206,10 +203,6 @@ function parseChatRequest(raw: unknown): ChatStreamRequest {
   return { requestId, model: model.trim(), messages: turns }
 }
 
-/**
- * Registers every IPC handler. Returns a cleanup function that removes the
- * handlers and stops any chats that are still running.
- */
 function compareVersions(left: string, right: string): number {
   const parse = (value: string): number[] =>
     value
@@ -242,6 +235,7 @@ export function registerIpc({
 }: RegisterIpcOptions): () => void {
   const activeChats = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
+  const activeAutocompletes = new Map<string, AbortController>()
   const busySenders = new Set<number>()
 
   const runChat = async (
@@ -455,10 +449,6 @@ export function registerIpc({
     }
   })
 
-  /* ------------------------------------------------------------------------ */
-  /* Editor: open folder, files, and the saved editor session                  */
-  /* ------------------------------------------------------------------------ */
-
   ipcMain.handle(IPC.projectOpenDialog, async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender)
     const options: Electron.OpenDialogOptions = {
@@ -552,10 +542,6 @@ export function registerIpc({
     )
   )
 
-  /* ------------------------------------------------------------------------ */
-  /* Project-wide search and replace                                          */
-  /* ------------------------------------------------------------------------ */
-
   ipcMain.handle(IPC.searchProject, (_event, raw: unknown) => searchService.search(parseSearchRequest(raw)))
   ipcMain.handle(IPC.searchReplaceAll, (_event, raw: unknown) =>
     searchService.replaceAll(parseReplaceAllRequest(raw))
@@ -563,10 +549,6 @@ export function registerIpc({
   ipcMain.handle(IPC.searchReplaceOne, (_event, raw: unknown) =>
     searchService.replaceOne(parseReplaceOneRequest(raw))
   )
-
-  /* ------------------------------------------------------------------------ */
-  /* Integrated terminal                                                      */
-  /* ------------------------------------------------------------------------ */
 
   ipcMain.handle(IPC.terminalCreate, (event) => {
     const sender = event.sender
@@ -584,10 +566,6 @@ export function registerIpc({
     terminalService.kill(readString(rawId, 'terminal', 64))
   })
   ipcMain.handle(IPC.terminalRunCommands, () => terminalService.runCommands())
-
-  /* ------------------------------------------------------------------------ */
-  /* Packages                                                                 */
-  /* ------------------------------------------------------------------------ */
 
   ipcMain.handle(IPC.packagesList, () => packageService.list())
   ipcMain.handle(IPC.packagesRun, (event, raw: unknown) => {
@@ -627,14 +605,51 @@ export function registerIpc({
 
   ipcMain.handle(IPC.cloudModelsList, () => modelManager.listCloudModels())
 
+  ipcMain.handle(IPC.autocompleteComplete, async (_event, raw: unknown) => {
+    if (!isRecord(raw)) throw new Error('The autocomplete request is not valid.')
+    const requestId = readString(raw.requestId, 'request id', 100)
+    const model = readString(raw.model, 'model', 200)
+    if (model.includes('::')) {
+      throw new Error('Autocomplete only uses local Ollama models.')
+    }
+    const prefix = readString(raw.prefix, 'prefix', 8000, true)
+    const suffix = readString(raw.suffix, 'suffix', 2000, true)
+    const maxCharsRaw = raw.maxChars
+    const maxChars =
+      typeof maxCharsRaw === 'number' && Number.isFinite(maxCharsRaw)
+        ? Math.min(1024, Math.max(1, Math.floor(maxCharsRaw)))
+        : DEFAULT_AUTOCOMPLETE_MAX_CHARS
+
+    const controller = new AbortController()
+    activeAutocompletes.set(requestId, controller)
+    try {
+      const settings = await settingsStore.get()
+      const rawSuggestion = await requestOllamaCompletion({
+        baseUrl: settings.ollamaUrl,
+        model,
+        prefix,
+        suffix,
+        maxChars,
+        signal: controller.signal
+      })
+      const suggestion = cleanAutocompleteSuggestion(rawSuggestion, suffix, maxChars)
+      return { suggestion }
+    } finally {
+      if (activeAutocompletes.get(requestId) === controller) {
+        activeAutocompletes.delete(requestId)
+      }
+    }
+  })
+
+  ipcMain.handle(IPC.autocompleteCancel, (_event, raw: unknown) => {
+    if (typeof raw !== 'string' || raw.length > 100) return
+    const controller = activeAutocompletes.get(raw)
+    if (controller) controller.abort()
+  })
+
   ipcMain.handle(IPC.editorSessionLoad, () => editorSessionStore.load())
   ipcMain.handle(IPC.editorSessionSave, (_event, raw: unknown) => editorSessionStore.save(raw))
 
-  /* ------------------------------------------------------------------------ */
-  /* GitHub account and git source control                                    */
-  /* ------------------------------------------------------------------------ */
-
-  // Every git action works on the folder the user opened, never on a path from the renderer.
   const gitRoot = (): string | null => projectFiles.rootPath
 
   ipcMain.handle(IPC.githubStatus, () => githubAuth.status())
@@ -785,7 +800,9 @@ export function registerIpc({
       IPC.apiKeysSave,
       IPC.apiKeysRemove,
       IPC.apiKeysVerify,
-      IPC.cloudModelsList
+      IPC.cloudModelsList,
+      IPC.autocompleteComplete,
+      IPC.autocompleteCancel
     ]) {
       ipcMain.removeHandler(channel)
     }
