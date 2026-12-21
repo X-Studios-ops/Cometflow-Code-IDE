@@ -22,7 +22,7 @@ window.cometflow = {
       ]
       return []
     },
-    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello ${name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello ${name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '').length }),
+    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n"}[p] || '').length }),
     writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
     createFile: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
@@ -75,4 +75,4 @@ window.cometflow = {
   chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
   agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} },
 }
-try { window.localStorage.setItem('cometflow.onboarding.v1', 'done') } catch {}
+try { window.localStorage.setItem('cometflow.onboarding.v1', 'done') } catch { /* ignore */ }
