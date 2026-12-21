@@ -112,6 +112,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
             className="workflow-panel__svg"
             width={canvasW}
             height={canvasH}
+            viewBox={`0 0 ${canvasW} ${canvasH}`}
             onMouseMove={(event) => {
               if (!dragging.current) return
               const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
