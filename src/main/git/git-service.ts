@@ -1,5 +1,5 @@
 import { constants, type Stats } from 'node:fs'
-import { access, readFile, stat } from 'node:fs/promises'
+import { access, readFile, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve } from 'node:path'
 import type {
@@ -189,6 +189,18 @@ export class GitService {
       if (error instanceof GitMissingError || error instanceof GitTimeoutError) throw error
       return null
     }
+  }
+
+  private async readWorkingFile(root: string, relativePath: string): Promise<string> {
+    try {
+      return await readFile(join(root, relativePath), 'utf8')
+    } catch {
+      return ''
+    }
+  }
+
+  private async writeWorkingFile(root: string, relativePath: string, content: string): Promise<void> {
+    await writeFile(join(root, relativePath), content, 'utf8')
   }
 
   private async requireRepo(folderPath: string | null): Promise<string> {
@@ -753,6 +765,154 @@ export class GitService {
           return this.toOperationResult(this.failure(failure.kind, failure.message))
         }
         return this.toOperationResult(this.success('Merge aborted. The branch is back at its last commit.'))
+      })
+    )
+  }
+
+  async stashPush(folderPath: string | null, rawMessage: unknown): Promise<GitOperationResult> {
+    const message = typeof rawMessage === 'string' ? rawMessage.trim() : ''
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const args = message ? ['stash', 'push', '-m', message] : ['stash', 'push']
+        const result = await this.local(root, args)
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(text, 'Git could not stash the changes.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Stashed the current changes.'))
+      })
+    )
+  }
+
+  async stashList(folderPath: string | null): Promise<string[]> {
+    const root = await this.requireRepo(folderPath).catch(() => null)
+    if (!root) return []
+    const result = await this.local(root, ['stash', 'list'])
+    return result.stdout.split(/\r?\n/).filter(Boolean)
+  }
+
+  async stashPop(folderPath: string | null, rawIndex: unknown): Promise<GitOperationResult> {
+    const index = typeof rawIndex === 'number' ? rawIndex : 0
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['stash', 'pop', `stash@{${index}}`])
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(text, 'Git could not pop the stash.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Popped the stash.'))
+      })
+    )
+  }
+
+  async stashDrop(folderPath: string | null, rawIndex: unknown): Promise<GitOperationResult> {
+    const index = typeof rawIndex === 'number' ? rawIndex : 0
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['stash', 'drop', `stash@{${index}}`])
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(text, 'Git could not drop the stash.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Dropped the stash.'))
+      })
+    )
+  }
+
+  async cherryPick(folderPath: string | null, rawHash: unknown): Promise<GitOperationResult> {
+    const hash = typeof rawHash === 'string' ? rawHash.trim() : ''
+    if (!hash) return this.toOperationResult(this.failure('other', 'Choose a commit to cherry-pick.'))
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['cherry-pick', hash])
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(text, 'Cherry-pick failed.')
+          const conflicts = conflictingFilesFromOutput(text)
+          return this.toOperationResult(this.failure(failure.kind, failure.message, conflicts))
+        }
+        return this.toOperationResult(this.success(`Cherry-picked ${hash.slice(0, 7)}.`))
+      })
+    )
+  }
+
+  async branchCompare(folderPath: string | null, rawBase: unknown, rawTarget: unknown): Promise<{ ahead: number; behind: number; aheadCommits: GitCommit[]; behindCommits: GitCommit[] }> {
+    const baseBranch = typeof rawBase === 'string' ? rawBase.trim() : ''
+    const targetBranch = typeof rawTarget === 'string' ? rawTarget.trim() : ''
+    const empty = { ahead: 0, behind: 0, aheadCommits: [], behindCommits: [] }
+    if (!baseBranch || !targetBranch) return empty
+    const root = await this.requireRepo(folderPath).catch(() => null)
+    if (!root) return empty
+    const counts = await this.local(root, ['rev-list', '--left-right', '--count', `${baseBranch}...${targetBranch}`])
+    let ahead = 0
+    let behind = 0
+    if (counts.code === 0) {
+      const parsed = parseAheadBehind(counts.stdout.trim())
+      ahead = parsed?.ahead ?? 0
+      behind = parsed?.behind ?? 0
+    }
+    const aheadResult = await this.local(root, ['log', '--format=%H%x1f%an%x1f%ae%x1f%aI%x1f%s', `${baseBranch}..${targetBranch}`])
+    const behindResult = await this.local(root, ['log', '--format=%H%x1f%an%x1f%ae%x1f%aI%x1f%s', `${targetBranch}..${baseBranch}`])
+    return {
+      ahead,
+      behind,
+      aheadCommits: parseCommitLog(aheadResult.stdout),
+      behindCommits: parseCommitLog(behindResult.stdout)
+    }
+  }
+
+  async conflictVersions(folderPath: string | null, rawPath: unknown): Promise<{ base: string; ours: string; theirs: string; result: string }> {
+    const relativePath = checkRepoPath(rawPath)
+    const root = await this.requireRepo(folderPath)
+    const readStage = async (stage: number): Promise<string> => {
+      const result = await this.local(root, ['show', `:${stage}:${relativePath}`])
+      return result.code === 0 ? result.stdout : ''
+    }
+    const resultFile = await this.readWorkingFile(root, relativePath)
+    return {
+      base: await readStage(1),
+      ours: await readStage(2),
+      theirs: await readStage(3),
+      result: resultFile
+    }
+  }
+
+  async resolveConflict(folderPath: string | null, rawPath: unknown, rawContent: unknown): Promise<GitOperationResult> {
+    const relativePath = checkRepoPath(rawPath)
+    const content = typeof rawContent === 'string' ? rawContent : ''
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        await this.writeWorkingFile(root, relativePath, content)
+        const add = await this.local(root, ['add', '--', relativePath])
+        const text = combineOutput(add)
+        if (add.code !== 0) {
+          const failure = classifyGitFailure(text, 'Git could not stage the resolved file.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Saved the resolved file and staged it.'))
+      })
+    )
+  }
+
+  async continueMerge(folderPath: string | null): Promise<GitOperationResult> {
+    return this.exclusive(() =>
+      this.guard(async () => {
+        const root = await this.requireRepo(folderPath)
+        const result = await this.local(root, ['commit', '--no-edit'])
+        const text = combineOutput(result)
+        if (result.code !== 0) {
+          const failure = classifyGitFailure(text, 'Git could not finish the merge.')
+          return this.toOperationResult(this.failure(failure.kind, failure.message))
+        }
+        return this.toOperationResult(this.success('Merge completed.'))
       })
     )
   }

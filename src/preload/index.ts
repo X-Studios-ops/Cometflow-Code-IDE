@@ -136,12 +136,21 @@ const bridge: CometflowBridge = {
     sync: () => ipcRenderer.invoke(IPC.gitSync),
     fetch: () => ipcRenderer.invoke(IPC.gitFetch),
     abortMerge: () => ipcRenderer.invoke(IPC.gitAbortMerge),
+    stashPush: (message) => ipcRenderer.invoke(IPC.gitStashPush, message),
+    stashList: () => ipcRenderer.invoke(IPC.gitStashList),
+    stashPop: (index) => ipcRenderer.invoke(IPC.gitStashPop, index),
+    stashDrop: (index) => ipcRenderer.invoke(IPC.gitStashDrop, index),
+    cherryPick: (hash) => ipcRenderer.invoke(IPC.gitCherryPick, hash),
+    branchCompare: (base, target) => ipcRenderer.invoke(IPC.gitBranchCompare, base, target),
+    conflictVersions: (path) => ipcRenderer.invoke(IPC.gitConflictVersions, path),
+    resolveConflict: (path, content) => ipcRenderer.invoke(IPC.gitResolveConflict, path, content),
+    continueMerge: () => ipcRenderer.invoke(IPC.gitContinueMerge),
     createBranch: (name) => ipcRenderer.invoke(IPC.gitCreateBranch, name),
     switchBranch: (name) => ipcRenderer.invoke(IPC.gitSwitchBranch, name),
     init: () => ipcRenderer.invoke(IPC.gitInit),
     setRemote: (url) => ipcRenderer.invoke(IPC.gitSetRemote, url),
     chooseCloneTarget: () => ipcRenderer.invoke(IPC.gitChooseCloneTarget),
-    clone: (url, parentDirectory) => ipcRenderer.invoke(IPC.gitClone, url, parentDirectory),
+    clone: (url: string, parentDirectory: string) => ipcRenderer.invoke(IPC.gitClone, url, parentDirectory),
     onCloneProgress: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, payload: GitCloneProgress): void => {
         listener(payload)
@@ -151,6 +160,23 @@ const bridge: CometflowBridge = {
         ipcRenderer.removeListener(IPC.gitCloneProgress, handler)
       }
     }
+  },
+  githubApi: {
+    listPulls: (owner: string, repo: string, state?: string) => ipcRenderer.invoke(IPC.githubApiListPulls, owner, repo, state),
+    getPull: (owner: string, repo: string, number: number) => ipcRenderer.invoke(IPC.githubApiGetPull, owner, repo, number),
+    listPullFiles: (owner: string, repo: string, number: number) => ipcRenderer.invoke(IPC.githubApiListPullFiles, owner, repo, number),
+    listPullComments: (owner: string, repo: string, number: number) => ipcRenderer.invoke(IPC.githubApiListPullComments, owner, repo, number),
+    createPull: (owner: string, repo: string, input: unknown) => ipcRenderer.invoke(IPC.githubApiCreatePull, owner, repo, input),
+    createReviewComment: (owner: string, repo: string, number: number, input: unknown) => ipcRenderer.invoke(IPC.githubApiCreateReviewComment, owner, repo, number, input),
+    submitReview: (owner: string, repo: string, number: number, event: string, body?: string) => ipcRenderer.invoke(IPC.githubApiSubmitReview, owner, repo, number, event, body),
+    listIssues: (owner: string, repo: string, filters?: unknown) => ipcRenderer.invoke(IPC.githubApiListIssues, owner, repo, filters),
+    getIssue: (owner: string, repo: string, number: number) => ipcRenderer.invoke(IPC.githubApiGetIssue, owner, repo, number),
+    createIssue: (owner: string, repo: string, input: unknown) => ipcRenderer.invoke(IPC.githubApiCreateIssue, owner, repo, input),
+    updateIssue: (owner: string, repo: string, number: number, input: unknown) => ipcRenderer.invoke(IPC.githubApiUpdateIssue, owner, repo, number, input),
+    listRuns: (owner: string, repo: string, branch?: string) => ipcRenderer.invoke(IPC.githubApiListRuns, owner, repo, branch),
+    getRun: (owner: string, repo: string, runId: number) => ipcRenderer.invoke(IPC.githubApiGetRun, owner, repo, runId),
+    listJobs: (owner: string, repo: string, runId: number) => ipcRenderer.invoke(IPC.githubApiListJobs, owner, repo, runId),
+    getJobLog: (owner: string, repo: string, jobId: number) => ipcRenderer.invoke(IPC.githubApiGetJobLog, owner, repo, jobId)
   },
   search: {
     project: (request) => ipcRenderer.invoke(IPC.searchProject, request),

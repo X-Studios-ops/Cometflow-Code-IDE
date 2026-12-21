@@ -107,6 +107,15 @@ export const IPC = {
   gitSync: 'git:sync',
   gitFetch: 'git:fetch',
   gitAbortMerge: 'git:abort-merge',
+  gitStashPush: 'git:stash-push',
+  gitStashList: 'git:stash-list',
+  gitStashPop: 'git:stash-pop',
+  gitStashDrop: 'git:stash-drop',
+  gitCherryPick: 'git:cherry-pick',
+  gitBranchCompare: 'git:branch-compare',
+  gitConflictVersions: 'git:conflict-versions',
+  gitResolveConflict: 'git:resolve-conflict',
+  gitContinueMerge: 'git:continue-merge',
   gitCreateBranch: 'git:create-branch',
   gitSwitchBranch: 'git:switch-branch',
   gitInit: 'git:init',
@@ -703,6 +712,15 @@ export interface CometflowBridge {
     sync: () => Promise<GitOperationResult>
     fetch: () => Promise<GitOperationResult>
     abortMerge: () => Promise<GitOperationResult>
+    stashPush: (message?: string) => Promise<GitOperationResult>
+    stashList: () => Promise<string[]>
+    stashPop: (index?: number) => Promise<GitOperationResult>
+    stashDrop: (index?: number) => Promise<GitOperationResult>
+    cherryPick: (hash: string) => Promise<GitOperationResult>
+    branchCompare: (base: string, target: string) => Promise<{ ahead: number; behind: number; aheadCommits: GitCommit[]; behindCommits: GitCommit[] }>
+    conflictVersions: (path: string) => Promise<{ base: string; ours: string; theirs: string; result: string }>
+    resolveConflict: (path: string, content: string) => Promise<GitOperationResult>
+    continueMerge: () => Promise<GitOperationResult>
     createBranch: (name: string) => Promise<GitOperationResult>
     switchBranch: (name: string) => Promise<GitOperationResult>
     init: () => Promise<GitOperationResult>
@@ -710,6 +728,23 @@ export interface CometflowBridge {
     chooseCloneTarget: () => Promise<string | null>
     clone: (url: string, parentDirectory: string) => Promise<GitCloneResult>
     onCloneProgress: (listener: (progress: GitCloneProgress) => void) => () => void
+  }
+  githubApi: {
+    listPulls: (owner: string, repo: string, state?: string) => Promise<unknown[]>
+    getPull: (owner: string, repo: string, number: number) => Promise<unknown>
+    listPullFiles: (owner: string, repo: string, number: number) => Promise<unknown[]>
+    listPullComments: (owner: string, repo: string, number: number) => Promise<unknown[]>
+    createPull: (owner: string, repo: string, input: unknown) => Promise<unknown>
+    createReviewComment: (owner: string, repo: string, number: number, input: unknown) => Promise<unknown>
+    submitReview: (owner: string, repo: string, number: number, event: string, body?: string) => Promise<unknown>
+    listIssues: (owner: string, repo: string, filters?: unknown) => Promise<unknown[]>
+    getIssue: (owner: string, repo: string, number: number) => Promise<unknown>
+    createIssue: (owner: string, repo: string, input: unknown) => Promise<unknown>
+    updateIssue: (owner: string, repo: string, number: number, input: unknown) => Promise<unknown>
+    listRuns: (owner: string, repo: string, branch?: string) => Promise<unknown[]>
+    getRun: (owner: string, repo: string, runId: number) => Promise<unknown>
+    listJobs: (owner: string, repo: string, runId: number) => Promise<unknown[]>
+    getJobLog: (owner: string, repo: string, jobId: number) => Promise<string>
   }
   search: {
     project: (request: ProjectSearchRequest) => Promise<ProjectSearchResponse>

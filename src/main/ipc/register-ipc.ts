@@ -1087,6 +1087,15 @@ export function registerIpc({
   ipcMain.handle(IPC.gitSwitchBranch, (_event, raw: unknown) =>
     gitService.switchBranch(gitRoot(), readString(raw, 'branch name', 300))
   )
+  ipcMain.handle(IPC.gitStashPush, (_event, raw: unknown) => gitService.stashPush(gitRoot(), raw))
+  ipcMain.handle(IPC.gitStashList, () => gitService.stashList(gitRoot()))
+  ipcMain.handle(IPC.gitStashPop, (_event, raw: unknown) => gitService.stashPop(gitRoot(), raw))
+  ipcMain.handle(IPC.gitStashDrop, (_event, raw: unknown) => gitService.stashDrop(gitRoot(), raw))
+  ipcMain.handle(IPC.gitCherryPick, (_event, raw: unknown) => gitService.cherryPick(gitRoot(), readString(raw, 'commit hash', 200)))
+  ipcMain.handle(IPC.gitBranchCompare, (_event, rawBase: unknown, rawTarget: unknown) => gitService.branchCompare(gitRoot(), readString(rawBase, 'base branch', 300), readString(rawTarget, 'target branch', 300)))
+  ipcMain.handle(IPC.gitConflictVersions, (_event, raw: unknown) => gitService.conflictVersions(gitRoot(), readString(raw, 'file path', MAX_PATH_LENGTH)))
+  ipcMain.handle(IPC.gitResolveConflict, (_event, rawPath: unknown, rawContent: unknown) => gitService.resolveConflict(gitRoot(), readString(rawPath, 'file path', MAX_PATH_LENGTH), rawContent))
+  ipcMain.handle(IPC.gitContinueMerge, () => gitService.continueMerge(gitRoot()))
   ipcMain.handle(IPC.gitInit, () => gitService.init(gitRoot()))
   ipcMain.handle(IPC.gitSetRemote, (_event, raw: unknown) =>
     gitService.setRemote(gitRoot(), readString(raw, 'remote URL', 2048))
@@ -1145,6 +1154,68 @@ export function registerIpc({
     if (typeof rawStatement !== 'string' || rawStatement.length === 0) throw new Error('The SQL statement is not valid.')
     return sqliteService.query(rawStatement)
   })
+
+  ipcMain.handle(IPC.githubApiListPulls, async (_event, owner: unknown, repo: unknown, state: unknown) => githubApiService.listPullRequests(readString(owner, 'owner', 100), readString(repo, 'repo', 100), state === 'closed' || state === 'all' ? state : 'open'))
+  ipcMain.handle(IPC.githubApiGetPull, async (_event, owner: unknown, repo: unknown, number: unknown) => githubApiService.getPullRequest(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000)))
+  ipcMain.handle(IPC.githubApiListPullFiles, async (_event, owner: unknown, repo: unknown, number: unknown) => githubApiService.listPullRequestFiles(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000)))
+  ipcMain.handle(IPC.githubApiListPullComments, async (_event, owner: unknown, repo: unknown, number: unknown) => githubApiService.listReviewComments(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000)))
+  ipcMain.handle(IPC.githubApiCreatePull, async (_event, owner: unknown, repo: unknown, input: unknown) => {
+    if (!isRecord(input)) throw new Error('The pull request is not valid.')
+    return githubApiService.createPullRequest(readString(owner, 'owner', 100), readString(repo, 'repo', 100), {
+      title: readString(input.title, 'title', 300),
+      body: readString(input.body ?? '', 'body', 20000, true),
+      head: readString(input.head, 'head', 300),
+      base: readString(input.base, 'base', 300),
+      draft: input.draft === true
+    })
+  })
+  ipcMain.handle(IPC.githubApiCreateReviewComment, async (_event, owner: unknown, repo: unknown, number: unknown, input: unknown) => {
+    if (!isRecord(input)) throw new Error('The comment is not valid.')
+    await githubApiService.createReviewComment(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000), {
+      body: readString(input.body, 'body', 20000),
+      path: readString(input.path, 'path', MAX_PATH_LENGTH),
+      line: readInteger(input.line, 'line', 1, 1000000)
+    })
+    return { ok: true }
+  })
+  ipcMain.handle(IPC.githubApiSubmitReview, async (_event, owner: unknown, repo: unknown, number: unknown, event: unknown, body: unknown) => {
+    const reviewEvent = event === 'APPROVE' || event === 'COMMENT' || event === 'REQUEST_CHANGES' ? event : null
+    if (!reviewEvent) throw new Error('The review event is not valid.')
+    await githubApiService.submitReview(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000), reviewEvent, readString(body ?? '', 'body', 20000, true))
+    return { ok: true }
+  })
+  ipcMain.handle(IPC.githubApiListIssues, async (_event, owner: unknown, repo: unknown, filters: unknown) => {
+    const record = isRecord(filters) ? filters : {}
+    return githubApiService.listIssues(readString(owner, 'owner', 100), readString(repo, 'repo', 100), {
+      state: record.state === 'closed' || record.state === 'all' ? record.state : 'open',
+      assignee: typeof record.assignee === 'string' ? record.assignee : undefined,
+      labels: Array.isArray(record.labels) ? record.labels.map((item) => readString(item, 'label', 100)) : undefined
+    })
+  })
+  ipcMain.handle(IPC.githubApiGetIssue, async (_event, owner: unknown, repo: unknown, number: unknown) => githubApiService.getIssue(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000)))
+  ipcMain.handle(IPC.githubApiCreateIssue, async (_event, owner: unknown, repo: unknown, input: unknown) => {
+    if (!isRecord(input)) throw new Error('The issue is not valid.')
+    return githubApiService.createIssue(readString(owner, 'owner', 100), readString(repo, 'repo', 100), {
+      title: readString(input.title, 'title', 300),
+      body: typeof input.body === 'string' ? input.body : undefined,
+      labels: Array.isArray(input.labels) ? input.labels.map((item) => readString(item, 'label', 100)) : undefined,
+      assignees: Array.isArray(input.assignees) ? input.assignees.map((item) => readString(item, 'assignee', 100)) : undefined
+    })
+  })
+  ipcMain.handle(IPC.githubApiUpdateIssue, async (_event, owner: unknown, repo: unknown, number: unknown, input: unknown) => {
+    if (!isRecord(input)) throw new Error('The issue is not valid.')
+    return githubApiService.updateIssue(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(number, 'number', 1, 1000000), {
+      title: typeof input.title === 'string' ? input.title : undefined,
+      body: typeof input.body === 'string' ? input.body : undefined,
+      labels: Array.isArray(input.labels) ? input.labels.map((item) => readString(item, 'label', 100)) : undefined,
+      assignees: Array.isArray(input.assignees) ? input.assignees.map((item) => readString(item, 'assignee', 100)) : undefined,
+      state: input.state === 'closed' ? 'closed' : input.state === 'open' ? 'open' : undefined
+    })
+  })
+  ipcMain.handle(IPC.githubApiListRuns, async (_event, owner: unknown, repo: unknown, branch: unknown) => githubApiService.listWorkflowRuns(readString(owner, 'owner', 100), readString(repo, 'repo', 100), typeof branch === 'string' ? branch : undefined))
+  ipcMain.handle(IPC.githubApiGetRun, async (_event, owner: unknown, repo: unknown, runId: unknown) => githubApiService.getWorkflowRun(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(runId, 'run id', 1, 1000000000)))
+  ipcMain.handle(IPC.githubApiListJobs, async (_event, owner: unknown, repo: unknown, runId: unknown) => githubApiService.listWorkflowJobs(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(runId, 'run id', 1, 1000000000)))
+  ipcMain.handle(IPC.githubApiGetJobLog, async (_event, owner: unknown, repo: unknown, jobId: unknown) => githubApiService.getJobLog(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(jobId, 'job id', 1, 1000000000)))
 
   ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
     if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')
@@ -1276,6 +1347,15 @@ export function registerIpc({
       IPC.gitAbortMerge,
       IPC.gitCreateBranch,
       IPC.gitSwitchBranch,
+      IPC.gitStashPush,
+      IPC.gitStashList,
+      IPC.gitStashPop,
+      IPC.gitStashDrop,
+      IPC.gitCherryPick,
+      IPC.gitBranchCompare,
+      IPC.gitConflictVersions,
+      IPC.gitResolveConflict,
+      IPC.gitContinueMerge,
       IPC.gitInit,
       IPC.gitSetRemote,
       IPC.gitChooseCloneTarget,

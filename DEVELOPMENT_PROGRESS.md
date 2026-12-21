@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 7 — GitHub and collaboration pro (partial).
+Phase 7 — GitHub and collaboration pro (backend wired).
 
 ## Completed tasks
 
@@ -17,7 +17,8 @@ Phase 7 — GitHub and collaboration pro (partial).
 
 ## Pending tasks
 
-- Wire GitHub API service into preload, UI tabs, AI helpers, stash, cherry-pick, commit graph, conflict editor UI.
+- Build UI tabs for PRs, issues, and Actions.
+- Add conflict editor UI and AI helper wiring.
 
 ## Changed files
 
