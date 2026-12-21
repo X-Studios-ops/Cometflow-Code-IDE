@@ -24,6 +24,12 @@
 - SSH profiles store host, user, port, key path only.
 - SFTP lists remote folders.
 
+## Screens
+
+- Tasks panel reads .cometflow/tasks.json and .vscode/tasks.json.
+- Template dialog creates files in an empty folder.
+- Status bar shows package manager, Node version and venv.
+
 ## Out of scope
 - No automatic installation.
 - No cloud deployment.

@@ -341,7 +341,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
           </ErrorBoundary>
         ) : mode === 'tools' ? (
           <ErrorBoundary label="Tools">
-            <ToolsPanel />
+            <ToolsPanel folderPath={editor.folder?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'data' ? (
           <ErrorBoundary label="Data">

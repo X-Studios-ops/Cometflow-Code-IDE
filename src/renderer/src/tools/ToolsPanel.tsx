@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
+import { TasksPanel } from './TasksPanel'
+import { TemplateDialog } from './TemplateDialog'
 
-export function ToolsPanel() {
+interface ToolsPanelProps {
+  folderPath: string | null
+}
+
+export function ToolsPanel({ folderPath }: ToolsPanelProps) {
   const [tools, setTools] = useState<{ name: string; available: boolean; version: string | null; installHint: string }[]>([])
+  const [templateOpen, setTemplateOpen] = useState(false)
 
   useEffect(() => {
     void window.cometflow.tools.detect().then(setTools)
@@ -17,6 +24,9 @@ export function ToolsPanel() {
           {!tool.available && <p>{tool.installHint}</p>}
         </div>
       ))}
+      <TasksPanel folderPath={folderPath} />
+      <button type="button" onClick={() => setTemplateOpen(true)}>New project from template</button>
+      {templateOpen && <TemplateDialog onClose={() => setTemplateOpen(false)} />}
     </div>
   )
 }

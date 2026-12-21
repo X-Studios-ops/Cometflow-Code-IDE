@@ -1,4 +1,5 @@
-import { CircleExclamationPoint, Map as MapIcon, Moon, Search, Sparkles, SquareTerminal, Sun, TextWrap } from 'lucide-react'
+import { CircleExclamationPoint, Copy, Map as MapIcon, Moon, Search, Sparkles, SquareTerminal, Sun, TextWrap } from 'lucide-react'
+import { useState } from 'react'
 import type { EditorTheme } from '@shared/contracts'
 import { formatFileSize, languageLabel, type LanguageId } from '@shared/project'
 import type { EditorCursor, EditorProblem } from './MonacoEditor'
@@ -20,6 +21,8 @@ interface StatusBarProps {
   autocompleteAvailable: boolean
   autocompleteTooltip: string
   lspStatus?: string | null
+  environmentLabel?: string | null
+  environmentCommands?: string[]
   onRestartLsp?: () => void
   onToggleAutocomplete: () => void
   onToggleTheme: () => void
@@ -60,6 +63,8 @@ export function StatusBar({
   autocompleteAvailable,
   autocompleteTooltip,
   lspStatus,
+  environmentLabel,
+  environmentCommands,
   onRestartLsp,
   onToggleAutocomplete,
   onToggleTheme,
@@ -70,6 +75,7 @@ export function StatusBar({
   onToggleTerminal
 }: StatusBarProps) {
   const hasErrors = problems.some((problem) => problem.severity === 'error')
+  const [envOpen, setEnvOpen] = useState(false)
 
   return (
     <footer className="status-bar" aria-label="Editor status">
@@ -154,6 +160,25 @@ export function StatusBar({
           <Sparkles size={13} aria-hidden="true" />
           <span>{autocompleteEnabled && autocompleteAvailable ? 'Autocomplete' : 'Autocomplete off'}</span>
         </button>
+        {environmentLabel ? (
+          <div className="status-item status-item--button" style={{ position: 'relative' }}>
+            <button type="button" onClick={() => setEnvOpen((value) => !value)}>
+              {environmentLabel}
+            </button>
+            {envOpen && (
+              <div className="models-dialog" style={{ position: 'absolute', bottom: 28, right: 0, minWidth: 240 }}>
+                {(environmentCommands ?? []).map((command, index) => (
+                  <div key={index}>
+                    <code>{command}</code>
+                    <button type="button" onClick={() => void navigator.clipboard.writeText(command)}>
+                      <Copy size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
         <button
           type="button"
           className="status-item status-item--button"

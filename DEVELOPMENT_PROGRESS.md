@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 9 — professional developer tools (pure helpers and detection).
+Phase 9 — professional developer tools (screens and actions).
 
 ## Completed tasks
 
@@ -17,7 +17,6 @@ Phase 9 — professional developer tools (pure helpers and detection).
 
 ## Pending tasks
 
-- Task runner UI and templates UI.
 - Markdown and notebook previews.
 - Remote tools UI.
 

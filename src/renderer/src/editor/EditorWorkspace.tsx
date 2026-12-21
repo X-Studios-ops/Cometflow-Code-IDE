@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { AppSettings, ProjectEntryKind } from '@shared/contracts'
 import { dirtyTabs, isTabDirty } from '@shared/editor'
+import { detectPackageManager, parseNodeVersionRequirement } from '@shared/project-tools'
 import { expandSnippet } from '@shared/snippets'
 import {
   baseName,
@@ -123,6 +124,33 @@ export function EditorWorkspace({
   }, [monacoProblems, eslintProblems])
   const [searchOpen, setSearchOpen] = useState(false)
   const terminal = useTerminal(folder?.path ?? null)
+  const [envLabel, setEnvLabel] = useState<string | null>(null)
+  const [envCommands, setEnvCommands] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!folder) { setEnvLabel(null); setEnvCommands([]); return }
+    void (async () => {
+      try {
+        const entries = await window.cometflow.project.list('.', false) as { name: string }[]
+        const files = entries.map((entry) => entry.name)
+        const pm = detectPackageManager(files)
+        let nodeReq: string | null = null
+        try { nodeReq = parseNodeVersionRequirement((await window.cometflow.project.readFile('.nvmrc')).content) } catch { nodeReq = null }
+        if (!nodeReq) {
+          try { nodeReq = parseNodeVersionRequirement((await window.cometflow.project.readFile('.node-version')).content) } catch { nodeReq = null }
+        }
+        const venv = files.includes('.venv') || files.includes('venv')
+        const label = `${pm} · node ${nodeReq ?? 'current'}${venv ? ' · venv' : ''}`
+        const commands = []
+        if (!venv) commands.push('python -m venv .venv')
+        if (nodeReq) commands.push(`nvm use ${nodeReq}`)
+        setEnvLabel(label)
+        setEnvCommands(commands)
+      } catch {
+        setEnvLabel(null)
+      }
+    })()
+  }, [folder])
   const [quickOpenOpen, setQuickOpenOpen] = useState(false)
   const [quickFiles, setQuickFiles] = useState<string[] | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -1185,6 +1213,8 @@ export function EditorWorkspace({
           autocompleteAvailable={autocompleteAvailable}
           autocompleteTooltip={autocompleteTooltip}
           lspStatus={activeTab ? lspStatuses[activeTab.language === 'python' ? 'python' : 'typescript'] ?? null : null}
+          environmentLabel={envLabel}
+          environmentCommands={envCommands}
           onRestartLsp={restartLsp}
           onToggleAutocomplete={toggleAutocomplete}
           onToggleTheme={toggleTheme}
