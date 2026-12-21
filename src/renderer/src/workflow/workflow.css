@@ -38,7 +38,7 @@
 
 .workflow-panel__canvas {
   flex: 1;
-  min-height: 0;
+  min-height: 200px;
   overflow: hidden;
   border: 1px solid var(--line, #dce2e8);
   border-radius: 12px;

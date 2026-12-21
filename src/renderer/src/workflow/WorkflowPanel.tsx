@@ -57,6 +57,8 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
         <div className="workflow-panel__canvas">
           <svg
             className="workflow-panel__svg"
+            viewBox="0 0 800 400"
+            preserveAspectRatio="xMidYMid meet"
             onMouseMove={(event) => {
               if (!dragging.current) return
               const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect()
@@ -91,7 +93,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
                 onMouseDown={() => { dragging.current = step.id }}
                 style={{ cursor: 'grab' }}
               >
-                <rect width={80} height={30} rx={6} fill="var(--surface, #fff)" stroke="var(--line-strong, #c6d0d9)" strokeWidth={1.5} />
+                <rect width={80} height={30} rx={6} fill="var(--surface-2, #eef2f6)" stroke="var(--line-strong, #c6d0d9)" strokeWidth={1.5} />
                 <text x={10} y={20} fontSize={12} fill="var(--ink, #17212b)">{step.id}</text>
                 <circle
                   cx={80}
