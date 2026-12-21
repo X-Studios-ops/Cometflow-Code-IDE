@@ -182,6 +182,9 @@ export const IPC = {
   securityAudit: 'security:audit',
   securityLicenses: 'security:licenses',
   processMetrics: 'process:metrics',
+  checkpointList: 'checkpoint:list',
+  checkpointCreate: 'checkpoint:create',
+  checkpointRestore: 'checkpoint:restore',
   sqliteOpen: 'sqlite:open',
   sqliteTables: 'sqlite:tables',
   sqliteSchema: 'sqlite:schema',
@@ -814,6 +817,11 @@ export interface CometflowBridge {
   }
   process: {
     metrics: () => Promise<{ ramBytes: number; cpuPercent: number }>
+  }
+  timeMachine: {
+    list: (workspace: string) => Promise<{ id: string; timestamp: number; label: string; files: string[]; sizeBytes: number }[]>
+    create: (workspace: string, label: string, files: string[]) => Promise<{ id: string; timestamp: number; label: string; files: string[]; sizeBytes: number }>
+    restore: (workspace: string, checkpointId: string, files: string[]) => Promise<string[]>
   }
   sqlite: {
     open: (path: string) => Promise<{ ok: boolean; message?: string }>

@@ -1,8 +1,8 @@
-import { Bot, Bug, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Package, Puzzle, Rocket, Shield, Table, TestTube, Wand2, Wrench } from 'lucide-react'
+import { Bot, Bug, Clock, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Network, Package, Puzzle, Rocket, Shield, Table, TestTube, Wand2, Wrench } from 'lucide-react'
 import { CometMark } from './Brand'
 import './app.css'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security'
+export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security' | 'timemachine' | 'visualizer'
 
 interface ActivityBarProps {
   mode: WorkspaceMode
@@ -205,6 +205,28 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
       >
         <Database size={20} aria-hidden="true" />
         <span className="activity-bar__label">Index</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('timemachine')}
+        onClick={() => onChange('timemachine')}
+        aria-current={mode === 'timemachine' ? 'page' : undefined}
+        title="Time Machine: checkpoints and restore"
+      >
+        <Clock size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Time</span>
+      </button>
+
+      <button
+        type="button"
+        className={itemClass('visualizer')}
+        onClick={() => onChange('visualizer')}
+        aria-current={mode === 'visualizer' ? 'page' : undefined}
+        title="Visualizer: project graph"
+      >
+        <Network size={20} aria-hidden="true" />
+        <span className="activity-bar__label">Graph</span>
       </button>
 
       <button

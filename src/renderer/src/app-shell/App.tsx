@@ -23,6 +23,8 @@ import { GitHubPanel } from '@renderer/github/GitHubPanel'
 import { GitHubProPanel } from '@renderer/github/GitHubProPanel'
 import { ModelsPanel } from '@renderer/models/ModelsPanel'
 import { SecurityPanel } from '@renderer/security/SecurityPanel'
+import { TimeMachinePanel } from '@renderer/time-machine/TimeMachinePanel'
+import { VisualizerPanel } from '@renderer/visualizer/VisualizerPanel'
 import { ToolsPanel } from '@renderer/tools/ToolsPanel'
 import { PackagesPanel } from '@renderer/packages/PackagesPanel'
 import { ModelPicker } from '@renderer/model-manager/ModelPicker'
@@ -347,6 +349,14 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
         ) : mode === 'tools' ? (
           <ErrorBoundary label="Tools">
             <ToolsPanel folderPath={editor.folder?.path ?? null} />
+          </ErrorBoundary>
+        ) : mode === 'timemachine' ? (
+          <ErrorBoundary label="Time Machine">
+            <TimeMachinePanel folderPath={editor.folder?.path ?? null} openFilePath={editor.activeTab?.path ?? null} />
+          </ErrorBoundary>
+        ) : mode === 'visualizer' ? (
+          <ErrorBoundary label="Visualizer">
+            <VisualizerPanel />
           </ErrorBoundary>
         ) : mode === 'data' ? (
           <ErrorBoundary label="Data">

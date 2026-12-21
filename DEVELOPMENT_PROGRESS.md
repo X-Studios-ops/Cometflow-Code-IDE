@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 10 — security, performance and customization (screens).
+Phase 11 — Time Machine and Visualizer (pure helpers and screens).
 
 ## Completed tasks
 
@@ -17,9 +17,9 @@ Phase 10 — security, performance and customization (screens).
 
 ## Pending tasks
 
+- Workflow builder and multi-agent orchestration (skipped for now).
 - Markdown and notebook previews.
 - Remote tools UI.
-- Security panel and audit UI.
 
 ## Changed files
 

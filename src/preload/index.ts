@@ -248,6 +248,11 @@ const bridge: CometflowBridge = {
   process: {
     metrics: () => ipcRenderer.invoke(IPC.processMetrics)
   },
+  timeMachine: {
+    list: (workspace) => ipcRenderer.invoke(IPC.checkpointList, workspace),
+    create: (workspace, label, files) => ipcRenderer.invoke(IPC.checkpointCreate, workspace, label, files),
+    restore: (workspace, checkpointId, files) => ipcRenderer.invoke(IPC.checkpointRestore, workspace, checkpointId, files)
+  },
   sqlite: {
     open: (path) => ipcRenderer.invoke(IPC.sqliteOpen, path),
     tables: () => ipcRenderer.invoke(IPC.sqliteTables),
