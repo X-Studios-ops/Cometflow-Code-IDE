@@ -48,6 +48,7 @@ import type { WorkspaceStore } from '../workspace/workspace-store'
 import type { PreviewService } from '../preview/preview-service'
 import type { SqliteService } from '../data/sqlite-service'
 import type { HardwareService } from '../hardware/hardware-service'
+import type { ToolsService } from '../tools/tools-service'
 import type { GitHubApiService } from '../github/github-api'
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/
@@ -82,6 +83,7 @@ interface RegisterIpcOptions {
   sqliteService: SqliteService
   githubApiService: GitHubApiService
   hardwareService: HardwareService
+  toolsService: ToolsService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -319,10 +321,12 @@ export function registerIpc({
   previewService,
   sqliteService,
   githubApiService,
-  hardwareService
+  hardwareService,
+  toolsService
 }: RegisterIpcOptions): () => void {
   void githubApiService
   void hardwareService
+  void toolsService
   const activeChats = new Map<string, ActiveChat>()
   const activeAICoding = new Map<string, ActiveChat>()
   const activeModelPulls = new Map<string, AbortController>()
@@ -1222,6 +1226,7 @@ export function registerIpc({
   ipcMain.handle(IPC.githubApiGetJobLog, async (_event, owner: unknown, repo: unknown, jobId: unknown) => githubApiService.getJobLog(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(jobId, 'job id', 1, 1000000000)))
 
   ipcMain.handle(IPC.hardwareDetect, async () => hardwareService.detect())
+  ipcMain.handle(IPC.toolsDetect, async () => toolsService.detect())
 
   ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
     if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')

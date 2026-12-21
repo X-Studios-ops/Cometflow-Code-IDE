@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 8 — model and provider ecosystem (screens added).
+Phase 9 — professional developer tools (pure helpers and detection).
 
 ## Completed tasks
 
@@ -17,8 +17,9 @@ Phase 8 — model and provider ecosystem (screens added).
 
 ## Pending tasks
 
-- Custom endpoint management and provider health UI.
-- Confirm screenshots and glitch-pass workflows.
+- Task runner UI and templates UI.
+- Markdown and notebook previews.
+- Remote tools UI.
 
 ## Changed files
 
