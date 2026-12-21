@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hasCycle, resolveOrder } from '@shared/workflow-graph'
 import { validateWorkflow } from '@shared/workflows'
 import type { WorkflowStepKind } from '@shared/workflows'
@@ -43,6 +43,30 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
   const [message, setMessage] = useState('')
   const dragging = useRef<string | null>(null)
 
+  // Load persisted workflow state on mount so a seeded (mocked) workflow replaces
+  // the default example only when it actually contains steps.
+  useEffect(() => {
+    if (!folderPath) return
+    let cancelled = false
+    window.cometflow.project.readFile('.cometflow/workflows/canvas.json')
+      .then((result: { content?: string } | undefined) => {
+        if (cancelled) return
+        const content = result?.content
+        if (!content) return
+        try {
+          const parsed = JSON.parse(content) as { steps?: CanvasStep[]; edges?: CanvasEdge[] }
+          if (Array.isArray(parsed.steps) && parsed.steps.length > 0) {
+            setSteps(parsed.steps)
+            setEdges(Array.isArray(parsed.edges) ? parsed.edges : [])
+          }
+        } catch {
+          /* keep default example */
+        }
+      })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [folderPath])
+
   const addStep = () => {
     setSteps((prev) => {
       const count = prev.length
@@ -79,6 +103,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
     setMessage(`Run order: ${order.join(', ')}`)
   }
 
+  // canvas size
   let canvasW = 820
   let canvasH = 320
   for (const step of steps) {
@@ -135,16 +160,19 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
               const to = steps.find((s) => s.id === edge.to)
               if (!from || !to) return null
               const fw = boxWidth(from)
+              const x1 = from.x + fw
+              const y1 = from.y + BOX_H / 2
+              const x2 = to.x
+              const y2 = to.y + BOX_H / 2
               return (
-                <line
+                <path
                   key={index}
-                  x1={from.x + fw}
-                  y1={from.y + BOX_H / 2}
-                  x2={to.x}
-                  y2={to.y + BOX_H / 2}
+                  className="wf-edge"
+                  d={`M ${x1} ${y1} L ${x2} ${y2}`}
                   stroke="#475569"
                   strokeWidth={2.5}
                   opacity={0.9}
+                  fill="none"
                   markerEnd="url(#wf-arrow)"
                 />
               )
@@ -155,6 +183,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
               return (
                 <g
                   key={step.id}
+                  className="wf-node"
                   transform={`translate(${step.x},${step.y})`}
                   onMouseDown={() => { dragging.current = step.id }}
                   style={{ cursor: 'grab' }}

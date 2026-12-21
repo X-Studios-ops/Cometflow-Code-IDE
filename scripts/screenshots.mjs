@@ -34,7 +34,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 
 const buffers = []
 
-async function shoot(name, fn, theme, landmarks) {
+async function shoot(name, fn, theme, landmarks, shootSelector) {
   const page = await context.newPage()
   const consoleMessages = []
   page.on('console', (msg) => consoleMessages.push('[' + msg.type() + '] ' + msg.text()))
@@ -66,7 +66,15 @@ async function shoot(name, fn, theme, landmarks) {
   }
   await page.waitForTimeout(1000)
 
-  const buffer = await page.screenshot({ path: join(outDir, name), type: 'png' })
+  let buffer
+  if (shootSelector) {
+    const el = page.locator(shootSelector).first()
+    await el.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(300)
+    buffer = await el.screenshot({ path: join(outDir, name), type: 'png' })
+  } else {
+    buffer = await page.screenshot({ path: join(outDir, name), type: 'png' })
+  }
   const info = blankCheck(buffer)
   console.log('wrote', name, 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
   buffers.push({ name, buffer })
@@ -156,7 +164,10 @@ await shoot('time-machine.png', async (page) => {
 await shoot('visualizer.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
   await page.waitForSelector('.panel svg text', { timeout: 10000 })
-}, 'light', ['.panel svg text'])
+  await page.waitForTimeout(500)
+  const nodes = await page.locator('.panel svg g').count()
+  if (nodes < 4) throw new Error('visualizer: expected at least 4 nodes, found ' + nodes)
+}, 'light', ['.panel svg text'], '.panel')
 
 // 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {
@@ -185,7 +196,12 @@ await shoot('notebook-viewer.png', async (page) => {
 await shoot('workflow-canvas.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
   await page.waitForSelector('.panel svg text', { timeout: 10000 })
-}, 'light', ['.panel svg text'])
+  await page.waitForTimeout(500)
+  const nodeCount = await page.locator('.panel .wf-node').count()
+  const edgeCount = await page.locator('.panel .wf-edge').count()
+  if (nodeCount !== 3) throw new Error('workflow-canvas: expected 3 .wf-node boxes, found ' + nodeCount)
+  if (edgeCount < 2) throw new Error('workflow-canvas: expected at least 2 edge paths, found ' + edgeCount)
+}, 'light', ['.panel svg text'], '.panel')
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))

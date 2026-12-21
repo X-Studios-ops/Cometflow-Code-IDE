@@ -89,8 +89,9 @@ export function VisualizerPanel() {
     return true
   })
 
-  const positions = new Map(nodes.map((node, index) => [node.id, { x: 60 + (index % 4) * 220, y: 60 + Math.floor(index / 4) * 120 }]))
+  const positions = new Map(nodes.map((node, index) => [node.id, { x: 60 + index * 220, y: 60 + (index % 2) * 120 }]))
 
+  // fit-to-bounds viewBox
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
   for (const node of nodes) {
     const pos = positions.get(node.id)
@@ -101,7 +102,7 @@ export function VisualizerPanel() {
     maxX = Math.max(maxX, pos.x + w)
     maxY = Math.max(maxY, pos.y + NODE_H)
   }
-  const pad = 40
+  const pad = 24
   const vb = nodes.length === 0
     ? '0 0 100 100'
     : `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`
@@ -146,8 +147,8 @@ export function VisualizerPanel() {
           onMouseLeave={() => setDragging(false)}
         >
           <defs>
-            <marker id="vis-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+            <marker id="vis-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
             </marker>
           </defs>
           <g transform={`translate(${offset.x},${offset.y}) scale(${scale})`}>
@@ -162,7 +163,7 @@ export function VisualizerPanel() {
               const fy = from.y + NODE_H / 2
               const tx = to.x + nodeWidth(edge.to) / 2
               const ty = to.y + NODE_H / 2
-              return <line key={index} x1={fx} y1={fy} x2={tx} y2={ty} stroke="#64748b" strokeWidth={1.5} opacity={dim ? 0.2 : 0.9} markerEnd="url(#vis-arrow)" />
+              return <line key={index} x1={fx} y1={fy} x2={tx} y2={ty} stroke="#475569" strokeWidth={2.5} opacity={dim ? 0.2 : 0.9} markerEnd="url(#vis-arrow)" />
             })}
             {nodes.map((node) => {
               const pos = positions.get(node.id)

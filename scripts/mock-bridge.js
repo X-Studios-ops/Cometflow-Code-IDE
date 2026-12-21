@@ -23,7 +23,13 @@ window.cometflow = {
       ]
       return []
     },
-    readFile: async (p) => ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '').length }),
+    readFile: async (p) => {
+      if (p === '.cometflow/workflows/canvas.json') {
+        const c = '{"steps":[{"id":"step-1","x":60,"y":60,"kind":"task","summary":"Build"},{"id":"step-2","x":280,"y":60,"kind":"test","summary":"npm test"},{"id":"step-3","x":500,"y":60,"kind":"git-commit","summary":"Batch 47"}],"edges":[{"from":"step-1","to":"step-2"},{"from":"step-2","to":"step-3"}]}'
+        return { path: p, content: c, size: c.length }
+      }
+      return ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '').length })
+    },
     writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
     createFile: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
