@@ -325,7 +325,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
           </ErrorBoundary>
         ) : mode === 'ai' ? (
           <ErrorBoundary label="AI coding">
-            <AICodingPanel openFilePath={editor.activeTab?.path ?? null} />
+            <AICodingPanel folderPath={editor.folder?.path ?? null} openFilePath={editor.activeTab?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'deploy' ? (
           <ErrorBoundary label="Deploy">

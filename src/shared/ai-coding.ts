@@ -160,3 +160,58 @@ export function buildAICodingPrompt(
 
   return { system: baseSystem, user }
 }
+export interface ModelProfile {
+  chatModel: string | null
+  taskModels: {
+    autocomplete: string | null
+    explain: string | null
+    agent: string | null
+  }
+}
+
+export function createDefaultModelProfile(): ModelProfile {
+  return {
+    chatModel: null,
+    taskModels: { autocomplete: null, explain: null, agent: null }
+  }
+}
+
+export function mergeModelProfile(base: ModelProfile, override: Partial<ModelProfile>): ModelProfile {
+  return {
+    chatModel: override.chatModel ?? base.chatModel,
+    taskModels: {
+      autocomplete: override.taskModels?.autocomplete ?? base.taskModels.autocomplete,
+      explain: override.taskModels?.explain ?? base.taskModels.explain,
+      agent: override.taskModels?.agent ?? base.taskModels.agent
+    }
+  }
+}
+
+export function extractFencedCode(text: string): string | null {
+  const match = text.match(/```[^`\n]*\n([\s\S]*?)```/)
+  if (!match) return null
+  return (match[1] ?? '').replace(/\n$/, '')
+}
+
+export function replaceSelection(source: string, selection: string, replacement: string): string {
+  if (selection.trim().length === 0) return source
+  const index = source.indexOf(selection)
+  if (index === -1) return source
+  return source.slice(0, index) + replacement + source.slice(index + selection.length)
+}
+
+export function trimContextFiles(
+  files: { path: string; content: string }[],
+  maxChars: number
+): { included: { path: string; content: string }[]; dropped: number } {
+  const included: { path: string; content: string }[] = []
+  let used = 0
+  for (const file of files) {
+    if (used + file.content.length > maxChars) {
+      return { included, dropped: files.length - included.length }
+    }
+    included.push(file)
+    used += file.content.length
+  }
+  return { included, dropped: 0 }
+}

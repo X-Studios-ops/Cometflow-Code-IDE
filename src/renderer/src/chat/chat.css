@@ -946,3 +946,6 @@
     transform: rotate(360deg);
   }
 }
+
+.composer__mentions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.5rem; }
+.composer__mention-chip { font-size: 0.75rem; padding: 0.15rem 0.45rem; border: 1px solid var(--border, #ccc); border-radius: 999px; }

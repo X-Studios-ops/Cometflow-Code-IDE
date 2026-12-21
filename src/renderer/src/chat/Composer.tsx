@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type KeyboardEvent } from 'react'
 import { ArrowUp, Info, Square } from 'lucide-react'
 import { ModelLabel } from '@renderer/model-manager/ModelLabel'
+import { parseContextMentions } from '@shared/ai-coding'
 import './chat.css'
 
 const MAX_TEXTAREA_HEIGHT = 180
@@ -87,6 +88,16 @@ export function Composer({
           <div className="composer__notice" role="status">
             <Info size={15} aria-hidden="true" />
             <span>{blockedReason}</span>
+          </div>
+        )}
+
+        {parseContextMentions(draft).length > 0 && (
+          <div className="composer__mentions" role="list">
+            {parseContextMentions(draft).map((mention, index) => (
+              <span key={`${mention.type}-${index}`} className="composer__mention-chip" role="listitem">
+                @{mention.type}{mention.value ? `:${mention.value}` : ''}
+              </span>
+            ))}
           </div>
         )}
 

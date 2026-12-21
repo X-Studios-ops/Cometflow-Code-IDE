@@ -82,6 +82,8 @@ export function useTerminal(folderPath: string | null): TerminalController {
           current.map((tab) => {
             if (tab.id !== event.id) return tab
             if (event.type === 'data') {
+              const previous = ((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput ?? ''
+              ;((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput = appendOutput(previous, event.text)
               return { ...tab, output: appendOutput(tab.output, event.text) }
             }
             return { ...tab, exited: true, exitCode: event.exitCode, exitMessage: event.message }
@@ -97,6 +99,7 @@ export function useTerminal(folderPath: string | null): TerminalController {
     setActiveId(null)
     setStartError(null)
     setOpen(false)
+    ;((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput = ''
     counterRef.current = 0
   }, [folderPath])
 

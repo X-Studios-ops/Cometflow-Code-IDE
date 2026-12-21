@@ -7,7 +7,12 @@ import {
   parseContextMentions,
   promptFits,
   rankRelevantFiles,
-  stripContextMentions
+  stripContextMentions,
+  extractFencedCode,
+  replaceSelection,
+  trimContextFiles,
+  createDefaultModelProfile,
+  mergeModelProfile
 } from './ai-coding'
 
 describe('ai-coding', () => {
@@ -55,5 +60,27 @@ describe('ai-coding', () => {
     const prompt = buildAICodingPrompt('fix', 'const x = 1', 'src/a.ts')
     expect(prompt.user).toContain('src/a.ts')
     expect(prompt.user).toContain('const x = 1')
+  })
+})
+describe('ai-coding extra', () => {
+  it('extracts fenced code', () => {
+    expect(extractFencedCode('text\n```ts\nconst x = 1\n```\n')).toBe('const x = 1')
+  })
+
+  it('replaces selection', () => {
+    expect(replaceSelection('a b c', 'b', 'X')).toBe('a X c')
+  })
+
+  it('trims context files', () => {
+    const result = trimContextFiles([{ path: 'a', content: '1234' }, { path: 'b', content: '5678' }], 5)
+    expect(result.included.map((file) => file.path)).toEqual(['a'])
+    expect(result.dropped).toBe(1)
+  })
+
+  it('merges model profiles', () => {
+    const base = createDefaultModelProfile()
+    const merged = mergeModelProfile(base, { chatModel: 'm', taskModels: { autocomplete: 'a', explain: null, agent: null } })
+    expect(merged.chatModel).toBe('m')
+    expect(merged.taskModels.autocomplete).toBe('a')
   })
 })

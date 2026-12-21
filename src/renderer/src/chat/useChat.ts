@@ -9,6 +9,7 @@ import {
   parseContextMentions,
   promptFits,
   rankRelevantFiles,
+  trimContextFiles,
   stripContextMentions
 } from '@shared/ai-coding'
 import type { WorkspaceController } from '@renderer/workspace/useWorkspace'
@@ -83,13 +84,52 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
       const mentions = parseContextMentions(content)
       const contextParts: string[] = []
       for (const mention of mentions) {
-        if (mention.type !== 'file' || !mention.value) continue
-        if (isSensitiveContextPath(mention.value)) continue
-        try {
-          const file = await window.cometflow.project.readFile(mention.value)
-          contextParts.push(`File ${mention.value}:\n${file.content.slice(0, 20000)}`)
-        } catch {
-          // Ignore unreadable files.
+        if (mention.type === 'file' && mention.value) {
+          if (isSensitiveContextPath(mention.value)) continue
+          try {
+            const file = await window.cometflow.project.readFile(mention.value)
+            contextParts.push(`File ${mention.value}:\n${file.content.slice(0, 20000)}`)
+          } catch {
+            // Ignore unreadable files.
+          }
+        } else if (mention.type === 'folder' && mention.value) {
+          if (isSensitiveContextPath(mention.value)) continue
+          try {
+            const result = await window.cometflow.project.searchFiles(false)
+            const folder = mention.value.replace(/\\/g, '/').replace(/\/$/, '')
+            const files = result.files.filter((path) => path === folder || path.startsWith(`${folder}/`))
+            const loaded = await Promise.all(
+              files.slice(0, 100).map(async (path) => {
+                if (isSensitiveContextPath(path)) return null
+                try {
+                  const file = await window.cometflow.project.readFile(path)
+                  return { path, content: file.content }
+                } catch {
+                  return null
+                }
+              })
+            )
+            const valid = loaded.filter((item): item is { path: string; content: string } => item !== null)
+            const trimmed = trimContextFiles(valid, 40000)
+            for (const file of trimmed.included) {
+              contextParts.push(`File ${file.path}:\n${file.content.slice(0, 12000)}`)
+            }
+            contextParts.push(`Folder ${folder}: ${files.length} files, ${trimmed.included.length} included.`)
+          } catch {
+            // Ignore folder errors.
+          }
+        } else if (mention.type === 'selection') {
+          const selection = ((window as unknown) as { __cometflowEditorSelection?: { path: string | null; text: string; startLine: number; endLine: number } }).__cometflowEditorSelection
+          if (selection?.text) {
+            contextParts.push(
+              `Selection in ${selection.path ?? 'editor'} lines ${selection.startLine}-${selection.endLine}:\n${selection.text.slice(0, 20000)}`
+            )
+          }
+        } else if (mention.type === 'terminal') {
+          const lines = Number(mention.value || 50)
+          const output = ((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput ?? ''
+          const tail = output.split('\n').slice(-Math.max(1, lines)).join('\n')
+          if (tail.trim()) contextParts.push(`Terminal output (last ${lines} lines):\n${tail}`)
         }
       }
 
@@ -176,7 +216,9 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
       }
 
       const previousTurns = historyFromMessages(history)
-      const compressed = compressChatHistory(previousTurns, Math.floor(getContextWindow(model) * 0.6))
+      const compressed = settings.chatCompression
+        ? compressChatHistory(previousTurns, Math.floor(getContextWindow(model) * 0.6))
+        : { messages: previousTurns, compressed: false }
       const turns: ChatTurn[] = [...compressed.messages, { role: 'user', content: messageContent }]
       if (compressed.compressed) {
         // Mark compression in the assistant message? Keep simple.
@@ -206,6 +248,7 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
       startThread,
       updateMessage,
       settings.aiAutoContext,
+      settings.chatCompression,
       setStream
     ]
   )

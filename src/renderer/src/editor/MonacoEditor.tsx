@@ -469,6 +469,23 @@ export function MonacoEditor({
       })
     })
 
+    const selectionSub = editor.onDidChangeCursorSelection(() => {
+      const model = editor.getModel()
+      const selection = editor.getSelection()
+      if (!model || !selection || selection.isEmpty()) {
+        ;((window as unknown) as { __cometflowEditorSelection?: unknown }).__cometflowEditorSelection = null
+        return
+      }
+      const text = model.getValueInRange(selection)
+      const path = pathByUri.get(model.uri.toString()) ?? null
+      ;((window as unknown) as { __cometflowEditorSelection?: unknown }).__cometflowEditorSelection = {
+        path,
+        text,
+        startLine: selection.startLineNumber,
+        endLine: selection.endLineNumber
+      }
+    })
+
     const markerSub = monaco.editor.onDidChangeMarkers(() => collectProblems())
 
     const showingRef = { current: false }
@@ -557,6 +574,7 @@ export function MonacoEditor({
       markerSub.dispose()
       contentSub.dispose()
       cursorSub.dispose()
+      selectionSub.dispose()
       editor.dispose()
       editorRef.current = null
       for (const model of models.values()) model.dispose()

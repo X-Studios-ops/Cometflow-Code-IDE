@@ -312,7 +312,9 @@ export function SettingsDialog({
         autocompleteMaxChars: draft.autocompleteMaxChars,
         terminalShell: draft.terminalShell,
         gitAuthorName: draft.gitAuthorName,
-        gitAuthorEmail: draft.gitAuthorEmail
+        gitAuthorEmail: draft.gitAuthorEmail,
+        aiAutoContext: draft.aiAutoContext,
+        chatCompression: draft.chatCompression
       })
       onClose()
     } catch (caught) {
@@ -946,6 +948,54 @@ export function SettingsDialog({
                 )
               })}
               {deployMessage && <p className="settings-error" role="alert">{deployMessage}</p>}
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-ai-title">
+              <h3 id="settings-ai-title" className="settings-section__title">
+                AI coding
+              </h3>
+              <div className="setting-row">
+                <div>
+                  <span id="settings-ai-auto-context-label" className="field__label">
+                    Automatic context
+                  </span>
+                  <p className="field__help">
+                    Reads relevant files automatically when you chat. Turn it off to send only what you mention.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.aiAutoContext}
+                  aria-labelledby="settings-ai-auto-context-label"
+                  className={`switch${draft.aiAutoContext ? ' switch--on' : ''}`}
+                  onClick={() => updateDraft('aiAutoContext', !draft.aiAutoContext)}
+                  disabled={saving}
+                >
+                  <span className="switch__thumb" />
+                </button>
+              </div>
+              <div className="setting-row">
+                <div>
+                  <span id="settings-chat-compression-label" className="field__label">
+                    Compress old chat context
+                  </span>
+                  <p className="field__help">
+                    Replaces older messages with a short summary when the chat grows.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.chatCompression}
+                  aria-labelledby="settings-chat-compression-label"
+                  className={`switch${draft.chatCompression ? ' switch--on' : ''}`}
+                  onClick={() => updateDraft('chatCompression', !draft.chatCompression)}
+                  disabled={saving}
+                >
+                  <span className="switch__thumb" />
+                </button>
+              </div>
             </section>
 
             <section className="settings-section" aria-labelledby="settings-privacy-title">

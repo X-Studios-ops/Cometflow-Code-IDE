@@ -220,6 +220,7 @@ export interface AppSettings {
   autocompleteMaxChars: number
   formatOnSave: boolean
   aiAutoContext: boolean
+  chatCompression: boolean
   githubClientId: string | null
 }
 
