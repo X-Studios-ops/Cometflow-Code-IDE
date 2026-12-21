@@ -1,11 +1,12 @@
 /* eslint-disable no-undef */
 import { chromium } from 'playwright'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const root = resolve(process.cwd())
 const outDir = join(root, 'docs', 'screenshots')
 mkdirSync(outDir, { recursive: true })
+const diagResults = []
 
 const fixtureDir = join(root, 'tests', 'fixtures', 'sample-workspace')
 const files = {
@@ -112,6 +113,7 @@ async function shoot(name, fn, theme = 'dark') {
   }))
   console.log('DIAG', name, JSON.stringify(state))
   console.log('CONSOLE', name, JSON.stringify(consoleMessages))
+  diagResults.push({ name, state, consoleMessages })
   if (theme === 'light') {
     await page.evaluate(() => { document.documentElement.dataset.appTheme = 'light'; document.documentElement.classList.remove('app-theme--dark') })
   }
@@ -195,5 +197,6 @@ await shoot('settings-models.png', async (page) => {
   await page.waitForTimeout(1200)
 })
 
+writeFileSync(join(outDir, 'diagnostic.json'), JSON.stringify(diagResults, null, 2))
 await browser.close()
 console.log('done')
