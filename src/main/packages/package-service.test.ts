@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NODE_HELP, PYTHON_HELP, type PackageJobEvent } from '@shared/packages'
 import { PackageService, type ToolRunOptions, type ToolRunResult, type ToolRunner } from './package-service'
@@ -64,7 +64,7 @@ describe('PackageService.list', () => {
     const service = new PackageService({ getRoot: () => root, runner, platform: 'linux' })
     const listing = await service.list()
 
-    expect(listing.projectName).toBe(root.split('/').pop())
+    expect(listing.projectName).toBe(basename(root))
     expect(listing.python.available).toBe(true)
     expect(listing.python.manager).toBe('pip')
     expect(listing.python.packages.map((item) => `${item.name}==${item.version}`)).toEqual([
