@@ -1041,7 +1041,8 @@ export class GitService {
   /* ------------------------------------------------------------------------ */
 
   private folderNameFromUrl(url: string): string | null {
-    const match = /\/([^/]+?)(?:\.git)?\/?$/.exec(url)
+    // Accept both URL slashes and Windows backslashes (local paths and drive letters).
+    const match = /[\\/]([^\\/]+?)(?:\.git)?[\\/]?$/.exec(url)
     const name = (match?.[1] ?? '').replace(/\.git$/i, '')
     if (name.length === 0 || name.length > 200) return null
     return /^[A-Za-z0-9._-]+$/.test(name) && name !== '.' && name !== '..' ? name : null

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -35,6 +35,8 @@ async function createRepoWithCommit(directory: string, fileName = 'README.md', t
   await rawGit(directory, ['init', '-b', 'main'])
   await rawGit(directory, ['config', 'user.name', 'Test User'])
   await rawGit(directory, ['config', 'user.email', 'test@example.com'])
+  // Keep test worktree files LF on every platform so content assertions are exact.
+  await rawGit(directory, ['config', 'core.autocrlf', 'false'])
   await writeFile(join(directory, fileName), text)
   await rawGit(directory, ['add', '-A'])
   await rawGit(directory, ['commit', '-m', 'Initial commit'])
@@ -87,7 +89,8 @@ describe('git availability and repository detection', () => {
     const nested = join(repoDir, 'src', 'deep')
     await mkdir(nested, { recursive: true })
     const snapshot = await service.snapshot(nested)
-    expect(snapshot.repo?.root).toBe(repoDir)
+    // Compare resolved real paths: Windows temp paths can use an 8.3 short name (RUNNER~1).
+    expect(await realpath(snapshot.repo?.root ?? '')).toBe(await realpath(repoDir))
   })
 })
 
@@ -366,6 +369,7 @@ describe('remote, push, pull, sync, and conflicts', () => {
     await execFileAsync('git', ['clone', bare, other], { cwd: base })
     await rawGit(other, ['config', 'user.name', 'Other User'])
     await rawGit(other, ['config', 'user.email', 'other@example.com'])
+    await rawGit(other, ['config', 'core.autocrlf', 'false'])
     return { bare, other }
   }
 
@@ -615,7 +619,10 @@ describe('clone', () => {
     const result = await localService.clone(bare, target, (progress) => events.push(progress))
     expect(result.ok).toBe(true)
     expect(result.path).toBe(join(target, 'sample'))
-    expect(await readFile(join(target, 'sample', 'hello.txt'), 'utf8')).toBe('hello clone\n')
+    // A clone follows the machine's core.autocrlf setting, so allow CRLF endings here.
+    expect((await readFile(join(target, 'sample', 'hello.txt'), 'utf8')).replace(/\r\n/g, '\n')).toBe(
+      'hello clone\n'
+    )
     expect(events.at(-1)).toEqual({ percent: 100, phase: 'Done' })
 
     const again = await localService.clone(bare, target)
@@ -654,6 +661,12 @@ describe('askpass helper', () => {
 
     const content = await readFile(script, 'utf8')
     expect(content).not.toContain('super-secret-token')
+  })
+
+  // chmod modes are POSIX-only; Windows reports a fixed mode for every file.
+  it.skipIf(process.platform === 'win32')('sets the askpass script mode to owner-only', async () => {
+    const helper = new AskpassHelper(join(base, 'askpass-mode'), 'linux')
+    const script = await helper.path()
     expect((await stat(script)).mode & 0o777).toBe(0o700)
   })
 })
