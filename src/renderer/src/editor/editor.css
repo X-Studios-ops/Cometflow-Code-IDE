@@ -938,7 +938,7 @@
   margin: 14px 8px 0;
   padding-top: 10px;
   border-top: 1px solid rgba(23, 33, 43, 0.07);
-  color: #4b5865;
+  color: var(--muted-strong);
   font-size: 11px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -1403,7 +1403,7 @@
 .search-view__notice--error {
   border-color: rgba(198, 58, 46, 0.3);
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .search-view__summary {

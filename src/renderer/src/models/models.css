@@ -130,7 +130,7 @@
 
 .models-status__error {
   margin: 0;
-  color: #8e2a21;
+  color: var(--danger);
   font-size: 12.5px;
   line-height: 1.45;
 }
@@ -208,7 +208,7 @@
 
 .models-pull__error {
   margin: 0;
-  color: #8e2a21;
+  color: var(--danger);
   font-size: 12.5px;
 }
 
@@ -327,7 +327,7 @@
 
 .models-action--danger:hover:not(:disabled) {
   border-color: rgba(198, 58, 46, 0.4);
-  color: #b03227;
+  color: var(--danger);
 }
 
 .models-action:disabled {
@@ -521,7 +521,7 @@
 
 .models-badge--ram {
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .models-card__desc {

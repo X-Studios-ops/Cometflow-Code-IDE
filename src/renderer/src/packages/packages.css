@@ -135,7 +135,7 @@
 
 .pkg-form-error {
   margin: 0;
-  color: #b03227;
+  color: var(--danger);
   font-size: 12px;
 }
 
@@ -386,7 +386,7 @@
   border: 1px solid rgba(198, 58, 46, 0.3);
   border-radius: 11px;
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .pkg-missing svg {
@@ -487,7 +487,7 @@
 
 .pkg-action--danger:hover:not(:disabled) {
   border-color: rgba(198, 58, 46, 0.4);
-  color: #b03227;
+  color: var(--danger);
 }
 
 .pkg-action:disabled {

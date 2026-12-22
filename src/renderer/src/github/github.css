@@ -239,7 +239,7 @@ textarea.git-input {
   padding: 0;
   border: 0;
   background: none;
-  color: #c93a10;
+  color: var(--accent-strong);
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
@@ -354,7 +354,7 @@ textarea.git-input {
 .git-notice--error {
   border-color: rgba(198, 58, 46, 0.3);
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .git-notice--conflict {
@@ -511,7 +511,7 @@ textarea.git-input {
 .git-chip--warn {
   border-color: rgba(198, 58, 46, 0.32);
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
   font-weight: 650;
 }
 
@@ -664,7 +664,7 @@ textarea.git-input {
 .git-change__badge--deleted,
 .git-change__badge--conflicted {
   background: #fde8e5;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 /* Commit box -------------------------------------------------------------- */
@@ -919,7 +919,7 @@ textarea.git-input {
 }
 
 .git-detail__state--error {
-  color: #b03227;
+  color: var(--danger);
 }
 
 .git-detail__empty {
@@ -1009,7 +1009,7 @@ textarea.git-input {
 
 .git-diff__line--del {
   background: rgba(198, 58, 46, 0.12);
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .editor-shell--dark .git-diff__line--add {
@@ -1121,7 +1121,7 @@ textarea.git-input {
 
 .git-files__status--D {
   background: rgba(198, 58, 46, 0.14);
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .editor-shell--dark .git-files__status--A {

@@ -65,7 +65,7 @@
   flex-wrap: wrap;
   flex: 0 0 auto;
   font-size: 12px;
-  color: var(--muted-strong, #4b5865);
+  color: var(--muted-strong, var(--muted-strong));
 }
 
 .visualizer__legend-item {

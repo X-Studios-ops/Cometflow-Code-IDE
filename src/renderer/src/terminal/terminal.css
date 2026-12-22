@@ -236,7 +236,7 @@
   border: 1px solid rgba(198, 58, 46, 0.32);
   border-radius: 11px;
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .terminal-error svg {

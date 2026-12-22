@@ -792,7 +792,7 @@
 }
 
 .apply-dialog__stat--del {
-  color: #b03227;
+  color: var(--danger);
 }
 
 .apply-dialog__close {
@@ -852,7 +852,7 @@
 .apply-dialog__state--error {
   border-color: rgba(198, 58, 46, 0.3);
   background: #fdf1ef;
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .apply-dialog__newfile {
@@ -902,7 +902,7 @@
 
 .apply-diff__line--del {
   background: rgba(198, 58, 46, 0.11);
-  color: #8e2a21;
+  color: var(--danger);
 }
 
 .apply-diff__line--hunk {
