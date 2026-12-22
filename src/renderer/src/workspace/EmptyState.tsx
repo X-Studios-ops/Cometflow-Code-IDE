@@ -36,6 +36,7 @@ const STARTERS = [
 
 interface EmptyStateProps {
   onPickPrompt: (prompt: string) => void
+  onStepAction?: (stepId: OnboardingStepId) => void
 }
 
 function browserStorage() {
@@ -65,7 +66,7 @@ function browserStorage() {
 }
 
 /** Shown when there is no active conversation. */
-export function EmptyState({ onPickPrompt }: EmptyStateProps) {
+export function EmptyState({ onPickPrompt, onStepAction }: EmptyStateProps) {
   const [progress, setProgress] = useState(() => readProgress(browserStorage()))
   const [dismissed, setDismissed] = useState(() => readProgress(browserStorage()).dismissed)
 
@@ -110,22 +111,39 @@ export function EmptyState({ onPickPrompt }: EmptyStateProps) {
           <p className="onboarding-checklist__progress">
             {progressPercent(progress)}% complete
           </p>
+          <div
+            className="onboarding-checklist__bar"
+            role="progressbar"
+            aria-valuenow={progressPercent(progress)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="onboarding-checklist__bar-fill"
+              style={{ width: `${progressPercent(progress)}%` }}
+            />
+          </div>
           <ul className="onboarding-checklist__list">
             {ONBOARDING_STEPS.map((step) => {
               const complete = progress.completed.includes(step.id)
               return (
                 <li key={step.id} className="onboarding-checklist__item">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={complete}
-                      onChange={(event) => toggleStep(step.id, event.target.checked)}
-                    />
+                  <input
+                    type="checkbox"
+                    checked={complete}
+                    aria-label={`Mark "${step.label}" complete`}
+                    onChange={(event) => toggleStep(step.id, event.target.checked)}
+                  />
+                  <button
+                    type="button"
+                    className={`onboarding-checklist__step-button${complete ? ' onboarding-checklist__step-button--done' : ''}`}
+                    onClick={() => onStepAction?.(step.id)}
+                  >
                     <span className={complete ? 'onboarding-checklist__label--done' : ''}>
                       {step.label}
                     </span>
-                    {complete && <Check size={14} aria-hidden="true" />}
-                  </label>
+                  </button>
+                  {complete && <Check size={14} aria-hidden="true" />}
                 </li>
               )
             })}
