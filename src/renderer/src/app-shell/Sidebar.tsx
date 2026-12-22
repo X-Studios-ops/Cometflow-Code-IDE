@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
-import { HelpCircle, Plus, Settings2 } from 'lucide-react'
+import { HelpCircle, Plus, Settings2, X } from 'lucide-react'
 import type { ChatThread } from '@shared/contracts'
 import { ThreadList } from '@renderer/workspace/ThreadList'
 import './app.css'
 
 interface SidebarProps {
+  open?: boolean
+  onClose?: () => void
   threads: ChatThread[]
   activeThreadId: string | null
   streamingThreadId: string | null
@@ -18,6 +20,8 @@ interface SidebarProps {
 
 /** The left rail: brand, new chat, model picker, local chats, and settings. */
 export function Sidebar({
+  open = false,
+  onClose,
   threads,
   activeThreadId,
   streamingThreadId,
@@ -29,7 +33,18 @@ export function Sidebar({
   modelPicker
 }: SidebarProps) {
   return (
-    <aside className="sidebar" aria-label="Workspace">
+    <aside className={`sidebar${open ? ' sidebar--open' : ''}`} aria-label="Workspace">
+      {onClose && (
+        <button
+          type="button"
+          className="sidebar__close"
+          onClick={onClose}
+          aria-label="Close chats"
+          title="Close"
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
       <button type="button" className="sidebar__new-chat" onClick={onNewChat} title="New chat">
         <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
         <span className="sidebar__new-chat__label">New chat</span>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Menu, Plus } from 'lucide-react'
 import type { AppInfo, AppSettings } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
 import { ApplyCodeDialog } from '@renderer/chat/ApplyCodeDialog'
@@ -62,6 +62,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
   const [focusToken, setFocusToken] = useState(0)
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   const [applyRequest, setApplyRequest] = useState<ApplyCodeRequest | null>(null)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const toastIdRef = useRef(0)
   const autoSelectingRef = useRef(false)
@@ -238,6 +239,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
       setDraft('')
       selectThread(id)
       setFocusToken((value) => value + 1)
+      setSidebarOpen(false)
     },
     [workspaceState.activeThreadId, selectThread]
   )
@@ -246,6 +248,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
     startNewChat()
     setDraft('')
     setFocusToken((value) => value + 1)
+    setSidebarOpen(false)
   }, [startNewChat])
 
   const handlePickPrompt = useCallback((prompt: string) => {
@@ -424,7 +427,16 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
           </ErrorBoundary>
         ) : (
           <>
+            {sidebarOpen && (
+              <div
+                className="sidebar-backdrop sidebar-backdrop--open"
+                onClick={() => setSidebarOpen(false)}
+                aria-hidden="true"
+              />
+            )}
             <Sidebar
+              open={sidebarOpen}
+              onClose={() => setSidebarOpen(false)}
               threads={workspaceState.threads}
               activeThreadId={workspaceState.activeThreadId}
               streamingThreadId={activeStream?.threadId ?? null}
@@ -447,6 +459,15 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
 
             <main className="main">
               <header className="main__header">
+                <button
+                  type="button"
+                  className="sidebar-toggle"
+                  onClick={() => setSidebarOpen(true)}
+                  aria-label="Open chats"
+                  title="Chats"
+                >
+                  <Menu size={18} aria-hidden="true" />
+                </button>
                 <div className="main__heading">
                   <span
                     className={`main__title${activeThread ? '' : ' main__title--quiet'}`}
@@ -577,7 +598,7 @@ function StartupError({ message, onRetry }: { message: string; onRetry: () => vo
       <div className="startup-error" role="alert">
         <CometMark size={46} />
         <h1 className="startup-error__title">Cometflow could not load your settings.</h1>
-        <p className="startup-error__copy">{message}</p>
+        <p className="splash__copy">{message}</p>
         <button type="button" className="btn btn--primary" onClick={onRetry}>
           Try again
         </button>

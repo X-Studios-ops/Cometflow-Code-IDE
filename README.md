@@ -96,7 +96,7 @@ Welcome and empty state in the light theme.
 Workflow canvas with connected steps.
 
 ![Narrow layout](docs/screenshots/narrow-layout.png)
-Narrow layout at 900 px width with collapsed sidebar icons.
+Narrow layout at 900 px width: sidebar hidden behind a toggle, chat input stacked.
 
 ## Code editor
 
@@ -128,7 +128,7 @@ On macOS, use `Cmd` instead of `Ctrl`.
 
 ### Limits
 
-- The editor reads and writes plain UTF-8 text files inside the open folder only. Every path from the UI is checked in the main process, including symlinks, so nothing outside the folder can be read or written.
+- The editor reads and writes plain UTF-8 text files inside the open folder only. Every path from the open folder is checked in the main process, including symlinks, so nothing outside the folder can be read or written.
 - One file can be up to 1.5 MB to open and 4 MB of text to save. Quick open scans up to 20,000 files, and up to 50 tabs stay open at once.
 - Editor settings and the last session are saved in separate local files. Nothing is uploaded.
 
@@ -151,7 +151,6 @@ Open **Packages** (the box icon) in the activity bar. It lists packages without 
 - **Live progress and real output:** the job card streams the command's real stdout and stderr and then shows the real exit result. Successful and failed commands are reported exactly as they happened.
 - **Honest missing-tool messages:** when Python, pip, Node.js, or npm is not found, the panel says which one is missing, how to install it, and links to the download page. It never pretends a list is empty when the tool is absent.
 - **Search and filter:** filter the installed lists by name, or narrow to Python or Node.
-- Package names are checked before any command runs. Commands are started directly (no shell), with `NO_COLOR=1`, in the open folder for Node packages.
 
 ## Models
 
