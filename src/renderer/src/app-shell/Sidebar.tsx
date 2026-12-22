@@ -30,9 +30,9 @@ export function Sidebar({
 }: SidebarProps) {
   return (
     <aside className="sidebar" aria-label="Workspace">
-      <button type="button" className="sidebar__new-chat" onClick={onNewChat}>
+      <button type="button" className="sidebar__new-chat" onClick={onNewChat} title="New chat">
         <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
-        <span>New chat</span>
+        <span className="sidebar__new-chat__label">New chat</span>
       </button>
 
       <section className="sidebar__section" aria-labelledby="sidebar-model-label">
@@ -61,13 +61,13 @@ export function Sidebar({
       </section>
 
       <div className="sidebar__footer">
-        <button type="button" className="sidebar__settings" onClick={onOpenHelp}>
+        <button type="button" className="sidebar__settings" onClick={onOpenHelp} title="Help">
           <HelpCircle size={17} aria-hidden="true" />
-          <span>Help</span>
+          <span className="sidebar__settings__label">Help</span>
         </button>
-        <button type="button" className="sidebar__settings" onClick={onOpenSettings}>
+        <button type="button" className="sidebar__settings" onClick={onOpenSettings} title="Settings">
           <Settings2 size={17} aria-hidden="true" />
-          <span>Settings</span>
+          <span className="sidebar__settings__label">Settings</span>
         </button>
         <p className="sidebar__credit">Built by X Studios Ops</p>
       </div>
