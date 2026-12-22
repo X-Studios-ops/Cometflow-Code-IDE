@@ -1,7 +1,9 @@
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { OllamaClient } from './ollama-client'
+import type { spawn as NodeSpawn } from 'node:child_process'
+import { EventEmitter } from 'node:events'
+import { checkOllamaCli, OllamaClient } from './ollama-client'
 
 let server: http.Server
 let baseUrl: string
@@ -115,6 +117,48 @@ describe('OllamaClient.pull', () => {
     }
     const client = new OllamaClient(baseUrl)
     await expect(client.pull('missing', () => undefined)).rejects.toThrow(/model not found/)
+  })
+
+  it('fails when the pull stream closes before Ollama reports success', async () => {
+    handler = (_req, res) => {
+      res.setHeader('Content-Type', 'application/x-ndjson')
+      res.write(JSON.stringify({ status: 'downloading', completed: 10, total: 100 }) + '\n')
+      res.end()
+    }
+    const client = new OllamaClient(baseUrl)
+    await expect(client.pull('qwen2.5-coder:1.5b', () => undefined)).rejects.toThrow(/before the pull finished/)
+  })
+})
+
+describe('checkOllamaCli', () => {
+  it('resolves false once when the command errors and still closes', async () => {
+    const proc = new EventEmitter() as EventEmitter & { kill: () => void }
+    proc.kill = () => undefined
+    const spawnImpl = (() => proc) as unknown as typeof NodeSpawn
+    const result = checkOllamaCli(spawnImpl, 1_000)
+    proc.emit('error', new Error('ENOENT'))
+    proc.emit('close', 0)
+    await expect(result).resolves.toBe(false)
+  })
+
+  it('resolves true when the command exits with code 0', async () => {
+    const proc = new EventEmitter() as EventEmitter & { kill: () => void }
+    proc.kill = () => undefined
+    const spawnImpl = (() => proc) as unknown as typeof NodeSpawn
+    const result = checkOllamaCli(spawnImpl, 1_000)
+    proc.emit('close', 0)
+    await expect(result).resolves.toBe(true)
+  })
+
+  it('stops a hanging command after the timeout', async () => {
+    let killed = false
+    const proc = new EventEmitter() as EventEmitter & { kill: () => void }
+    proc.kill = () => {
+      killed = true
+    }
+    const spawnImpl = (() => proc) as unknown as typeof NodeSpawn
+    await expect(checkOllamaCli(spawnImpl, 30)).resolves.toBe(false)
+    expect(killed).toBe(true)
   })
 })
 

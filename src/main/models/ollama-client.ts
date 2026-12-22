@@ -3,6 +3,7 @@ import type { LocalModel } from '@shared/contracts'
 
 const TAGS_TIMEOUT_MS = 5_000
 const DELETE_TIMEOUT_MS = 10_000
+const CLI_TIMEOUT_MS = 5_000
 
 function endpoint(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}${path}`
@@ -161,9 +162,17 @@ export class OllamaClient {
       if (!finished) {
         buffer += decoder.decode()
         const tail = buffer.trim()
-        if (tail.length > 0) handleLine(tail)
+        if (tail.length > 0 && handleLine(tail)) finished = true
+      }
+      if (!finished) {
+        throw new Error(`Ollama closed the pull stream for ${model} before the pull finished.`)
       }
     } finally {
+      try {
+        await reader.cancel()
+      } catch {
+        // The stream is already closed.
+      }
       reader.releaseLock()
     }
   }
@@ -224,11 +233,38 @@ export class OllamaClient {
   }
 }
 
-/** Checks whether the `ollama` command is available on PATH. */
-export async function checkOllamaCli(): Promise<boolean> {
+/** Checks whether the `ollama` command is available on PATH. It never hangs. */
+export async function checkOllamaCli(
+  spawnImpl: typeof spawn = spawn,
+  timeoutMs = CLI_TIMEOUT_MS
+): Promise<boolean> {
   return new Promise((resolve) => {
-    const child = spawn('ollama', ['--version'], { stdio: 'ignore' })
-    child.on('error', () => resolve(false))
-    child.on('close', (code) => resolve(code === 0))
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = (available: boolean): void => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      resolve(available)
+    }
+
+    let child: ReturnType<typeof spawn>
+    try {
+      child = spawnImpl('ollama', ['--version'], { stdio: 'ignore', windowsHide: true })
+    } catch {
+      finish(false)
+      return
+    }
+
+    timer = setTimeout(() => {
+      try {
+        child.kill()
+      } catch {
+        // The process is already gone.
+      }
+      finish(false)
+    }, timeoutMs)
+    child.on('error', () => finish(false))
+    child.on('close', (code) => finish(code === 0))
   })
 }

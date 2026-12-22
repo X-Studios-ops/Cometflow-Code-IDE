@@ -124,8 +124,18 @@ export function titleFromPrompt(prompt: string): string {
  * failed replies are skipped so they do not pollute the next request.
  */
 export function historyFromMessages(messages: ChatMessage[]): ChatTurn[] {
-  return messages
-    .filter((message) => message.content.trim().length > 0)
-    .filter((message) => message.role === 'user' || message.status !== 'error')
-    .map((message) => ({ role: message.role, content: message.content }))
+  const turns: ChatTurn[] = []
+  for (const message of messages) {
+    if (message.content.trim().length === 0) continue
+    if (message.role !== 'user' && message.status === 'error') continue
+    const previous = turns[turns.length - 1]
+    // Keep the role order alternating so every provider keeps the full history
+    // when the user switches models after a failed or stopped reply.
+    if (previous && previous.role === message.role) {
+      previous.content = `${previous.content}\n\n${message.content}`
+      continue
+    }
+    turns.push({ role: message.role, content: message.content })
+  }
+  return turns
 }
