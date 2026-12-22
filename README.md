@@ -60,16 +60,16 @@ Command palette over the editor.
 Editor with diagnostics in the Problems panel.
 
 ![Markdown preview](docs/screenshots/markdown-preview.png)
-Markdown preview pane.
+Markdown preview with headings, list, table, and code block.
 
 ![Notebook viewer](docs/screenshots/notebook-viewer.png)
-Notebook viewer with cells.
+Notebook viewer with two cells and one output.
 
 ![Security view](docs/screenshots/security.png)
 Security view scanning the workspace.
 
 ![Models panel](docs/screenshots/settings-models.png)
-Models panel with installed and curated models.
+Models panel with installed models, selected model, and hardware badges.
 
 ![Source control panel](docs/screenshots/source-control.png)
 Source control panel with changes and branches.
@@ -78,7 +78,7 @@ Source control panel with changes and branches.
 Time machine checkpoint list and diff.
 
 ![Tools panel](docs/screenshots/tools.png)
-Tools panel for external helpers.
+Tools panel with detected versions and install hints.
 
 ![Visualizer](docs/screenshots/visualizer.png)
 Visualizer showing a dependency graph.
@@ -179,7 +179,7 @@ The button appears only when a folder is open in Code mode and the reply has fin
 
 Switch to **Source** (the branch icon) in the activity bar to open **GitHub Source Control & Sync**. It uses the `git` program on your computer. If git is missing, the panel says so and links to the download; it never fakes a result.
 
-- **Connect GitHub** signs in with GitHub's official device flow. Cometflow shows a code and a button that opens `github.com/login/device`, polls until you approve, and then shows your avatar and a Sign out action. The token is stored encrypted with Electron `safeStorage` and never appears in logs, arguments, or the UI. You never type a token into the app.
+- **Connect GitHub** signs in with GitHub's official device flow. Cometflow shows a code and a button that opens `github.com/login/device`, polls until you approve, and then shows your avatar and a Sign out action. The token is stored encrypted with Electron `safeStorage` (the system keyring) and never appears in logs, arguments, or the UI. You never type a token into the app.
   - **No setup is needed:** Cometflow ships with its public GitHub OAuth app Client ID, so **Connect GitHub** works out of the box. The client ID is public and there is no client secret. The environment variable `COMETFLOW_GITHUB_CLIENT_ID` overrides the default, and the panel's optional **Use a different client ID** form saves another ID in local settings (leave it empty and save to return to the default). The panel shows which source is in use: default, settings, or environment.
 - **Repository** detects the git repository of the folder open in Code mode (including a parent repository) and shows the current branch, remote URL, and ahead/behind counts. When the folder is not a repository, you can **Clone Repository** (GitHub URL, target folder picker, live progress) or **Initialize repository**. Remote URLs can be added or changed in the panel.
 - **Changes** lists staged, modified, untracked, deleted, renamed, and conflicting files. Tick a file to stage or unstage it, use **Stage all** / **Unstage all**, and click a file to see its real git diff.
