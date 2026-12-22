@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — v2.0.2 released; Batch 50 security and release hardening.
+Phase 14 — v2.0.3 released; Batches 50 to 53 shipped.
 
 ## Completed tasks
 
@@ -30,6 +30,8 @@ Phase 13 — v2.0.2 released; Batch 50 security and release hardening.
 - Batch 47 finished-panel polish for Visualizer and Workflow canvas; capture verification.
 - Batch 48 security and honesty cleanup: npm audit review, shot-check guard, README screenshots refresh.
 - Batch 49 v2.0.2 patch release: version bump, release notes, Windows build and release published. Tag `v2.0.2` on `d1788ba`; Build Windows run `50908255643` passed; assets Setup 2.0.2 (158,095,833 bytes), Portable 2.0.2 (136,257,501 bytes) and SHA256SUMS.txt.
+- Batch 53 polish: extension reload cleanup, three test gaps closed, README screenshots made realistic.
+- Batch 54 v2.0.3 release: version bump, release notes, Windows build and release published.
 
 ## Pending tasks
 

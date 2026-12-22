@@ -2,6 +2,19 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 2.0.3 - 2026-12-22
+
+- Security and release hardening: symlink-safe security scan, lockfile-aware audit, lint and test gates in the Windows build.
+- Markdown sanitization in preview and notebook rendering.
+- AI stream and agent apply fixes.
+- Hardened git token handling.
+- Ollama, terminal, and LSP cleanup on stop, timeout, or window destroy.
+- Windows test portability fixes.
+- Extension reload cleanup with reload test.
+- New tests for stream, debug adapter, and IPC terminal cleanup.
+- Refreshed README screenshots with real fixture data.
+- No dependency changes.
+
 ## 2.0.2 - 2026-12-21
 
 - Repaired screenshot and glitch-pass capture scripts.
