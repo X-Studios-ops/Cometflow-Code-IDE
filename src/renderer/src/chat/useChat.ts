@@ -13,6 +13,7 @@ import {
   stripContextMentions
 } from '@shared/ai-coding'
 import type { WorkspaceController } from '@renderer/workspace/useWorkspace'
+import { cancelActiveStream } from './stream-cleanup'
 
 export interface ActiveStream {
   requestId: string
@@ -77,12 +78,10 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
   }, [updateMessage, setStream])
 
   // Leaving the chat view stops any reply that is still running in the main process.
+  // The cleanup is a small pure helper so it can be tested without a DOM.
   useEffect(() => {
     return () => {
-      const stream = activeStreamRef.current
-      if (!stream) return
-      activeStreamRef.current = null
-      void window.cometflow.chat.cancel(stream.requestId).catch(() => undefined)
+      cancelActiveStream(activeStreamRef, (requestId) => window.cometflow.chat.cancel(requestId))
     }
   }, [])
 

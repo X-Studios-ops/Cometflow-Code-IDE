@@ -1,42 +1,86 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn } from 'node:child_process'
+
+export interface DebugProcessStream {
+  on(event: 'data', listener: (chunk: Buffer) => void): unknown
+  off(event: 'data', listener: (chunk: Buffer) => void): unknown
+}
+
+export interface DebugProcess {
+  stdout: DebugProcessStream | null
+  stderr: DebugProcessStream | null
+  on(event: 'exit', listener: (code: number | null) => void): unknown
+  off(event: 'exit', listener: (code: number | null) => void): unknown
+  kill(): unknown
+}
+
+export interface DebugSocket {
+  onopen: (() => void) | null
+  onerror: ((error: unknown) => void) | null
+  onmessage: ((message: { data: unknown }) => void) | null
+  close(): void
+  send(data: string): void
+}
+
+export interface NodeDebugAdapterOptions {
+  spawnProcess?: (program: string, args: string[], cwd: string) => DebugProcess
+  connectSocket?: (url: string) => DebugSocket
+  startTimeoutMs?: number
+}
 
 export class NodeDebugAdapter {
-  private child: ChildProcess | null = null
-  private socket: WebSocket | null = null
+  private child: DebugProcess | null = null
+  private socket: DebugSocket | null = null
   private messageId = 1
+  private pendingStart: ((error: Error) => void) | null = null
+  private readonly spawnProcess: (program: string, args: string[], cwd: string) => DebugProcess
+  private readonly connectSocket: (url: string) => DebugSocket
+  private readonly startTimeoutMs: number
+
+  constructor(options: NodeDebugAdapterOptions = {}) {
+    this.spawnProcess =
+      options.spawnProcess ??
+      ((program, args, cwd) =>
+        spawn(process.execPath, ['--inspect-brk=0', program, ...args], {
+          cwd,
+          stdio: ['ignore', 'pipe', 'pipe']
+        }) as unknown as DebugProcess)
+    this.connectSocket = options.connectSocket ?? ((url) => new WebSocket(url) as unknown as DebugSocket)
+    this.startTimeoutMs = options.startTimeoutMs ?? 10_000
+  }
 
   async start(request: { program?: string | null; args?: string[]; cwd?: string | null }, emit: (event: unknown) => void): Promise<void> {
     const program = request.program
     if (!program) throw new Error('Choose a JavaScript or TypeScript file to debug.')
-    this.child = spawn(process.execPath, ['--inspect-brk=0', program, ...(request.args ?? [])], {
-      cwd: request.cwd ?? process.cwd(),
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
-    const url = await this.waitForInspectorUrl(this.child)
-    this.socket = new WebSocket(url)
-    await new Promise<void>((resolve, reject) => {
-      if (!this.socket) return reject(new Error('No socket'))
-      this.socket.onopen = () => resolve()
-      this.socket.onerror = (error) => reject(error)
-    })
-    this.socket.onmessage = (message) => {
-      try {
-        const payload = JSON.parse(String(message.data))
-        if (payload.method === 'Debugger.paused') {
-          emit({ type: 'stopped', state: 'paused', frame: this.mapFrame(payload.params) })
+    this.child = this.spawnProcess(program, request.args ?? [], request.cwd ?? process.cwd())
+    const child = this.child
+    try {
+      const url = await this.waitForInspectorUrl(child)
+      const socket = this.connectSocket(url)
+      this.socket = socket
+      await this.waitForSocket(socket)
+      socket.onmessage = (message) => {
+        try {
+          const payload = JSON.parse(String(message.data))
+          if (payload.method === 'Debugger.paused') {
+            emit({ type: 'stopped', state: 'paused', frame: this.mapFrame(payload.params) })
+          }
+          if (payload.method === 'Debugger.resumed') {
+            emit({ type: 'continued', state: 'running' })
+          }
+        } catch {
+          // Ignore malformed messages.
         }
-        if (payload.method === 'Debugger.resumed') {
-          emit({ type: 'continued', state: 'running' })
-        }
-      } catch {
-        // Ignore malformed messages.
       }
+      this.send('Runtime.enable', {})
+      this.send('Debugger.enable', {})
+    } catch (error) {
+      // Always release the process, socket, and timer when start fails.
+      await this.stop()
+      throw error
     }
-    this.send('Runtime.enable', {})
-    this.send('Debugger.enable', {})
   }
 
-  private waitForInspectorUrl(child: ChildProcess): Promise<string> {
+  private waitForInspectorUrl(child: DebugProcess): Promise<string> {
     return new Promise((resolve, reject) => {
       let buffer = ''
       let settled = false
@@ -47,37 +91,57 @@ export class NodeDebugAdapter {
         child.stdout?.off('data', onData)
         child.stderr?.off('data', onData)
         child.off('exit', onExit)
+        this.pendingStart = null
       }
-      const fail = (error: Error): void => {
+      const settle = (action: () => void): void => {
         if (settled) return
         settled = true
         cleanup()
-        reject(error)
+        action()
       }
+      const fail = (error: Error): void => settle(() => reject(error))
       const onData = (chunk: Buffer): void => {
         if (settled) return
         buffer += chunk.toString('utf8')
         const match = buffer.match(/ws:\/\/[^\s]+/)
-        if (match) {
-          settled = true
-          cleanup()
-          resolve(match[0])
-        }
+        if (match) settle(() => resolve(match[0]!))
       }
       const onExit = (code: number | null): void => {
         fail(new Error(`Node exited before debugging started (code ${code}).`))
       }
       timeout = setTimeout(() => {
-        try {
-          child.kill()
-        } catch {
-          // The process may already be gone.
-        }
+        // start() calls stop() when this rejects, which kills the child once.
         fail(new Error('Timed out waiting for the Node inspector URL.'))
-      }, 10_000)
+      }, this.startTimeoutMs)
+      this.pendingStart = (error) => fail(error)
       child.stdout?.on('data', onData)
       child.stderr?.on('data', onData)
       child.on('exit', onExit)
+    })
+  }
+
+  private waitForSocket(socket: DebugSocket): Promise<void> {
+    return new Promise((resolve, reject) => {
+      let settled = false
+      let timeout: ReturnType<typeof setTimeout> | null = null
+      const cleanup = (): void => {
+        if (timeout) clearTimeout(timeout)
+        timeout = null
+        socket.onopen = null
+        socket.onerror = null
+        this.pendingStart = null
+      }
+      const settle = (action: () => void): void => {
+        if (settled) return
+        settled = true
+        cleanup()
+        action()
+      }
+      const fail = (error: Error): void => settle(() => reject(error))
+      socket.onopen = () => settle(() => resolve())
+      socket.onerror = () => fail(new Error('Could not connect to the Node inspector.'))
+      timeout = setTimeout(() => fail(new Error('Timed out connecting to the Node inspector.')), this.startTimeoutMs)
+      this.pendingStart = (error) => fail(error)
     })
   }
 
@@ -103,11 +167,35 @@ export class NodeDebugAdapter {
   async stepInto(): Promise<void> { this.send('Debugger.stepInto', {}) }
   async stepOut(): Promise<void> { this.send('Debugger.stepOut', {}) }
   async stop(): Promise<void> {
-    try { this.send('Debugger.disable', {}) } catch { /* ignore */ }
-    this.socket?.close()
-    this.child?.kill()
-    this.child = null
+    const abort = this.pendingStart
+    this.pendingStart = null
+    abort?.(new Error('Debug session stopped.'))
+    try {
+      this.send('Debugger.disable', {})
+    } catch {
+      // ignore
+    }
+    const socket = this.socket
     this.socket = null
+    if (socket) {
+      socket.onopen = null
+      socket.onerror = null
+      socket.onmessage = null
+      try {
+        socket.close()
+      } catch {
+        // The socket may already be closed.
+      }
+    }
+    const child = this.child
+    this.child = null
+    if (child) {
+      try {
+        child.kill()
+      } catch {
+        // The process may already be gone.
+      }
+    }
   }
   async setBreakpoints(path: string, lines: number[]): Promise<void> {
     for (const line of lines) {
