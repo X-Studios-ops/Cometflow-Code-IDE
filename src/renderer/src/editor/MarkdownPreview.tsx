@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { sanitizeMarkdownHtml } from '@shared/markdown'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 export function MarkdownPreview({ content }: { content: string; rootPath?: string | null }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -19,7 +20,22 @@ export function MarkdownPreview({ content }: { content: string; rootPath?: strin
     })
   }, [content])
 
-  const html = sanitizeMarkdownHtml(content.replace(/```mermaid\n([\s\S]*?)```/g, '<div class="mermaid">$1</div>').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br />'))
-  // Note: sanitiser already ran; keep simple.
-  return <div className="markdown-preview" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
+  return (
+    <div className="markdown-preview" ref={ref}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code: ({ className, children }) => {
+            if (typeof className === 'string' && className.includes('language-mermaid')) {
+              const text = Array.isArray(children) ? children.join('') : String(children ?? '')
+              return <div className="mermaid">{text}</div>
+            }
+            return <code className={className}>{children}</code>
+          }
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  )
 }

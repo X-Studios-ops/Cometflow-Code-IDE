@@ -1,4 +1,111 @@
 /* eslint-disable no-undef */
+const toolFixture = (window.__screenshotFixtures && window.__screenshotFixtures.tools) || [
+  { name: 'Docker', available: false, version: null, installHint: 'Install Docker Desktop.' },
+  { name: 'Docker Compose', available: false, version: null, installHint: 'Install Docker Desktop.' },
+  { name: 'WSL', available: false, version: null, installHint: 'Enable WSL in Windows features.' },
+  { name: 'SSH', available: false, version: null, installHint: 'Install OpenSSH client.' },
+  { name: 'SFTP', available: false, version: null, installHint: 'Install OpenSSH client.' }
+]
+const readmeFixture = [
+  '# Cometflow Sample Project',
+  '',
+  'A small sample workspace used to preview the editor and rendered Markdown.',
+  '',
+  '## Getting started',
+  '',
+  '1. Install dependencies with `npm install`.',
+  '2. Start the development server with `npm run dev`.',
+  '3. Open http://localhost:5173 in a browser.',
+  '',
+  '## Scripts',
+  '',
+  '| Command | What it does |',
+  '| --- | --- |',
+  '| `npm run dev` | Start the local dev server |',
+  '| `npm test` | Run the test suite |',
+  '| `npm run build` | Build for production |',
+  '',
+  '## Example',
+  '',
+  '```ts',
+  'export function greet(name: string): string {',
+  '  return `Hello, ${name}!`',
+  '}',
+  '```',
+  '',
+  '- Light and dark editor themes',
+  '- Project-wide search and replace',
+  '- Local models through Ollama'
+].join('\n')
+const notebookFixture = JSON.stringify({
+  cells: [
+    {
+      cell_type: 'markdown',
+      metadata: {},
+      source: ['# Sales analysis\n', '\n', 'Load the sample orders and total revenue by region.']
+    },
+    {
+      cell_type: 'code',
+      execution_count: 2,
+      metadata: {},
+      source: [
+        'import pandas as pd\n',
+        "orders = pd.read_csv('orders.csv')\n",
+        "orders.groupby('region')['revenue'].sum()"
+      ],
+      outputs: [
+        {
+          output_type: 'execute_result',
+          execution_count: 2,
+          data: {
+            'text/plain': [
+              'region\nNorth    48210\nSouth    39175\nWest     52340\nName: revenue, dtype: int64'
+            ]
+          },
+          metadata: {}
+        }
+      ]
+    }
+  ],
+  metadata: { kernelspec: { display_name: 'Python 3', language: 'python', name: 'python3' } },
+  nbformat: 4,
+  nbformat_minor: 5
+})
+const modelsFixture = {
+  online: true,
+  cliAvailable: true,
+  providerLabel: 'Ollama',
+  baseUrl: 'http://127.0.0.1:11434',
+  version: '0.6.2',
+  models: [
+    {
+      name: 'qwen2.5-coder:7b',
+      sizeBytes: 4683075000,
+      parameterSize: '7.6B',
+      quantization: 'Q4_K_M',
+      family: 'qwen2',
+      modifiedAt: '2026-12-20T09:14:00.000Z'
+    },
+    {
+      name: 'qwen2.5-coder:1.5b',
+      sizeBytes: 986308000,
+      parameterSize: '1.5B',
+      quantization: 'Q4_K_M',
+      family: 'qwen2',
+      modifiedAt: '2026-12-19T18:45:00.000Z'
+    },
+    {
+      name: 'llama3.2:3b',
+      sizeBytes: 2019393189,
+      parameterSize: '3.2B',
+      quantization: 'Q4_K_M',
+      family: 'llama',
+      modifiedAt: '2026-12-18T16:02:00.000Z'
+    }
+  ],
+  totalRamBytes: 17179869184,
+  error: null
+}
 window.cometflow = {
   platform: 'linux',
   app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '2.0.2', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
@@ -28,7 +135,7 @@ window.cometflow = {
         const c = '{"steps":[{"id":"step-1","x":60,"y":60,"kind":"task","summary":"Build"},{"id":"step-2","x":280,"y":60,"kind":"test","summary":"npm test"},{"id":"step-3","x":500,"y":60,"kind":"git-commit","summary":"Batch 47"}],"edges":[{"from":"step-1","to":"step-2"},{"from":"step-2","to":"step-3"}]}'
         return { path: p, content: c, size: c.length }
       }
-      return ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": "# Sample\n", "notebook.ipynb": "{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print(1)\"]}]}"}[p] || '').length })
+      return ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture}[p] || '').length })
     },
     writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
@@ -39,7 +146,7 @@ window.cometflow = {
   },
   editorSession: { load: async () => ({ folderPath: '/tmp/sample-workspace', openTabs: [], activeTab: null }), save: async () => undefined },
   modelManager: { catalog: async () => ({ online: true, models: [{ name: 'qwen2.5-coder:7b' }] }), refresh: async () => ({ online: true, models: [{ name: 'qwen2.5-coder:7b' }] }) },
-  models: { detect: async () => ({ online: false, cliAvailable: false, providerLabel: 'Ollama', baseUrl: 'http://127.0.0.1:11434', version: null, models: [], totalRamBytes: 0, error: null }), pull: async () => ({ jobId: '1' }), cancelPull: async () => undefined, delete: async () => undefined, onPullEvent: () => () => {} },
+  models: { detect: async () => modelsFixture, pull: async () => ({ jobId: '1' }), cancelPull: async () => undefined, delete: async () => undefined, onPullEvent: () => () => {} },
   git: {
     status: async () => ({ changes: [{ path: 'src/index.ts', status: 'modified' }] }),
     snapshot: async () => ({ gitAvailable: true, gitVersion: '2.43.0', gitDownloadUrl: 'https://git-scm.com', repo: { root: '/tmp/sample-workspace', name: 'sample-workspace', branch: 'main', detached: false, unborn: false, headShort: 'abc1234', upstream: 'origin/main', ahead: 1, behind: 0, remoteName: 'origin', remoteUrl: 'https://github.com/example/sample.git', github: { owner: 'example', repo: 'sample', webUrl: 'https://github.com/example/sample' } }, changes: [{ path: 'src/index.ts', originalPath: null, kind: 'modified', staged: false, code: 'M' }], branches: [{ name: 'main', fullName: 'refs/heads/main', remote: false, current: true, upstream: 'origin/main', ahead: 1, behind: 0, gone: false, commit: 'abc1234', subject: 'Initial' }], history: [{ hash: 'abc1234', shortHash: 'abc1234', author: 'Dev', email: 'dev@example.com', date: new Date().toISOString(), parents: [], subject: 'Initial commit', files: [{ path: 'src/index.ts', originalPath: null, status: 'M' }] }], conflicted: false }),
@@ -122,7 +229,8 @@ window.cometflow = {
     evaluate: async () => ({ result: '', error: null }),
     onEvent: () => () => {}
   },
-  hardware: { detect: async () => ({ totalRamBytes: 8589934592, freeRamBytes: 4294967296, cpu: 'mock cpu', cores: 4, gpu: 'unknown', vramBytes: null }) },
+  hardware: { detect: async () => ({ totalRamBytes: 17179869184, freeRamBytes: 7301444403, freeDiskBytes: 251658240000, cpuName: 'AMD Ryzen 7 5800X 8-Core Processor', cpuCores: 8, gpuName: 'NVIDIA GeForce RTX 3060', vramBytes: 8589934592 }) },
+  tools: { detect: async () => toolFixture },
   process: { metrics: async () => ({ cpuPercent: 3, memoryBytes: 220200960 }), listProcesses: async () => [], stopProcess: async () => undefined },
   timeMachine: { list: async () => ([{ id: 'cp-1', timestamp: Date.now(), label: 'manual', files: ['src/index.ts'], sizeBytes: 120 }, { id: 'cp-2', timestamp: Date.now() - 60000, label: 'agent edit', files: ['src/app.ts'], sizeBytes: 80 }]), create: async () => ({}), restore: async () => ({}), read: async () => '/* before */\nexport const x = 1\n' },
   sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },

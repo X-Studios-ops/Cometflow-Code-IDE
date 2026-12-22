@@ -422,12 +422,12 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
             <p className="models-note">No catalogue entries match your search or filter.</p>
           )}
         </section>
-      </div>
 
-      <section className="models-status" aria-label="Compare models">
-        <h3>Compare models</h3>
-        <CompareModels />
-      </section>
+        <section className="models-status" aria-label="Compare models">
+          <h3>Compare models</h3>
+          <CompareModels />
+        </section>
+      </div>
 
       {details && (
         <div className="models-dialog" role="presentation">

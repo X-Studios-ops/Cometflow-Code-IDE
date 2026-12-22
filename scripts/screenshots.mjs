@@ -1,6 +1,7 @@
 /* eslint-disable no-undef */
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
+import { execSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve, extname } from 'node:path'
 import { blankCheck } from './png-check.mjs'
@@ -10,6 +11,31 @@ const outDir = join(root, 'docs', 'screenshots')
 mkdirSync(outDir, { recursive: true })
 
 const mockBridge = readFileSync(join(root, 'scripts', 'mock-bridge.js'), 'utf8')
+
+// Real tool detection from this machine, with the same commands as ToolsService.
+function detectMachineTools() {
+  const check = (name, command, installHint) => {
+    try {
+      const output = execSync(command, { encoding: 'utf8', timeout: 5000, windowsHide: true })
+      return { name, available: true, version: output.trim().split(/\r?\n/)[0] || null, installHint }
+    } catch {
+      return { name, available: false, version: null, installHint }
+    }
+  }
+  return [
+    check('Docker', 'docker --version', 'Install Docker Desktop.'),
+    check('Docker Compose', 'docker compose version', 'Install Docker Desktop.'),
+    check('WSL', 'wsl --version', 'Enable WSL in Windows features.'),
+    check('SSH', 'ssh -V', 'Install OpenSSH client.'),
+    check('SFTP', 'sftp -V', 'Install OpenSSH client.')
+  ]
+}
+
+const fixture = { tools: detectMachineTools() }
+console.log(
+  'Machine tools for tools.png:',
+  fixture.tools.map((tool) => `${tool.name}=${tool.available ? tool.version : 'missing'}`).join('; ')
+)
 
 const rendererDir = join(root, 'out', 'renderer')
 const server = createServer((req, res) => {
@@ -39,6 +65,9 @@ async function shoot(name, fn, theme, landmarks, shootSelector) {
   const consoleMessages = []
   page.on('console', (msg) => consoleMessages.push('[' + msg.type() + '] ' + msg.text()))
   page.on('pageerror', (err) => consoleMessages.push('[pageerror] ' + err.message))
+  await page.addInitScript((fixtures) => {
+    window.__screenshotFixtures = fixtures
+  }, fixture)
   await page.addInitScript(mockBridge)
   await page.goto('http://127.0.0.1:4173/index.html')
   await page.waitForSelector('#root', { timeout: 10000 })
@@ -137,14 +166,39 @@ await shoot('source-control.png', async (page) => {
 // 6. settings-models.png (light theme)
 await shoot('settings-models.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
-  await page.waitForSelector('.models-view', { timeout: 10000 })
-}, 'light', ['.models-view'])
+  await page.waitForSelector('.models-row--selected', { timeout: 10000 })
+  await page.waitForSelector('.models-card .models-badge', { timeout: 10000 })
+  if ((await page.locator('text=Ollama is not running').count()) > 0) {
+    throw new Error('settings-models: must not lead with the Ollama error')
+  }
+  const rows = await page.locator('.models-row').count()
+  if (rows < 3) throw new Error('settings-models: expected at least 3 installed models, found ' + rows)
+  const selectedText = await page.locator('.models-row--selected').innerText()
+  if (!selectedText.includes('In use')) throw new Error('settings-models: selected model is missing the In use badge')
+  const badges = await page.locator('.models-card .models-badge').allInnerTexts()
+  if (!badges.some((text) => /comfortable|tight|too heavy|needs more ram/i.test(text))) {
+    throw new Error('settings-models: hardware fit badges are missing')
+  }
+}, 'light', ['.models-view', '.models-row--selected', '.models-card'])
 
 // 7. tools.png (light theme)
 await shoot('tools.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
+  await page.waitForSelector('.panel .panel__row', { timeout: 10000 })
+  const rows = await page.locator('.panel .panel__row').allInnerTexts()
+  if (rows.length < 5) throw new Error('tools: expected 5 detected tools, found ' + rows.length)
+  if (!rows.some((text) => /\d+\.\d+/.test(text))) {
+    throw new Error('tools: no real versions were detected on this machine')
+  }
+  for (const row of rows) {
+    if (/not installed/i.test(row) && !/install|enable/i.test(row)) {
+      throw new Error('tools: a missing tool has no install hint: ' + row)
+    }
+  }
+  if (fixture.tools.some((tool) => !tool.available) && !rows.some((row) => /not installed/i.test(row))) {
+    throw new Error('tools: detected missing tools are not shown as Not installed')
+  }
+}, 'light', ['.panel', '.panel .panel__row'])
 
 // 8. security.png (light theme)
 await shoot('security.png', async (page) => {
@@ -177,10 +231,20 @@ await shoot('markdown-preview.png', async (page) => {
   await page.waitForSelector('text=README.md', { timeout: 10000 })
   const fileEntry = page.getByText('README.md', { exact: true })
   if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForTimeout(300)
-  const previewButton = page.locator('.editor-breadcrumbs button', { hasText: 'Preview' })
-  if (await previewButton.count()) await previewButton.first().click()
-}, 'light', ['.markdown-preview'])
+  await page.waitForSelector('.editor-breadcrumbs button:has-text("Preview")', { timeout: 10000 })
+  await page.locator('.editor-breadcrumbs button', { hasText: 'Preview' }).first().click()
+  await page.waitForSelector('.markdown-preview h1', { timeout: 10000 })
+  for (const selector of [
+    '.markdown-preview h2',
+    '.markdown-preview ul li',
+    '.markdown-preview table td',
+    '.markdown-preview pre code'
+  ]) {
+    if ((await page.locator(selector).count()) === 0) {
+      throw new Error('markdown-preview: missing ' + selector)
+    }
+  }
+}, 'light', ['.markdown-preview h1', '.markdown-preview table', '.markdown-preview pre'])
 
 // 12. notebook-viewer.png (light theme)
 await shoot('notebook-viewer.png', async (page) => {
@@ -190,7 +254,12 @@ await shoot('notebook-viewer.png', async (page) => {
   await page.waitForSelector('text=notebook.ipynb', { timeout: 10000 })
   const fileEntry = page.getByText('notebook.ipynb', { exact: true })
   if (await fileEntry.count()) await fileEntry.first().click()
-}, 'light', ['.notebook-viewer'])
+  await page.waitForSelector('.notebook-viewer .notebook-cell', { timeout: 10000 })
+  const cellCount = await page.locator('.notebook-viewer .notebook-cell').count()
+  const outputCount = await page.locator('.notebook-viewer .notebook-output').count()
+  if (cellCount !== 2) throw new Error('notebook-viewer: expected 2 cells, found ' + cellCount)
+  if (outputCount !== 1) throw new Error('notebook-viewer: expected 1 output, found ' + outputCount)
+}, 'light', ['.notebook-viewer .notebook-cell', '.notebook-viewer .notebook-output'])
 
 // 13. workflow-canvas.png (light theme)
 await shoot('workflow-canvas.png', async (page) => {

@@ -1579,3 +1579,147 @@
 }
 
 .editor-breadcrumbs { display: flex; gap: 0.5rem; align-items: center; padding: 0.35rem 0.75rem; border-bottom: 1px solid var(--border, #ccc); font-size: 0.8rem; }
+
+/* -------------------------------------------------------------------------- */
+/* Markdown preview and notebook viewer                                        */
+/* -------------------------------------------------------------------------- */
+
+.markdown-preview {
+  position: absolute;
+  inset: 0;
+  padding: 28px 36px 40px;
+  overflow: auto;
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.markdown-preview > :first-child {
+  margin-top: 0;
+}
+
+.markdown-preview h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.markdown-preview h2 {
+  margin: 24px 0 8px;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.markdown-preview h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.markdown-preview p,
+.markdown-preview ul,
+.markdown-preview ol,
+.markdown-preview blockquote,
+.markdown-preview table,
+.markdown-preview pre {
+  margin: 0 0 14px;
+}
+
+.markdown-preview ul,
+.markdown-preview ol {
+  padding-left: 22px;
+}
+
+.markdown-preview li {
+  margin: 3px 0;
+}
+
+.markdown-preview code {
+  padding: 1px 5px;
+  border: 1px solid var(--ed-line-soft);
+  border-radius: 5px;
+  background: var(--ed-chrome);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.markdown-preview pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--ed-border);
+  border-radius: 10px;
+  background: var(--ed-chrome);
+}
+
+.markdown-preview pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.markdown-preview table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.markdown-preview th,
+.markdown-preview td {
+  padding: 6px 12px;
+  border: 1px solid var(--ed-border);
+  text-align: left;
+}
+
+.markdown-preview th {
+  background: var(--ed-chrome);
+  font-weight: 650;
+}
+
+.markdown-preview blockquote {
+  padding: 4px 12px;
+  border-left: 3px solid var(--ed-border);
+  color: var(--ed-muted);
+}
+
+.notebook-viewer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  overflow: auto;
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+}
+
+.notebook-cell {
+  overflow: hidden;
+  border: 1px solid var(--ed-border);
+  border-radius: 10px;
+  background: var(--ed-card);
+}
+
+.notebook-cell pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.notebook-output {
+  border-top: 1px solid var(--ed-line-soft);
+  background: var(--ed-chrome);
+  color: var(--ed-ink-soft);
+}
+
+.notebook-viewer > p {
+  margin: 0;
+  color: var(--ed-muted);
+  font-size: 12.5px;
+}
