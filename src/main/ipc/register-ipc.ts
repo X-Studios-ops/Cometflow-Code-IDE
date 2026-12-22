@@ -959,6 +959,7 @@ export function registerIpc({
       .run({ requestId, mode, prompt, scope, scopePath, openFilePath }, controller.signal, emit as (event: AgentEvent) => void)
       .finally(() => {
         if (activeAgents.get(requestId) === controller) activeAgents.delete(requestId)
+        agentService.clearRequest(requestId)
       })
 
     return { accepted: true as const }

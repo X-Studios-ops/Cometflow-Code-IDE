@@ -85,7 +85,16 @@ export class AgentService {
     }
 
     onEvent({ requestId: request.requestId, type: 'status', status: 'thinking' })
-    await this.waitIfPaused(request.requestId, signal)
+    try {
+      await this.waitIfPaused(request.requestId, signal)
+    } catch (error) {
+      onEvent({
+        requestId: request.requestId,
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Stopped.'
+      })
+      return
+    }
 
     let contextText: string
     try {
@@ -232,12 +241,44 @@ export class AgentService {
     const root = this.options.getRoot()
     if (!root) throw new Error('Open a folder first.')
 
+    if (!Array.isArray(plan.operations)) {
+      throw new Error('The agent plan is not valid.')
+    }
+
     const approved = new Set(approvedPaths)
-    const operations = plan.operations.filter((operation) => approved.has(operation.path) && isSafeAgentPath(operation.path))
+    const operations: AgentOperation[] = []
+    const seen = new Set<string>()
+    for (const raw of plan.operations) {
+      if (typeof raw !== 'object' || raw === null) {
+        throw new Error('The agent plan contains an invalid operation.')
+      }
+      const operation = raw as AgentOperation
+      if (typeof operation.path !== 'string') {
+        throw new Error('The agent plan contains an invalid file path.')
+      }
+      // The renderer sends the plan back, so every operation is checked again
+      // before any file is touched, and only approved files are written.
+      if (!approved.has(operation.path) || !isSafeAgentPath(operation.path)) continue
+      if (operation.action !== 'create' && operation.action !== 'update' && operation.action !== 'delete') {
+        throw new Error(`The agent plan has an unknown action for "${operation.path}".`)
+      }
+      if (operation.action !== 'delete' && typeof operation.content !== 'string') {
+        throw new Error(`The agent plan is missing the new content for "${operation.path}".`)
+      }
+      if (operation.action !== 'delete' && (operation.content?.length ?? 0) > 4_000_000) {
+        throw new Error(`The agent plan is too large to apply for "${operation.path}".`)
+      }
+      if (seen.has(operation.path)) {
+        throw new Error(`The agent plan changes "${operation.path}" more than once.`)
+      }
+      seen.add(operation.path)
+      operations.push(operation)
+    }
     if (operations.length === 0) {
       throw new Error('Choose at least one file to apply.')
     }
 
+    const settings = await this.options.settingsStore.get()
     onEvent({ requestId, type: 'status', status: 'applying' })
 
     const backupEntries: AgentBackupEntry[] = []
@@ -259,28 +300,46 @@ export class AgentService {
     let additions = 0
     let deletions = 0
     const changed: string[] = []
+    const applied: AgentOperation[] = []
 
-    for (const operation of operations) {
-      await this.waitIfPaused(requestId, new AbortController().signal)
-      if (operation.action === 'delete') {
+    const rollback = async (): Promise<void> => {
+      for (const operation of [...applied].reverse()) {
+        const entry = backupEntries.find((item) => item.path === operation.path)
         try {
-          await this.options.projectFiles.remove(operation.path)
+          if (entry?.existed) {
+            await this.options.projectFiles.applyWrite(operation.path, entry.content ?? '')
+          } else {
+            await this.options.projectFiles.remove(operation.path)
+          }
         } catch {
-          // Keep going with the remaining files.
+          // Best effort: keep restoring the other files.
         }
-        const oldText = backupEntries.find((entry) => entry.path === operation.path)?.content ?? null
-        const count = createLineDiff(operation.path, oldText, '')
-        deletions += count.deletions
-      } else {
-        const content = operation.content ?? ''
-        await this.options.projectFiles.applyWrite(operation.path, content)
-        const oldText = backupEntries.find((entry) => entry.path === operation.path)?.content ?? null
-        const count = createLineDiff(operation.path, oldText, content)
-        additions += count.additions
-        deletions += count.deletions
       }
-      filesChanged += 1
-      changed.push(operation.path)
+    }
+
+    try {
+      for (const operation of operations) {
+        await this.waitIfPaused(requestId, new AbortController().signal)
+        const oldText = backupEntries.find((entry) => entry.path === operation.path)?.content ?? null
+        if (operation.action === 'delete') {
+          await this.options.projectFiles.remove(operation.path)
+          const count = createLineDiff(operation.path, oldText, '')
+          deletions += count.deletions
+        } else {
+          const content = operation.content ?? ''
+          await this.options.projectFiles.applyWrite(operation.path, content)
+          const count = createLineDiff(operation.path, oldText, content)
+          additions += count.additions
+          deletions += count.deletions
+        }
+        applied.push(operation)
+        filesChanged += 1
+        changed.push(operation.path)
+      }
+    } catch (error) {
+      await rollback()
+      const message = error instanceof Error ? error.message : 'The change could not be applied.'
+      throw new Error(`${message} The files that were already changed were put back.`, { cause: error })
     }
 
     const manifest: AgentBackupManifest = {
@@ -297,7 +356,6 @@ export class AgentService {
     await writeFile(join(this.options.backupDir, 'agent-recovery.json'), JSON.stringify(this.recovery), 'utf8').catch(() => undefined)
 
     onEvent({ requestId, type: 'status', status: 'applying' })
-    const settings = await this.options.settingsStore.get()
     const verificationCommand = settings.agentVerificationCommand
     if (verificationCommand && verificationCommand.trim().length > 0) {
       await this.runVerification(verificationCommand, root)
@@ -349,10 +407,26 @@ export class AgentService {
   private async waitIfPaused(requestId: string, signal: AbortSignal): Promise<void> {
     while (this.paused.has(requestId)) {
       if (signal.aborted) throw new Error('Stopped.')
-      await new Promise<void>((resolve) => {
-        this.resumeResolvers.set(requestId, resolve)
+      await new Promise<void>((resolve, reject) => {
+        const finish = (error?: Error): void => {
+          signal.removeEventListener('abort', onAbort)
+          if (this.resumeResolvers.get(requestId) === onResume) this.resumeResolvers.delete(requestId)
+          if (error) reject(error)
+          else resolve()
+        }
+        const onAbort = (): void => finish(new Error('Stopped.'))
+        const onResume = (): void => finish()
+        this.resumeResolvers.set(requestId, onResume)
+        signal.addEventListener('abort', onAbort, { once: true })
       })
     }
+  }
+
+  /** Drops per-request state after a run ends, so the service keeps no memory per request. */
+  clearRequest(requestId: string): void {
+    this.failures.delete(requestId)
+    this.paused.delete(requestId)
+    this.resumeResolvers.delete(requestId)
   }
 
   checkpoints(): AgentBackupManifest[] {
