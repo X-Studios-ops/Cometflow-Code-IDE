@@ -1,5 +1,7 @@
 name: Restore from b64 and run screenshots
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
