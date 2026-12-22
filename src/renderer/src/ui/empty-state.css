@@ -2,9 +2,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
   max-width: 360px;
-  padding: 16px;
+  padding: var(--space-4);
   border: 1px solid var(--line, #dce2e8);
   border-radius: 12px;
   background: var(--surface, #ffffff);
@@ -23,22 +23,22 @@
 .empty-state-panel__title {
   margin: 0;
   color: var(--ink, #17212b);
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 650;
 }
 
 .empty-state-panel__copy {
   margin: 0;
   color: var(--muted-strong, #4b5865);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.45;
 }
 
 .empty-state-panel__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .empty-state-panel__action:focus-visible {
