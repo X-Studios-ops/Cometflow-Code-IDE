@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { detectDevServerCommand } from '@shared/web-tools'
+import './preview-panel.css'
 
 export function PreviewPanel() {
   const [command, setCommand] = useState('')
@@ -46,10 +47,12 @@ export function PreviewPanel() {
   const width = viewport === 'mobile' ? 390 : viewport === 'tablet' ? 768 : 1200
 
   return (
-    <section className="panel">
-      <h2>Preview</h2>
-      <div className="panel__toolbar">
-        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="npm run dev" />
+    <section className="preview-panel">
+      <div className="preview-panel__header">
+            <h2>Preview</h2>
+      </div>
+      <div className="preview-panel__toolbar">
+        <input  className='preview-panel__command' value={command} onChange={(e) => setCommand(e.target.value)} placeholder="npm run dev"   aria-label="Development server command" />
         <button type="button" onClick={() => void start()}>Start</button>
         <button type="button" onClick={() => void window.cometflow.preview.stop()}>Stop</button>
         <button type="button" onClick={() => (webviewRef.current as { reload?: () => void } | null)?.reload?.()}>Reload</button>
@@ -65,17 +68,61 @@ export function PreviewPanel() {
           setScreenshotPath(result.path)
         }}>Capture</button>
       </div>
-      <div className="panel__toolbar">
-        <button type="button" onClick={() => setViewport('desktop')}>Desktop</button>
-        <button type="button" onClick={() => setViewport('tablet')}>Tablet</button>
-        <button type="button" onClick={() => setViewport('mobile')}>Mobile</button>
-      </div>
-      <p>{url || 'No preview URL yet.'}</p>
-      {screenshotPath && <p>Screenshot saved: {screenshotPath}</p>}
-      {url && (
-        <webview ref={webviewRef} src={url} style={{ width, height: 420, border: '1px solid #ccc' }} />
-      )}
-      <pre className="test-output">{output}</pre>
-    </section>
+     <div className="preview-panel__viewport" aria-label="Preview viewport size">
+  <button
+    type="button"
+    aria-pressed={viewport === 'desktop'}
+    onClick={() => setViewport('desktop')}
+  >
+    Desktop
+  </button>
+
+  <button
+    type="button"
+    aria-pressed={viewport === 'tablet'}
+    onClick={() => setViewport('tablet')}
+  >
+    Tablet
+  </button>
+
+  <button
+    type="button"
+    aria-pressed={viewport === 'mobile'}
+    onClick={() => setViewport('mobile')}
+  >
+    Mobile
+  </button>
+</div>
+     <div className="preview-panel__info">
+  <p className="preview-panel__url">
+    {url || 'No preview URL yet.'}
+  </p>
+
+  {screenshotPath && (
+    <p className="preview-panel__screenshot">
+      Screenshot saved: {screenshotPath}
+    </p>
+  )}
+</div>
+
+<div className="preview-panel__canvas">
+  {url ? (
+    <webview
+      ref={webviewRef}
+      src={url}
+      className="preview-panel__webview"
+      style={{ width, height: 420 }}
+    />
+  ) : (
+    <div className="preview-panel__empty">
+      Start the development server to see your application here.
+    </div>
+  )}
+</div>
+
+<pre className="preview-panel__console" aria-label="Preview console output">
+  {output}
+</pre>
+</section>
   )
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './security-panel.css'
 
 export function SecurityPanel({ folderPath }: { folderPath: string | null }) {
   const [findings, setFindings] = useState<{ file: string; line: number; kind: string; preview: string }[]>([])
@@ -6,11 +7,13 @@ export function SecurityPanel({ folderPath }: { folderPath: string | null }) {
   const [licenses, setLicenses] = useState<{ name: string; version: string; license: string }[]>([])
 
   return (
-    <div className="panel">
+    <div className="security-panel">
       <h2>Security</h2>
+      <div className='security-panel__actions'>
       <button type="button" disabled={!folderPath} onClick={async () => setFindings(await window.cometflow.security.scan(folderPath!))}>Scan workspace</button>
       <button type="button" disabled={!folderPath} onClick={async () => setAudit(await window.cometflow.security.audit(folderPath!))}>Run audit</button>
       <button type="button" disabled={!folderPath} onClick={async () => setLicenses(await window.cometflow.security.licenses(folderPath!))}>Licenses</button>
+      </div>
       {audit && <pre className="test-output">{audit.command}\n{audit.output}</pre>}
       <ul>
         {findings.map((finding, index) => (

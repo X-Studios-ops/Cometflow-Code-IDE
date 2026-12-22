@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { capHistory, detectLiteralToken, formatWebSocketFrame, maskSecret, parseApiCollections, substituteVariables } from '@shared/web-tools'
-
+import './api-panel.css'
 interface ApiRequest {
   id: string
   method: string
@@ -215,7 +215,7 @@ export function ApiPanel() {
   }
 
   return (
-    <section className="panel">
+    <section className="api-panel">
       <h2>API client</h2>
       <div className="panel__toolbar">
         <button type="button" onClick={() => setTab('http')}>HTTP</button>
@@ -253,7 +253,7 @@ export function ApiPanel() {
           <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder='{"key":"value"}' />
           <p>Status: {status} {time !== null ? `(${time} ms)` : ''}</p>
           <pre className="test-output">{response}</pre>
-
+          <div className="api-panel__collections">
           <h3>Collections</h3>
           {collections.map((collection, ci) => (
             <div key={ci}>
@@ -271,7 +271,8 @@ export function ApiPanel() {
               ))}
             </div>
           ))}
-
+          </div>
+          <div className="api-panel__profiles">
           <h3>Profiles</h3>
           {profiles.map((profile) => (
             <div key={profile.name}>
@@ -281,13 +282,15 @@ export function ApiPanel() {
               ))}
             </div>
           ))}
-
+          </div>
+          <div className="api-panel__history">
           <h3>History</h3>
           {history.map((entry, index) => (
             <button key={index} type="button" onClick={() => { setMethod(entry.method); setUrl(entry.url) }}>
               {entry.method} {entry.url} - {entry.status} ({entry.time} ms)
             </button>
           ))}
+          </div>
           <button type="button" onClick={async () => {
             const settings = await window.cometflow.settings.get()
             await window.cometflow.settings.save({ ...settings, apiHistory: [] })

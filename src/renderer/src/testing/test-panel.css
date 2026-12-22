@@ -1,0 +1,140 @@
+
+.test-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  min-height: 0;
+  padding: 1rem;
+  overflow: auto;
+  box-sizing: border-box;
+  color: var(--text, inherit);
+  background: var(--panel-bg, var(--surface, transparent));
+}
+
+.test-panel *,
+.test-panel *::before,
+.test-panel *::after {
+  box-sizing: border-box;
+}
+
+/* Header */
+
+.test-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.test-panel__header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* Run button */
+
+.test-panel__run {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border, #383838);
+  border-radius: 6px;
+  background: var(--button-bg, var(--surface, #292929));
+  color: var(--text, inherit);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.test-panel__run:hover:not(:disabled) {
+  background: var(--button-hover-bg, var(--surface-hover, #353535));
+  border-color: var(--border-hover, #666);
+}
+
+.test-panel__run:focus-visible {
+  outline: 2px solid var(--accent, #8b78f6);
+  outline-offset: 2px;
+}
+
+.test-panel__run:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Output */
+
+.test-panel__output {
+  flex: 1;
+  min-height: 150px;
+  width: 100%;
+  margin: 0;
+  padding: 0.85rem;
+  overflow: auto;
+  border: 1px solid var(--border, #383838);
+  border-radius: 6px;
+  background: var(--editor-bg, var(--surface, #191919));
+  color: var(--text, inherit);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+/* Empty output */
+
+.test-panel__output:empty::before {
+  content: "Test output will appear here...";
+  color: var(--text-muted, #888);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 0.8rem;
+}
+
+/* Scrollbars */
+
+.test-panel ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.test-panel ::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: var(--scrollbar-thumb, #555);
+}
+
+.test-panel ::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, #777);
+}
+
+/* Responsive */
+
+@media (max-width: 420px) {
+  .test-panel {
+    padding: 0.75rem;
+  }
+
+  .test-panel__run {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .test-panel *,
+  .test-panel *::before,
+  .test-panel *::after {
+    transition: none !important;
+  }
+}

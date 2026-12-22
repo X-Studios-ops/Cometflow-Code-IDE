@@ -1,0 +1,207 @@
+
+.data-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 1rem;
+  overflow: auto;
+  box-sizing: border-box;
+  color: var(--text, inherit);
+  background: var(--panel-bg, transparent);
+}
+
+.data-panel h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.data-panel h3 {
+  margin: 1rem 0 0.15rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border, #444);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+/* Toolbars */
+
+.data-panel .panel__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.data-panel .panel__toolbar > input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+/* Inputs */
+
+.data-panel input,
+.data-panel select,
+.data-panel textarea {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--input-border, var(--border, #444));
+  border-radius: 7px;
+  background: var(--input-bg, var(--panel-bg, transparent));
+  color: var(--text, inherit);
+  font: inherit;
+  font-size: 0.84rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.data-panel input:focus,
+.data-panel select:focus,
+.data-panel textarea:focus {
+  border-color: var(--accent, #8b7cf6);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #8b7cf6) 18%, transparent);
+}
+
+.data-panel input::placeholder,
+.data-panel textarea::placeholder {
+  color: var(--text-muted, #888);
+}
+
+.data-panel textarea {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+/* SQL editor */
+
+.data-panel textarea[placeholder="SELECT * FROM table"] {
+  min-height: 130px;
+}
+
+/* Buttons */
+
+.data-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border, #444);
+  border-radius: 7px;
+  background: var(--button-bg, transparent);
+  color: var(--text, inherit);
+  font: inherit;
+  font-size: 0.81rem;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.data-panel button:hover {
+  background: var(--button-hover, rgba(128, 128, 128, 0.12));
+  border-color: var(--accent, #8b7cf6);
+}
+
+.data-panel button:focus-visible {
+  outline: 2px solid var(--accent, #8b7cf6);
+  outline-offset: 2px;
+}
+
+/* Validation message */
+
+.data-panel > p:not(.field__help) {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border, #444);
+  border-radius: 6px;
+  color: var(--text-muted, #999);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* SQL output */
+
+.data-panel .test-output {
+  min-height: 100px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0.85rem;
+  overflow: auto;
+  border: 1px solid var(--border, #444);
+  border-radius: 8px;
+  background: var(--output-bg, rgba(0, 0, 0, 0.12));
+  color: var(--text, inherit);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Help text */
+
+.data-panel .field__help {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border, #444);
+  color: var(--text-muted, #999);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+/* Scrollbars */
+
+.data-panel * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, #666) transparent;
+}
+
+.data-panel ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.data-panel ::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: var(--scrollbar-thumb, #666);
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .data-panel {
+    padding: 0.75rem;
+  }
+
+  .data-panel .panel__toolbar {
+    align-items: stretch;
+  }
+
+  .data-panel .panel__toolbar > input {
+    flex-basis: 100%;
+  }
+
+  .data-panel .panel__toolbar > button {
+    flex: 1 1 auto;
+  }
+
+  .data-panel textarea {
+    min-height: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-panel * {
+    transition: none !important;
+  }
+}

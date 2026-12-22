@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { classifySql, validateJson, validateYaml } from '@shared/web-tools'
 import * as yaml from 'js-yaml'
-
+import './data-panel.css'
 export function DataPanel() {
   const [text, setText] = useState('')
   const [format, setFormat] = useState('json')
@@ -48,7 +48,7 @@ export function DataPanel() {
   }
 
   return (
-    <section className="panel">
+    <section className="data-panel">
       <h2>Data tools</h2>
       <div className="panel__toolbar">
         <select value={format} onChange={(e) => setFormat(e.target.value)}>
