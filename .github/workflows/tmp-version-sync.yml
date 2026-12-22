@@ -1,0 +1,25 @@
+name: Temp version sync
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Sync 2.0.2 version strings
+        run: |
+          node -e 'const fs=require("fs");const j=JSON.parse(fs.readFileSync("package-lock.json","utf8"));j.version="2.0.2";j.packages[""].version="2.0.2";fs.writeFileSync("package-lock.json",JSON.stringify(j,null,2)+"\n");'
+          sed -i "s/version: '2\.0\.0', dataPath/version: '2.0.2', dataPath/" scripts/mock-bridge.js
+          git rm .github/workflows/tmp-version-sync.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json scripts/mock-bridge.js
+          git commit -m "v2.0.2: sync version strings"
+          git push origin HEAD:main
