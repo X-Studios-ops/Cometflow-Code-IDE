@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { scanSecrets } from '@shared/security-tools'
 
 export interface SecurityFinding { file: string; line: number; kind: string; preview: string }
@@ -10,6 +10,17 @@ export interface LicenseEntry { name: string; version: string; license: string }
 export class SecurityService {
   scanWorkspace(root: string): SecurityFinding[] {
     const results: SecurityFinding[] = []
+    const realRoot = (() => {
+      try { return realpathSync(root) } catch { return resolve(root) }
+    })()
+    const isInsideRoot = (path: string): boolean => {
+      const real = (() => {
+        try { return realpathSync(path) } catch { return null }
+      })()
+      if (!real) return false
+      const rel = relative(realRoot, real)
+      return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+    }
     const walk = (dir: string) => {
       const entries = (() => {
         try { return readdirSync(dir) } catch { return [] as string[] }
@@ -18,9 +29,15 @@ export class SecurityService {
         if (entry === 'node_modules' || entry === '.git') continue
         const full = join(dir, entry)
         let stat
-        try { stat = statSync(full) } catch { continue }
-        if (stat.isDirectory()) walk(full)
-        else if (stat.isFile() && stat.size < 1_000_000) {
+        try { stat = lstatSync(full) } catch { continue }
+        // Never follow symbolic links: they can loop or point outside the workspace.
+        if (stat.isSymbolicLink()) continue
+        if (stat.isDirectory()) {
+          if (isInsideRoot(full)) walk(full)
+          continue
+        }
+        if (stat.isFile() && stat.size < 1_000_000) {
+          if (!isInsideRoot(full)) continue
           try {
             const text = readFileSync(full, 'utf8')
             const findings = scanSecrets(text)
@@ -31,7 +48,7 @@ export class SecurityService {
         }
       }
     }
-    walk(root)
+    if (isInsideRoot(root)) walk(root)
     return results
   }
 
