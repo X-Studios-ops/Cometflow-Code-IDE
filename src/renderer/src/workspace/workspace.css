@@ -267,3 +267,73 @@
     box-shadow: 0 0 0 0 rgba(255, 90, 42, 0);
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Onboarding checklist                                                        */
+/* -------------------------------------------------------------------------- */
+
+.onboarding-checklist {
+  width: 100%;
+  max-width: 520px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.onboarding-checklist__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.onboarding-checklist__title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.onboarding-checklist__progress {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.onboarding-checklist__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-checklist__item label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.onboarding-checklist__label--done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.onboarding-checklist__item input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.onboarding-checklist__item input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
