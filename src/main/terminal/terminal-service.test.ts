@@ -13,7 +13,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
+  // Windows can hold the folder briefly while a stopped shell exits.
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 interface Collected {
@@ -46,13 +47,34 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
-async function waitFor(check: () => boolean, label: string, timeoutMs = 8_000): Promise<void> {
+async function waitFor(check: () => boolean | Promise<boolean>, label: string, timeoutMs = 8_000): Promise<void> {
   const started = Date.now()
   while (Date.now() - started < timeoutMs) {
-    if (check()) return
+    if (await check()) return
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
   throw new Error(`Timed out waiting for ${label}.`)
+}
+
+/** True when any line of the output resolves to the same real folder as `expected`. */
+async function hasRealPathLine(output: string, expected: string): Promise<boolean> {
+  const realExpected = await realpath(expected)
+  for (const line of output.split('\n')) {
+    const candidate = line.trim()
+    if (candidate.length === 0) continue
+    try {
+      if ((await realpath(candidate)) === realExpected) return true
+    } catch {
+      // The line is not a folder path, for example a shell prompt or banner.
+    }
+  }
+  return false
+}
+
+/** Environment for the shell the app picks on this platform. */
+function platformShellEnv(posixShell: string): NodeJS.ProcessEnv {
+  if (process.platform === 'win32') return { ...process.env }
+  return { ...process.env, SHELL: posixShell }
 }
 
 describe('TerminalService', () => {
@@ -86,10 +108,11 @@ describe('TerminalService', () => {
   }, 15_000)
 
   it('runs a real shell in the open folder, shows its output, and reports the exit', async () => {
+    const isWindows = process.platform === 'win32'
     const service = new TerminalService({
       getRoot: () => root,
-      platform: 'linux',
-      env: { SHELL: '/bin/bash', PATH: process.env.PATH }
+      platform: process.platform,
+      env: platformShellEnv('/bin/bash')
     })
     const session = collect()
 
@@ -97,15 +120,22 @@ describe('TerminalService', () => {
     expect(created.ok).toBe(true)
     expect(created.id).not.toBeNull()
     expect(created.cwd).toBe(root)
-    expect(created.shellLabel).toBe('bash')
+    // Windows picks PowerShell first; POSIX uses the SHELL we passed.
+    expect(created.shellLabel).toBe(isWindows ? 'PowerShell' : 'bash')
     const id = created.id ?? ''
+    const isPowerShell = created.shellLabel === 'PowerShell'
 
-    expect(service.write(id, 'echo cometflow-$((1+1))\n')).toBe(true)
+    const echoCommand = isWindows
+      ? isPowerShell
+        ? "Write-Output ('cometflow-' + (1 + 1))\n"
+        : 'echo cometflow-2\n'
+      : 'echo cometflow-$((1+1))\n'
+    expect(service.write(id, echoCommand)).toBe(true)
     await waitFor(() => session.output().includes('cometflow-2'), 'echo output')
 
-    expect(service.write(id, 'pwd\n')).toBe(true)
-    const realRoot = await realpath(root)
-    await waitFor(() => session.output().split('\n').some((line) => line.trim() === realRoot), 'pwd output')
+    const folderCommand = isWindows ? (isPowerShell ? 'Write-Output (Get-Location).Path\n' : 'cd\n') : 'pwd\n'
+    expect(service.write(id, folderCommand)).toBe(true)
+    await waitFor(() => hasRealPathLine(session.output(), root), 'folder output')
 
     // The shell cannot change the folder the service was told to use.
     expect(service.write('missing-session', 'echo no\n')).toBe(false)
@@ -115,13 +145,13 @@ describe('TerminalService', () => {
     const exit = session.events.find((event) => event.type === 'exit')
     expect(exit?.type === 'exit' && exit.message).toBe('Terminal stopped.')
     expect(service.write(id, 'echo after\n')).toBe(false)
-  }, 20_000)
+  }, 30_000)
 
   it('runs two shells side by side and stops them all when the folder changes', async () => {
     const service = new TerminalService({
       getRoot: () => root,
-      platform: 'linux',
-      env: { SHELL: '/bin/sh', PATH: process.env.PATH }
+      platform: process.platform,
+      env: platformShellEnv('/bin/sh')
     })
     const first = collect()
     const second = collect()
@@ -130,6 +160,7 @@ describe('TerminalService', () => {
     expect(a.ok && b.ok).toBe(true)
     expect(a.id).not.toBe(b.id)
 
+    // `echo` works in sh, bash, cmd.exe, and PowerShell.
     service.write(a.id ?? '', 'echo first-shell\n')
     service.write(b.id ?? '', 'echo second-shell\n')
     await waitFor(() => first.output().includes('first-shell'), 'first shell output')
@@ -142,7 +173,7 @@ describe('TerminalService', () => {
       () => first.events.some((event) => event.type === 'exit') && second.events.some((event) => event.type === 'exit'),
       'both shells to exit'
     )
-  }, 20_000)
+  }, 30_000)
 
   it.skipIf(process.platform === 'win32')('stops child commands that the shell started', async () => {
     const service = new TerminalService({
