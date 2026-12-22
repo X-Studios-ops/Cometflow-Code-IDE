@@ -27,7 +27,10 @@ const spawnShell: TerminalSpawner = (command, args, options) =>
     env: options.env,
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
-    shell: false
+    shell: false,
+    // On macOS and Linux the shell leads its own process group, so stopping
+    // the terminal can stop the commands that the shell started too.
+    detached: process.platform !== 'win32'
   })
 
 interface Session {
@@ -119,7 +122,11 @@ export class TerminalService {
       // Writing to a shell that just exited must not crash the app.
       child.stdin.on('error', () => undefined)
       child.on('error', () => this.finish(session, null, 'The shell stopped because of an error.'))
-      child.on('exit', (code) => this.finish(session, code, null))
+      child.on('exit', (code) => {
+        this.finish(session, code, null)
+        // Background jobs can outlive the shell. Stop the rest of its group.
+        this.killGroup(session, 'SIGKILL')
+      })
 
       return { ok: true, id, shellLabel: candidate.label, cwd: root, message: null, helpUrl: null }
     }
@@ -208,10 +215,21 @@ export class TerminalService {
         // Fall back to child.kill below.
       }
     }
+    this.killGroup(session, 'SIGTERM')
     try {
       session.child.kill()
     } catch {
       // The process may already be gone.
+    }
+  }
+
+  private killGroup(session: Session, signal: NodeJS.Signals): void {
+    const pid = session.child.pid
+    if (this.platform === 'win32' || typeof pid !== 'number') return
+    try {
+      process.kill(-pid, signal)
+    } catch {
+      // The process group is already gone, or the shell was not started detached.
     }
   }
 

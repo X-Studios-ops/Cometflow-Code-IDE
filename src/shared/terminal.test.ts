@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  appendTerminalOutput,
   cleanTerminalText,
   detectRunCommands,
   resolveShellCandidates,
@@ -80,5 +81,13 @@ describe('terminal text cleanup', () => {
 
   it('normalizes line breaks and carriage returns', () => {
     expect(cleanTerminalText('one\r\ntwo\rthree\n')).toBe('one\ntwo\nthree\n')
+  })
+
+  it('keeps terminal output bounded and keeps the newest text', () => {
+    expect(appendTerminalOutput('abc', 'def')).toBe('abcdef')
+    const big = appendTerminalOutput('a'.repeat(50), 'b'.repeat(50), 60)
+    expect(big.length).toBeLessThanOrEqual(60 + '… earlier output was dropped …\n'.length)
+    expect(big.endsWith('b'.repeat(50))).toBe(true)
+    expect(big).toContain('earlier output was dropped')
   })
 })

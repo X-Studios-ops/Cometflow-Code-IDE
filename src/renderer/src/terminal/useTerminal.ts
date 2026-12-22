@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { RunCommand } from '@shared/terminal'
+import { appendTerminalOutput, type RunCommand } from '@shared/terminal'
 import { userMessageFromError } from '@shared/errors'
 
-/** Keep each tab's scrollback bounded so long-running builds cannot grow memory forever. */
-const MAX_OUTPUT_CHARS = 200_000
 const MIN_HEIGHT = 140
 const MAX_HEIGHT = 620
 const DEFAULT_HEIGHT = 260
@@ -44,12 +42,6 @@ export interface TerminalController {
   dismissError: () => void
 }
 
-function appendOutput(current: string, text: string): string {
-  const next = current + text
-  if (next.length <= MAX_OUTPUT_CHARS) return next
-  return `… earlier output was dropped …\n${next.slice(next.length - MAX_OUTPUT_CHARS)}`
-}
-
 /**
  * State for the integrated terminal panel: shell instances, scrollback,
  * panel height, and the run commands detected for the open folder. Terminals
@@ -83,8 +75,8 @@ export function useTerminal(folderPath: string | null): TerminalController {
             if (tab.id !== event.id) return tab
             if (event.type === 'data') {
               const previous = ((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput ?? ''
-              ;((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput = appendOutput(previous, event.text)
-              return { ...tab, output: appendOutput(tab.output, event.text) }
+              ;((window as unknown) as { __cometflowTerminalOutput?: string }).__cometflowTerminalOutput = appendTerminalOutput(previous, event.text)
+              return { ...tab, output: appendTerminalOutput(tab.output, event.text) }
             }
             return { ...tab, exited: true, exitCode: event.exitCode, exitMessage: event.message }
           })

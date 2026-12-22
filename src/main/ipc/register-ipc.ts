@@ -341,6 +341,7 @@ export function registerIpc({
   const activeAutocompletes = new Map<string, AbortController>()
   const activeAgents = new Map<string, AbortController>()
   const busySenders = new Set<number>()
+  const senderTerminals = new Map<number, Set<string>>()
 
   const runChat = async (
     sender: WebContents,
@@ -721,11 +722,32 @@ export function registerIpc({
     searchService.replaceOne(parseReplaceOneRequest(raw))
   )
 
-  ipcMain.handle(IPC.terminalCreate, (event) => {
+  ipcMain.handle(IPC.terminalCreate, async (event) => {
     const sender = event.sender
-    return terminalService.create((terminalEvent) => {
+    const senderId = sender.id
+    const result = await terminalService.create((terminalEvent) => {
+      if (terminalEvent.type === 'exit') {
+        const owned = senderTerminals.get(senderId)
+        owned?.delete(terminalEvent.id)
+        if (owned && owned.size === 0) senderTerminals.delete(senderId)
+      }
       if (!sender.isDestroyed()) sender.send(IPC.terminalEvent, terminalEvent)
     })
+    if (result.ok && result.id) {
+      let owned = senderTerminals.get(senderId)
+      if (!owned) {
+        owned = new Set<string>()
+        senderTerminals.set(senderId, owned)
+        const terminals = owned
+        // Shells must not stay alive after their window is gone.
+        sender.once('destroyed', () => {
+          for (const id of [...terminals]) terminalService.kill(id)
+          senderTerminals.delete(senderId)
+        })
+      }
+      owned.add(result.id)
+    }
+    return result
   })
   ipcMain.handle(IPC.terminalWrite, (_event, rawId: unknown, rawData: unknown) =>
     terminalService.write(
@@ -1319,6 +1341,7 @@ export function registerIpc({
     for (const controller of activeAgents.values()) controller.abort()
     activeAgents.clear()
     busySenders.clear()
+    senderTerminals.clear()
     githubAuth.dispose()
     terminalService.killAll()
     void debugService.stop()

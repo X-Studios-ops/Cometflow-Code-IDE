@@ -42,6 +42,18 @@ export interface ShellCandidate {
 
 export const MAX_TERMINAL_INPUT = 8_192
 export const MAX_RUN_COMMANDS = 6
+export const MAX_TERMINAL_OUTPUT_CHARS = 200_000
+
+/** Adds shell output to a scrollback buffer and drops the oldest text past the cap. */
+export function appendTerminalOutput(
+  current: string,
+  text: string,
+  maxChars = MAX_TERMINAL_OUTPUT_CHARS
+): string {
+  const next = current + text
+  if (next.length <= maxChars) return next
+  return `… earlier output was dropped …\n${next.slice(next.length - maxChars)}`
+}
 
 /**
  * Shells to try in order. Windows prefers PowerShell (the default on Windows

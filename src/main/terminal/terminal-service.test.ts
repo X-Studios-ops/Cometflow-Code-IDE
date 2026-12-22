@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,6 +28,21 @@ function collect(): Collected {
     events,
     emit: (event) => events.push(event),
     output: () => events.map((event) => (event.type === 'data' ? event.text : '')).join('')
+  }
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+  } catch {
+    return false
+  }
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+    const afterName = stat.slice(stat.lastIndexOf(')') + 2)
+    return !afterName.startsWith('Z')
+  } catch {
+    return true
   }
 }
 
@@ -126,6 +142,26 @@ describe('TerminalService', () => {
       () => first.events.some((event) => event.type === 'exit') && second.events.some((event) => event.type === 'exit'),
       'both shells to exit'
     )
+  }, 20_000)
+
+  it.skipIf(process.platform === 'win32')('stops child commands that the shell started', async () => {
+    const service = new TerminalService({
+      getRoot: () => root,
+      platform: process.platform,
+      env: { SHELL: '/bin/bash', PATH: process.env.PATH }
+    })
+    const session = collect()
+    const created = await service.create(session.emit)
+    expect(created.ok).toBe(true)
+    const id = created.id ?? ''
+
+    service.write(id, 'sleep 30 & echo child=$!\n')
+    await waitFor(() => /child=\d+/.test(session.output()), 'child pid')
+    const pid = Number(/child=(\d+)/.exec(session.output())?.[1])
+    expect(pid).toBeGreaterThan(0)
+
+    service.kill(id)
+    await waitFor(() => !isProcessAlive(pid), 'child command to stop')
   }, 20_000)
 
   it('finds run commands from package.json and main.py', async () => {
