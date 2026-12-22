@@ -35,6 +35,7 @@ import { useModelManager } from '@renderer/model-manager/useModelManager'
 import { SettingsDialog } from '@renderer/settings/SettingsDialog'
 import { useSettings } from '@renderer/settings/useSettings'
 import { EmptyState } from '@renderer/workspace/EmptyState'
+import { stepAction, type OnboardingStepId } from '@renderer/workspace/onboarding-progress'
 import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import { useWorkspace } from '@renderer/workspace/useWorkspace'
 import { ActivityBar, type WorkspaceMode } from './ActivityBar'
@@ -482,7 +483,23 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
                     onAction={() => setMode('models')}
                   />
                 ) : (
-                  <EmptyState onPickPrompt={handlePickPrompt} />
+                  <EmptyState
+                    onPickPrompt={handlePickPrompt}
+                    onStepAction={(stepId: OnboardingStepId) => {
+                      const action = stepAction(stepId)
+                      if (action === 'open-folder') {
+                        void editor.openFolderDialog().then((opened) => {
+                          if (opened) setMode('code')
+                        })
+                      } else if (action === 'open-models') {
+                        setMode('models')
+                      } else if (action === 'focus-chat') {
+                        setFocusToken((value) => value + 1)
+                      } else if (action === 'open-source-control') {
+                        setMode('git')
+                      }
+                    }}
+                  />
                 )}
               </div>
 
