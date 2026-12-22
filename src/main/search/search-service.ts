@@ -148,6 +148,8 @@ export class SearchService {
     const root = this.options.getRoot()
     if (!root) return failedReplace('Open a folder first to replace text.')
     if (!isPlainRelativePath(request.path)) return failedReplace('That file path is not allowed.')
+    // isPlainRelativePath accepts either separator, so report the UI form.
+    const path = request.path.replace(/\\/g, '/')
 
     const matcher = buildLineMatcher({
       query: request.query,
@@ -159,11 +161,11 @@ export class SearchService {
 
     let text: string | null
     try {
-      text = await this.readTextFile(root, request.path)
+      text = await this.readTextFile(root, path)
     } catch {
-      return failedReplace(`Could not read "${request.path}".`)
+      return failedReplace(`Could not read "${path}".`)
     }
-    if (text === null) return failedReplace(`"${request.path}" could not be read as a UTF-8 text file.`)
+    if (text === null) return failedReplace(`"${path}" could not be read as a UTF-8 text file.`)
 
     const outcome = replaceOneInText(
       text,
@@ -173,20 +175,20 @@ export class SearchService {
     )
     if (!outcome.ok) return failedReplace(outcome.message)
     if (outcome.content.length > MAX_SAVE_LENGTH) {
-      return failedReplace(`"${request.path}" is too large to save from the editor.`)
+      return failedReplace(`"${path}" is too large to save from the editor.`)
     }
 
     try {
-      await writeFile(await this.safeTarget(root, request.path), outcome.content, 'utf8')
+      await writeFile(await this.safeTarget(root, path), outcome.content, 'utf8')
     } catch {
-      return failedReplace(`Could not write "${request.path}". Check that the file is not read-only.`)
+      return failedReplace(`Could not write "${path}". Check that the file is not read-only.`)
     }
     return {
       ok: true,
-      message: `Replaced 1 match in ${request.path}.`,
+      message: `Replaced 1 match in ${path}.`,
       filesChanged: 1,
       replacements: 1,
-      files: [request.path]
+      files: [path]
     }
   }
 
