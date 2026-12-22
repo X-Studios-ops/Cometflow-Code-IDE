@@ -3,13 +3,29 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { detectPreviewUrl } from '@shared/web-tools'
 
+export interface PreviewServiceOptions {
+  /** Test seam for starting the dev server. */
+  spawnImpl?: typeof spawn
+}
+
 export class PreviewService {
   private child: ChildProcess | null = null
+  private readonly spawnImpl: typeof spawn
+
+  constructor(options: PreviewServiceOptions = {}) {
+    this.spawnImpl = options.spawnImpl ?? spawn
+  }
 
   async start(command: string, cwd: string, emit: (event: unknown) => void): Promise<void> {
     await this.stop()
     if (!command.trim()) throw new Error('Enter a dev server command.')
-    this.child = spawn(command, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = this.spawnImpl(command, {
+      cwd,
+      shell: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32'
+    })
+    this.child = child
     let url: string | null = null
     const handle = (chunk: Buffer) => {
       const text = chunk.toString('utf8')
@@ -20,19 +36,39 @@ export class PreviewService {
         emit({ type: 'url', url })
       }
     }
-    this.child.stdout?.on('data', handle)
-    this.child.stderr?.on('data', handle)
-    this.child.on('exit', (code) => {
+    child.stdout?.on('data', handle)
+    child.stderr?.on('data', handle)
+    child.on('exit', (code) => {
       emit({ type: 'exit', code })
-      this.child = null
+      // An old server that exits late must not forget the server that replaced it.
+      if (this.child === child) this.child = null
+    })
+    child.on('error', () => {
+      if (this.child === child) this.child = null
     })
     emit({ type: 'started' })
   }
 
   async stop(): Promise<void> {
-    if (this.child) {
-      this.child.kill()
-      this.child = null
+    const child = this.child
+    this.child = null
+    if (!child) return
+    this.stopChild(child)
+  }
+
+  private stopChild(child: ChildProcess): void {
+    const pid = child.pid
+    if (process.platform !== 'win32' && typeof pid === 'number') {
+      try {
+        process.kill(-pid, 'SIGTERM')
+      } catch {
+        // The process group is already gone.
+      }
+    }
+    try {
+      child.kill()
+    } catch {
+      // The process may already be gone.
     }
   }
 
@@ -44,5 +80,7 @@ export class PreviewService {
     return file
   }
 
-  dispose(): void { void this.stop() }
+  dispose(): void {
+    void this.stop()
+  }
 }

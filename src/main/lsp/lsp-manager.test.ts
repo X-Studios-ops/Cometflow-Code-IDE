@@ -67,6 +67,50 @@ describe('LspManager', () => {
     expect(spawnFn).toHaveBeenCalled()
   })
 
+  it('does not restart a server that was stopped before its restart timer fired', async () => {
+    const processes: ReturnType<typeof createFakeProcess>[] = []
+    const spawnFn = vi.fn(() => {
+      const proc = createFakeProcess()
+      processes.push(proc)
+      return proc as never
+    })
+    const manager = new LspManager({
+      onStatus: () => undefined,
+      onDiagnostics: () => undefined,
+      spawn: spawnFn as never
+    })
+
+    manager.start('typescript', '/tmp/project')
+    const first = processes[0]
+    // Crash right away, which schedules a restart in 250 ms.
+    first?.emit('exit', 1)
+    manager.stop('typescript')
+    await new Promise((resolve) => setTimeout(resolve, 800))
+
+    expect(spawnFn).toHaveBeenCalledTimes(1)
+    expect(first?.listenerCount('exit')).toBeGreaterThan(0)
+  })
+
+  it('rejects pending requests when the server is stopped', async () => {
+    const processes: ReturnType<typeof createFakeProcess>[] = []
+    const spawnFn = vi.fn(() => {
+      const proc = createFakeProcess()
+      processes.push(proc)
+      return proc as never
+    })
+    const manager = new LspManager({
+      onStatus: () => undefined,
+      onDiagnostics: () => undefined,
+      spawn: spawnFn as never
+    })
+
+    manager.start('typescript', '/tmp/project')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const pending = manager.request('typescript', 'textDocument/hover', {})
+    manager.stop('typescript')
+    await expect(pending).rejects.toThrow(/stopped/i)
+  })
+
   it('reports a missing server when spawn fails', async () => {
     const spawnFn = vi.fn(() => {
       const proc = createFakeProcess()

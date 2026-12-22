@@ -39,23 +39,45 @@ export class NodeDebugAdapter {
   private waitForInspectorUrl(child: ChildProcess): Promise<string> {
     return new Promise((resolve, reject) => {
       let buffer = ''
-      const timeout = setTimeout(() => reject(new Error('Timed out waiting for the Node inspector URL.')), 10_000)
-      const onData = (chunk: Buffer) => {
+      let settled = false
+      let timeout: ReturnType<typeof setTimeout> | null = null
+      const cleanup = (): void => {
+        if (timeout) clearTimeout(timeout)
+        timeout = null
+        child.stdout?.off('data', onData)
+        child.stderr?.off('data', onData)
+        child.off('exit', onExit)
+      }
+      const fail = (error: Error): void => {
+        if (settled) return
+        settled = true
+        cleanup()
+        reject(error)
+      }
+      const onData = (chunk: Buffer): void => {
+        if (settled) return
         buffer += chunk.toString('utf8')
         const match = buffer.match(/ws:\/\/[^\s]+/)
         if (match) {
-          clearTimeout(timeout)
-          child.stdout?.off('data', onData)
-          child.stderr?.off('data', onData)
+          settled = true
+          cleanup()
           resolve(match[0])
         }
       }
+      const onExit = (code: number | null): void => {
+        fail(new Error(`Node exited before debugging started (code ${code}).`))
+      }
+      timeout = setTimeout(() => {
+        try {
+          child.kill()
+        } catch {
+          // The process may already be gone.
+        }
+        fail(new Error('Timed out waiting for the Node inspector URL.'))
+      }, 10_000)
       child.stdout?.on('data', onData)
       child.stderr?.on('data', onData)
-      child.on('exit', (code) => {
-        clearTimeout(timeout)
-        reject(new Error(`Node exited before debugging started (code ${code}).`))
-      })
+      child.on('exit', onExit)
     })
   }
 

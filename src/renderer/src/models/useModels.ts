@@ -28,7 +28,7 @@ export interface ModelsController {
  * existing model manager hook.
  */
 export function useModels(ollamaUrl: string): ModelsController {
-  const base = useModelManager(ollamaUrl)
+  const { catalog, checking, refresh } = useModelManager(ollamaUrl)
   const [pull, setPull] = useState<PullState | null>(null)
   const pullRef = useRef<PullState | null>(null)
 
@@ -60,8 +60,8 @@ export function useModels(ollamaUrl: string): ModelsController {
 
   const deleteModel = useCallback(async (model: string): Promise<void> => {
     await window.cometflow.models.delete(model)
-    await base.refresh()
-  }, [base])
+    await refresh()
+  }, [refresh])
 
   // Live progress for the pull that is currently running.
   useEffect(
@@ -73,18 +73,18 @@ export function useModels(ollamaUrl: string): ModelsController {
           setPull((state) => (state && state.model === event.model ? { ...state, progress: event.progress } : state))
         } else if (event.type === 'done') {
           setPull((state) => (state && state.model === event.model ? { ...state, running: false, message: event.message, progress: state.progress } : state))
-          void base.refresh()
+          void refresh()
         } else {
           setPull((state) => (state && state.model === event.model ? { ...state, running: false, error: event.message } : state))
         }
       }),
-    [base]
+    [refresh]
   )
 
   return {
-    catalog: base.catalog,
-    checking: base.checking,
-    refresh: base.refresh,
+    catalog,
+    checking,
+    refresh,
     pull,
     pullModel,
     cancelPull,

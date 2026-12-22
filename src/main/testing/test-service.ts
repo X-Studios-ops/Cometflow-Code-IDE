@@ -3,6 +3,8 @@ import { readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { discoverTests, parseCoverageSummary, parseJestOutput, parsePytestOutput, parseVitestOutput, type TestResult } from '@shared/test-runner'
 
+const MAX_OUTPUT_CHARS = 200_000
+
 export class TestService {
   constructor(private readonly options: { getRoot: () => string | null }) {}
 
@@ -83,11 +85,23 @@ export class TestService {
     return new Promise((resolve) => {
       const child = spawn(command, args, { cwd, shell: false })
       let output = ''
-      child.stdout?.on('data', (chunk) => { output += String(chunk) })
-      child.stderr?.on('data', (chunk) => { output += String(chunk) })
-      child.on('close', (code) => {
-        resolve({ ok: code === 0, output, results: parse(output) })
+      let settled = false
+      const append = (chunk: unknown): void => {
+        if (output.length >= MAX_OUTPUT_CHARS) return
+        output += String(chunk).slice(0, MAX_OUTPUT_CHARS - output.length)
+      }
+      const finish = (ok: boolean): void => {
+        if (settled) return
+        settled = true
+        resolve({ ok, output, results: parse(output) })
+      }
+      child.stdout?.on('data', append)
+      child.stderr?.on('data', append)
+      child.on('error', (error) => {
+        append(`\n${error.message}`)
+        finish(false)
       })
+      child.on('close', (code) => finish(code === 0))
     })
   }
 }

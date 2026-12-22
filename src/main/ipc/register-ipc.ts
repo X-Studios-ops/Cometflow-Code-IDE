@@ -634,19 +634,26 @@ export function registerIpc({
     if (!selected) return null
     const previous = projectFiles.rootPath
     const opened = await projectFiles.open(selected)
-    if (opened.path !== previous) terminalService.killAll()
+    if (opened.path !== previous) {
+      terminalService.killAll()
+      lspManager.stopAll()
+    }
     return opened
   })
 
   ipcMain.handle(IPC.projectOpen, async (_event, raw: unknown) => {
     const previous = projectFiles.rootPath
     const opened = await projectFiles.open(readString(raw, 'folder path', MAX_PATH_LENGTH))
-    if (opened.path !== previous) terminalService.killAll()
+    if (opened.path !== previous) {
+      terminalService.killAll()
+      lspManager.stopAll()
+    }
     return opened
   })
 
   ipcMain.handle(IPC.projectClose, () => {
     terminalService.killAll()
+    lspManager.stopAll()
     void debugService.stop()
     void previewService.stop()
     sqliteService.dispose()
@@ -1344,6 +1351,7 @@ export function registerIpc({
     senderTerminals.clear()
     githubAuth.dispose()
     terminalService.killAll()
+    lspManager.stopAll()
     void debugService.stop()
     void previewService.stop()
     sqliteService.dispose()

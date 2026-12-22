@@ -31,6 +31,8 @@ interface ServerState {
   pending: Map<number, PendingRequest>
   restarts: number
   disposed: boolean
+  restartTimer: ReturnType<typeof setTimeout> | null
+  shutdownTimer: ReturnType<typeof setTimeout> | null
 }
 
 export class LspManager {
@@ -58,7 +60,9 @@ export class LspManager {
       nextId: 1,
       pending: new Map(),
       restarts: 0,
-      disposed: false
+      disposed: false,
+      restartTimer: null,
+      shutdownTimer: null
     }
     this.servers.set(language, state)
     this.emitStatus(state, 'starting')
@@ -69,6 +73,14 @@ export class LspManager {
     const state = this.servers.get(language)
     if (!state) return
     state.disposed = true
+    if (state.restartTimer) {
+      clearTimeout(state.restartTimer)
+      state.restartTimer = null
+    }
+    for (const pending of state.pending.values()) {
+      pending.reject(new Error('Language server stopped.'))
+    }
+    state.pending.clear()
     this.shutdown(state)
     this.servers.delete(language)
   }
@@ -99,6 +111,7 @@ export class LspManager {
   }
 
   private launch(state: ServerState): void {
+    if (state.disposed) return
     const command = this.commandFor(state.language)
     if (!command) {
       state.status = 'missing'
@@ -130,7 +143,10 @@ export class LspManager {
         state.restarts += 1
         state.status = 'starting'
         this.emitStatus(state, 'starting')
-        setTimeout(() => this.launch(state), 250)
+        state.restartTimer = setTimeout(() => {
+          state.restartTimer = null
+          this.launch(state)
+        }, 250)
       } else {
         state.status = 'crashed'
         this.emitStatus(state, 'crashed', `Language server exited with code ${code}.`)
@@ -144,7 +160,10 @@ export class LspManager {
         state.restarts += 1
         state.status = 'starting'
         this.emitStatus(state, 'starting')
-        setTimeout(() => this.launch(state), 250)
+        state.restartTimer = setTimeout(() => {
+          state.restartTimer = null
+          this.launch(state)
+        }, 250)
       } else {
         state.status = 'crashed'
         this.emitStatus(state, 'crashed', error.message)
@@ -173,6 +192,10 @@ export class LspManager {
   }
 
   private shutdown(state: ServerState): void {
+    if (state.shutdownTimer) {
+      clearTimeout(state.shutdownTimer)
+      state.shutdownTimer = null
+    }
     if (!state.process) return
     try {
       const id = state.nextId++
@@ -182,7 +205,8 @@ export class LspManager {
     } catch {
       // Ignore shutdown errors.
     }
-    setTimeout(() => {
+    state.shutdownTimer = setTimeout(() => {
+      state.shutdownTimer = null
       if (state.process) state.process.kill()
     }, 500)
   }
