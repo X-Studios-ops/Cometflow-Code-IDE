@@ -2,6 +2,16 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 2.0.2 - 2026-12-21
+
+- Repaired screenshot and glitch-pass capture scripts.
+- Rebuilt the Time Machine and Visualizer panels.
+- Workflow canvas with connected example steps.
+- Visualizer zigzag layout with visible arrowheads.
+- Blank-image guard in CI stops blank screenshots from being committed.
+- README screenshots section refreshed.
+- No dependency changes.
+
 ## 1.6.0 - 2026-12-21
 
 - Bundled TypeScript language server and basedpyright for zero-setup language features.
@@ -74,5 +84,3 @@ All notable changes to Cometflow IDE are listed here.
 ## 0.1.0 - 2026-12-20
 
 - Initial local-first chat workspace with Ollama model picker.
-EOF
-echo done

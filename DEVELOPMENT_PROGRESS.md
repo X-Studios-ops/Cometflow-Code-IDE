@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 13 — Time Machine and Visualizer proper UI; Batch 48 security and honesty cleanup.
+Phase 13 — v2.0.2 released; Batch 50 security and release hardening.
 
 ## Completed tasks
 
@@ -29,14 +29,14 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 48 security and honest
 - Batch 46 screenshot script fixes, workflow canvas fix, Time Machine and Visualizer CSS styling.
 - Batch 47 finished-panel polish for Visualizer and Workflow canvas; capture verification.
 - Batch 48 security and honesty cleanup: npm audit review, shot-check guard, README screenshots refresh.
+- Batch 49 v2.0.2 patch release: version bump, release notes, Windows build and release published. Tag `v2.0.2` on `d1788ba`; Build Windows run `50908255643` passed; assets Setup 2.0.2 (158,095,833 bytes), Portable 2.0.2 (136,257,501 bytes) and SHA256SUMS.txt.
 
 ## Pending tasks
 
 - Review produced PNGs for visualizer and time machine content.
-- Decide whether to prepare v2.0.2.
-- Markdown preview sanitization remains basic.
 - Notebook viewer remains read-only.
 - Remote tools view remains basic.
+- Audit follow-up: 12 dependency advisories stay documented in docs/security.md; deeper review remains for AI streaming, agent mode, GitHub sync and memory leaks.
 
 ## Changed files (Batch 46)
 
@@ -116,5 +116,15 @@ Phase 13 — Time Machine and Visualizer proper UI; Batch 48 security and honest
 ## Next steps
 
 - Review produced PNGs for visualizer and workflow-canvas content.
-- Decide on v2.0.2 after user review.
-- No new release prepared; v2.0.2 remains the user's decision.
+- Batch 50 security and release hardening in progress.
+
+## Changed files (Batch 49)
+
+- `package.json`, `package-lock.json`, `scripts/mock-bridge.js`: version 2.0.2.
+- `docs/releases/v2.0.2.md`: release notes for v2.0.2.
+
+## Test results (Batch 49)
+
+- Build Windows run `50908255643` passed.
+- GitHub Release v2.0.2 published: Cometflow-IDE-Setup-2.0.2.exe (158,095,833 bytes), Cometflow-IDE-Portable-2.0.2.exe (136,257,501 bytes), SHA256SUMS.txt.
+- Tag `v2.0.2` points to commit `d1788ba` (release notes commit).
