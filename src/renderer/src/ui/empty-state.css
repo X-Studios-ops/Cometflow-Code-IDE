@@ -29,7 +29,7 @@
 
 .empty-state-panel__copy {
   margin: 0;
-  color: var(--muted-strong, var(--muted-strong));
+  color: var(--muted-strong, #4b5865);
   font-size: 13px;
   line-height: 1.45;
 }
