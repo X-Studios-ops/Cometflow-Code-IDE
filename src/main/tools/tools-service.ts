@@ -6,8 +6,11 @@ export class ToolsService {
   detect(): ToolStatus[] {
     const check = (name: string, command: string, hint: string): ToolStatus => {
       try {
-        const output = execSync(command, { encoding: 'utf8', timeout: 5000, windowsHide: true })
-        return { name, available: true, version: output.trim().split(/\r?\n/)[0] ?? null, installHint: hint }
+        // Some tools print their version to stderr, for example `ssh -V`.
+        const output = execSync(`${command} 2>&1`, { encoding: 'utf8', timeout: 5000, windowsHide: true })
+        const version = output.trim().split(/\r?\n/)[0] ?? null
+        if (!version) throw new Error('No version output.')
+        return { name, available: true, version, installHint: hint }
       } catch {
         return { name, available: false, version: null, installHint: hint }
       }

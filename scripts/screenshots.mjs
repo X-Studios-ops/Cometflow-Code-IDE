@@ -16,7 +16,7 @@ const mockBridge = readFileSync(join(root, 'scripts', 'mock-bridge.js'), 'utf8')
 function detectMachineTools() {
   const check = (name, command, installHint) => {
     try {
-      const output = execSync(command, { encoding: 'utf8', timeout: 5000, windowsHide: true })
+      const output = execSync(`${command} 2>&1`, { encoding: 'utf8', timeout: 5000, windowsHide: true })
       return { name, available: true, version: output.trim().split(/\r?\n/)[0] || null, installHint }
     } catch {
       return { name, available: false, version: null, installHint }
