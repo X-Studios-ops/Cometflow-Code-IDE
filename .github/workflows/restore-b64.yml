@@ -1,0 +1,31 @@
+name: Restore from b64 and run screenshots
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore screenshots.mjs
+        run: |
+          base64 -d scripts/.screenshots.b64 | gunzip > scripts/screenshots.mjs
+          wc -c scripts/screenshots.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm ci
+        run: npm ci
+      - name: playwright
+        run: npx playwright install --with-deps chromium
+      - name: build
+        run: npm run build
+      - name: screenshots
+        run: npm run screenshots
+      - name: shot-check
+        run: node scripts/shot-check.mjs
+      - name: Commit
+        run: |
+          git config user.name "Cometflow Release Bot"
+          git config user.email "actions@github.com"
+          git add scripts/screenshots.mjs docs/screenshots
+          git commit -m "fix: restore screenshots.mjs and regenerate screenshots" || echo "nothing"
+          git push
