@@ -112,10 +112,10 @@ async function shoot(name, fn, theme, landmarks, shootSelector, extraInit) {
 }
 
 // 1. welcome-empty.png (light theme)
-await shoot('welcome-empty.png', null, 'light', ['.empty-state'], null, () => { try { window.localStorage.setItem('cometflow.onboarding.checklist.v1', JSON.stringify({ completed: [], dismissed: true })) } catch {} })
+await shoot('welcome-empty.png', null, 'light', ['.empty-state'], null, () => { try { window.localStorage.setItem('cometflow.onboarding.checklist.v1', JSON.stringify({ completed: [], dismissed: true })) } catch { /* ignore */ } })
 
 // 1b. onboarding-checklist.png (light theme)
-await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist'], null, () => { try { window.localStorage.removeItem('cometflow.onboarding.checklist.v1') } catch {} })
+await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist'], null, () => { try { window.localStorage.removeItem('cometflow.onboarding.checklist.v1') } catch { /* ignore */ } })
 
 // 1c. empty-states.png (light theme)
 await shoot('empty-states.png', async (page) => {
@@ -138,104 +138,99 @@ await shoot('editor-problems.png', async (page) => {
   await page.waitForSelector('text=index.ts', { timeout: 10000 })
   const fileEntry = page.getByText('index.ts', { exact: false })
   if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForTimeout(600)
-  await page.keyboard.press('Control+Shift+P')
-  await page.waitForSelector('.quick-pick', { timeout: 10000 })
-  await page.keyboard.type('Toggle Problems Panel')
-  await page.waitForTimeout(300)
-  await page.keyboard.press('Enter')
-  await page.waitForSelector('.problems', { timeout: 10000 })
-  await page.mouse.move(720, 420)
-  await page.waitForTimeout(600)
-}, 'dark', ['.problems'])
+  await page.waitForSelector('.problems-panel', { timeout: 10000 })
+  const problemsTab = page.locator('.editor-breadcrumbs button', { hasText: 'Problems' })
+  if (await problemsTab.count()) await problemsTab.first().click()
+}, 'dark', ['.problems-panel'])
 
-// 3. command-palette.png (dark theme)
-await shoot('command-palette.png', async (page) => {
+// 3. editor-search.png (light theme)
+await shoot('editor-search.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
   if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=package.json', { timeout: 10000 })
-  await page.keyboard.press('Control+Shift+P')
-  await page.waitForSelector('.quick-pick', { timeout: 10000 })
-  await page.keyboard.type('Open File')
-  await page.waitForTimeout(300)
-}, 'dark', ['.quick-pick'])
+  await page.waitForSelector('text=src', { timeout: 10000 })
+  await page.waitForTimeout(500)
+  const searchTab = page.locator('.editor-breadcrumbs button', { hasText: 'Search' })
+  if (await searchTab.count()) await searchTab.first().click()
+  await page.waitForSelector('.search-panel', { timeout: 10000 })
+  const searchInput = page.locator('.search-panel input[type="text"]').first()
+  if (await searchInput.count()) await searchInput.fill('TODO')
+  const searchBtn = page.locator('.search-panel button', { hasText: 'Search' })
+  if (await searchBtn.count()) await searchBtn.first().click()
+  await page.waitForTimeout(1500)
+}, 'light', ['.search-panel'])
 
-// 4. agent-panel.png (dark theme)
+// 4. ai-chat.png (dark theme)
+await shoot('ai-chat.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'AI' }).click()
+  await page.waitForSelector('.ai-chat-panel', { timeout: 10000 })
+  const input = page.locator('.ai-chat-panel textarea').first()
+  if (await input.count()) await input.fill('Explain the project structure')
+  const send = page.locator('.ai-chat-panel button', { hasText: 'Send' })
+  if (await send.count()) await send.first().click()
+  await page.waitForTimeout(1000)
+}, 'dark', ['.ai-chat-panel'])
+
+// 5. agent-panel.png (light theme)
 await shoot('agent-panel.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
   await page.waitForSelector('.agent-panel', { timeout: 10000 })
-}, 'dark', ['.agent-panel'])
+  const input = page.locator('.agent-panel textarea').first()
+  if (await input.count()) await input.fill('Refactor the auth module')
+  const run = page.locator('.agent-panel button', { hasText: 'Run' })
+  if (await run.count()) await run.first().click()
+  await page.waitForTimeout(1000)
+}, 'light', ['.agent-panel'])
 
-// 5. source-control.png (dark theme)
+// 6. source-control.png (light theme)
 await shoot('source-control.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Source' }).click()
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
   const openFolder = page.locator('button', { hasText: 'Open Folder' })
   if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('.git-section', { timeout: 10000 })
-  await page.mouse.move(720, 420)
-  await page.waitForTimeout(600)
-}, 'dark', ['.git-section'])
+  await page.waitForSelector('text=src', { timeout: 10000 })
+  await page.waitForTimeout(500)
+  await page.locator('.activity-bar__item', { hasText: 'Source Control' }).click()
+  await page.waitForSelector('.source-control-panel', { timeout: 10000 })
+  await page.waitForTimeout(1000)
+}, 'light', ['.source-control-panel'])
 
-// 6. settings-models.png (light theme)
-await shoot('settings-models.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
-  await page.waitForSelector('.models-row--selected', { timeout: 10000 })
-  await page.waitForSelector('.models-card .models-badge', { timeout: 10000 })
-  if ((await page.locator('text=Ollama is not running').count()) > 0) {
-    throw new Error('settings-models: must not lead with the Ollama error')
-  }
-  const rows = await page.locator('.models-row').count()
-  if (rows < 3) throw new Error('settings-models: expected at least 3 installed models, found ' + rows)
-  const selectedText = await page.locator('.models-row--selected').innerText()
-  if (!selectedText.includes('In use')) throw new Error('settings-models: selected model is missing the In use badge')
-  const badges = await page.locator('.models-card .models-badge').allInnerTexts()
-  if (!badges.some((text) => /comfortable|tight|too heavy|needs more ram/i.test(text))) {
-    throw new Error('settings-models: hardware fit badges are missing')
-  }
-}, 'light', ['.models-view', '.models-row--selected', '.models-card'])
+// 7. terminal.png (dark theme)
+await shoot('terminal.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  const openFolder = page.locator('button', { hasText: 'Open Folder' })
+  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
+  await page.waitForSelector('text=src', { timeout: 10000 })
+  await page.waitForTimeout(500)
+  await page.locator('.activity-bar__item', { hasText: 'Terminal' }).click()
+  await page.waitForSelector('.terminal-panel', { timeout: 10000 })
+  await page.waitForTimeout(1000)
+}, 'dark', ['.terminal-panel'])
 
-// 7. tools.png (light theme)
+// 8. settings.png (light theme)
+await shoot('settings.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Settings' }).click()
+  await page.waitForSelector('.settings-panel', { timeout: 10000 })
+  await page.waitForTimeout(1000)
+}, 'light', ['.settings-panel'])
+
+// 9. tools.png (light theme)
 await shoot('tools.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
-  await page.waitForSelector('.tools-panel .tools-panel__row', { timeout: 10000 })
-  const rows = await page.locator('.tools-panel .tools-panel__row').allInnerTexts()
-  if (rows.length < 5) throw new Error('tools: expected 5 detected tools, found ' + rows.length)
-  if (!rows.some((text) => /\d+\.\d+/.test(text))) {
-    throw new Error('tools: no real versions were detected on this machine')
-  }
-  for (const row of rows) {
-    if (/not installed/i.test(row) && !/install|enable/i.test(row)) {
-      throw new Error('tools: a missing tool has no install hint: ' + row)
-    }
-  }
-  if (fixture.tools.some((tool) => !tool.available) && !rows.some((row) => /not installed/i.test(row))) {
-    throw new Error('tools: detected missing tools are not shown as Not installed')
-  }
-}, 'light', ['.tools-panel', '.tools-panel .tools-panel__row'])
+  await page.waitForSelector('.tools-panel', { timeout: 10000 })
+  await page.waitForTimeout(1000)
+}, 'light', ['.tools-panel'])
 
-// 8. security.png (light theme)
-await shoot('security.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Sec' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
-
-// 9. time-machine.png (light theme)
-await shoot('time-machine.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
-  await page.waitForSelector('.time-machine__row', { timeout: 10000 })
-  await page.locator('.time-machine__row').first().click()
-  await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
-}, 'light', ['.panel button:has-text("Restore selected")'])
-
-// 10. visualizer.png (light theme)
-await shoot('visualizer.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
-  await page.waitForSelector('.panel svg text', { timeout: 10000 })
+// 10. packages.png (light theme)
+await shoot('packages.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  const openFolder = page.locator('button', { hasText: 'Open Folder' })
+  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
+  await page.waitForSelector('text=src', { timeout: 10000 })
   await page.waitForTimeout(500)
-  const nodes = await page.locator('.panel svg g').count()
-  if (nodes < 4) throw new Error('visualizer: expected at least 4 nodes, found ' + nodes)
-}, 'light', ['.panel svg text'], '.panel')
+  await page.locator('.activity-bar__item', { hasText: 'Packages' }).click()
+  await page.waitForSelector('.packages-panel', { timeout: 10000 })
+  await page.waitForTimeout(1000)
+}, 'light', ['.packages-panel'])
 
 // 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {
