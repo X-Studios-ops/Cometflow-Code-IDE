@@ -22,6 +22,7 @@ import type { AppSettings, GitBranch as GitBranchInfo, GitChange, GitCommit } fr
 import { CLONE_URL_EXAMPLE, GITHUB_DEVICE_LOGIN_URL } from '@shared/git'
 import { ConfirmDialog } from '@renderer/editor/dialogs'
 import { FileTypeIcon } from '@renderer/editor/fileIcons'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import { DiffView } from './DiffView'
 import {
   useGitHubPanel,
@@ -302,7 +303,7 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
         )}
 
         {git.signInError && (
-          <p className="git-copy" role="alert" style={{ color: '#8e2a21' }}>
+          <p className="git-copy" role="alert" style={{ color: 'var(--danger)' }}>
             {git.signInError}
           </p>
         )}
@@ -410,25 +411,15 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
           Repository
         </h3>
       </div>
-      <p className="git-copy">
-        This folder is not a git repository yet. Clone a repository or initialize one to start tracking changes.
-      </p>
-      <div className="git-actions">
-        <button
-          type="button"
-          className="btn btn--primary btn--small"
-          disabled={locked}
-          onClick={() => setCloneFormOpen((open) => !open)}
-          aria-expanded={cloneFormOpen}
-        >
-          <FolderGit2 size={14} aria-hidden="true" />
-          Clone Repository
-        </button>
-        <button type="button" className="btn btn--small" disabled={locked} onClick={() => void git.initRepo()}>
-          <GitBranchPlus size={14} aria-hidden="true" />
-          Initialize repository
-        </button>
-      </div>
+      <PanelEmptyState
+        title="No repository yet"
+        description="This folder is not a git repository. Clone one or initialize it to start tracking changes."
+        actionLabel="Initialize repository"
+        onAction={() => void git.initRepo()}
+        secondaryActionLabel="Clone Repository"
+        onSecondaryAction={() => setCloneFormOpen((open) => !open)}
+        icon={<FolderGit2 size={14} aria-hidden="true" />}
+      />
       {cloneFormOpen && renderCloneForm()}
     </section>
   )
@@ -631,7 +622,7 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
     return (
       <section className="git-section" aria-label="Merge conflict" role="alert">
         <div className="git-section__head">
-          <h3 className="git-section__title" style={{ color: '#8e2a21' }}>
+          <h3 className="git-section__title" style={{ color: 'var(--danger)' }}>
             <CircleExclamationPoint size={14} aria-hidden="true" />
             Merge conflict
           </h3>
@@ -749,7 +740,12 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
         </div>
 
         {changes.length === 0 ? (
-          <p className="git-copy git-copy--last">No changes. The working tree is clean.</p>
+          <PanelEmptyState
+            title="No changes"
+            description="The working tree is clean. Edit a file to see changes here."
+            actionLabel="Refresh"
+            onAction={() => void git.refresh()}
+          />
         ) : (
           <>
             {stagedChanges.length > 0 && (
@@ -1279,7 +1275,7 @@ export function GitHubPanel({ folderPath, settings, onOpenFolder, onOpenFile, on
         ) : snapshot && !snapshot.gitAvailable ? (
           <section className="git-section" aria-label="Git is required">
             <div className="git-section__head">
-              <h3 className="git-section__title" style={{ color: '#8e2a21' }}>
+              <h3 className="git-section__title" style={{ color: 'var(--danger)' }}>
                 <CircleExclamationPoint size={14} aria-hidden="true" />
                 Git is not installed
               </h3>

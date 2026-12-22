@@ -21,11 +21,13 @@ import {
   type PackagesListing
 } from '@shared/packages'
 import { usePackages, type PackagesController } from './usePackages'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './packages.css'
 
 interface PackagesPanelProps {
   folderPath: string | null
   settings: AppSettings
+  onOpenFolder?: () => void
 }
 
 type EcosystemFilter = 'all' | PackageEcosystem
@@ -44,7 +46,7 @@ function helpLabel(ecosystem: PackageEcosystem, url: string): string {
 }
 
 /** The Packages view: pip and npm packages for the open folder with install, upgrade, and remove. */
-export function PackagesPanel({ folderPath, settings }: PackagesPanelProps) {
+export function PackagesPanel({ folderPath, settings, onOpenFolder }: PackagesPanelProps) {
   const packages = usePackages(folderPath)
   const [filter, setFilter] = useState<EcosystemFilter>('all')
   const [search, setSearch] = useState('')
@@ -199,6 +201,14 @@ export function PackagesPanel({ folderPath, settings }: PackagesPanelProps) {
       </header>
 
       <div className="packages-view__body">
+        {!folderPath && (
+          <PanelEmptyState
+            title="No workspace open"
+            description="Open a folder in Code mode to manage its pip and npm packages."
+            actionLabel="Open Code"
+            onAction={onOpenFolder}
+          />
+        )}
         <form className="pkg-install" onSubmit={submitInstall}>
           <div className="pkg-install__row">
             <label className="pkg-sr" htmlFor="pkg-ecosystem">

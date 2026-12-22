@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Play, Pause, Square, StepForward } from 'lucide-react'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 
 export function DebugPanel() {
   const [status, setStatus] = useState('idle')
@@ -18,6 +19,14 @@ export function DebugPanel() {
   return (
     <section className="panel">
       <h2>Debug</h2>
+      {status === 'idle' && (
+        <PanelEmptyState
+          title="Nothing is running"
+          description="Start the debugger on a Node or TypeScript program to step through it."
+          actionLabel="Start debugging"
+          onAction={() => void run()}
+        />
+      )}
       <p>{message}</p>
       <p>Status: {status}</p>
       <div className="panel__toolbar">

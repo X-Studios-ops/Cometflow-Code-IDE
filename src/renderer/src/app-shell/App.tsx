@@ -35,6 +35,7 @@ import { useModelManager } from '@renderer/model-manager/useModelManager'
 import { SettingsDialog } from '@renderer/settings/SettingsDialog'
 import { useSettings } from '@renderer/settings/useSettings'
 import { EmptyState } from '@renderer/workspace/EmptyState'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import { useWorkspace } from '@renderer/workspace/useWorkspace'
 import { ActivityBar, type WorkspaceMode } from './ActivityBar'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -400,7 +401,11 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
           </ErrorBoundary>
         ) : mode === 'packages' ? (
           <ErrorBoundary label="Packages">
-            <PackagesPanel folderPath={editor.folder?.path ?? null} settings={settings} />
+            <PackagesPanel
+              folderPath={editor.folder?.path ?? null}
+              settings={settings}
+              onOpenFolder={() => setMode('code')}
+            />
           </ErrorBoundary>
         ) : mode === 'github' ? (
           <ErrorBoundary label="GitHub">
@@ -468,6 +473,13 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
                     key={activeThread.id}
                     thread={activeThread}
                     onApplyCode={canApplyCode ? handleRequestApply : undefined}
+                  />
+                ) : blockedReason ? (
+                  <PanelEmptyState
+                    title="No AI provider connected"
+                    description={blockedReason}
+                    actionLabel="Open models"
+                    onAction={() => setMode('models')}
                   />
                 ) : (
                   <EmptyState onPickPrompt={handlePickPrompt} />

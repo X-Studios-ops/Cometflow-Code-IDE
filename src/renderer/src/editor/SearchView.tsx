@@ -4,6 +4,7 @@ import { userMessageFromError } from '@shared/errors'
 import type { ProjectSearchResponse, SearchMatch } from '@shared/search'
 import { ConfirmDialog } from './dialogs'
 import { FileTypeIcon } from './fileIcons'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './editor.css'
 
 interface SearchViewProps {
@@ -330,6 +331,13 @@ export function SearchView({ onClose, onOpenMatch, onReplaced }: SearchViewProps
             : `${totalMatches}${response.truncated ? '+' : ''} ${totalMatches === 1 ? 'match' : 'matches'} in ${fileCount} ${fileCount === 1 ? 'file' : 'files'}`}
           {response.truncated ? ' (more results exist; narrow the search)' : ''}
         </p>
+      )}
+
+      {response && totalMatches === 0 && (
+        <PanelEmptyState
+          title="No results found"
+          description="Try a different search term or adjust the include and exclude filters."
+        />
       )}
 
       {response && fileCount > 0 && (

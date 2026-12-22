@@ -18,6 +18,7 @@ import type { OpenedProject, ProjectEntry, ProjectEntryKind } from '@shared/cont
 import { filterFilePaths, joinRelative, parentDirectory } from '@shared/project'
 import type { EditorSelection } from './useEditorWorkspace'
 import { FileTypeIcon } from './fileIcons'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './editor.css'
 
 interface ExplorerProps {
@@ -456,16 +457,13 @@ export function Explorer({
       </div>
 
       {!folder ? (
-        <div className="explorer__welcome">
-          <p className="explorer__welcome-title">No folder open</p>
-          <p className="explorer__welcome-copy">
-            Open a folder to browse its files and edit them in the editor.
-          </p>
-          <button type="button" className="btn btn--primary" onClick={onOpenFolder}>
-            <FolderOpen size={16} aria-hidden="true" />
-            Open Folder
-          </button>
-        </div>
+        <PanelEmptyState
+          title="No folder open"
+          description="Open a folder to browse its files and edit them in the editor."
+          actionLabel="Open Folder"
+          onAction={onOpenFolder}
+          icon={<FolderOpen size={16} aria-hidden="true" />}
+        />
       ) : (
         <>
           <div className="explorer__folder">

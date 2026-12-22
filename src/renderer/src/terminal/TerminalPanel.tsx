@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CircleExclamationPoint, ExternalLink, Play, Plus, Trash2, X } from 'lucide-react'
 import type { TerminalController } from './useTerminal'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './terminal.css'
 
 interface TerminalPanelProps {
@@ -215,9 +216,12 @@ export function TerminalPanel({ controller }: TerminalPanelProps) {
         )}
 
         {!activeTab && tabs.length === 0 && !controller.startError && (
-          <div className="terminal-empty">
-            No terminal is open. Choose <strong>New terminal</strong> to start a shell in the open folder.
-          </div>
+          <PanelEmptyState
+            title="No terminal is open"
+            description="Start a shell in the open folder to run commands and see their output."
+            actionLabel="New terminal"
+            onAction={() => void controller.create()}
+          />
         )}
 
         {activeTab && (

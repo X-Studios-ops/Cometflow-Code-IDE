@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bot, Check, FilePlus, RefreshCw, Undo2, X } from 'lucide-react'
 import type { AgentApplyResult, AgentBackupManifest, AgentEvent, AgentFileDiff, AgentFinding, AgentPlan, AgentRunRequest } from '@shared/agent'
 import { userMessageFromError } from '@shared/errors'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './agent.css'
 
 interface AgentPanelProps {
@@ -31,6 +32,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
   const [recovery, setRecovery] = useState<{ checkpointId: string | null; summary: string } | null>(null)
   const [timeline, setTimeline] = useState<string[]>([])
   const requestIdRef = useRef<string | null>(null)
+  const promptRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     void window.cometflow.agent.checkpoints().then(setCheckpoints).catch(() => undefined)
@@ -210,6 +212,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
           Task
         </label>
         <textarea
+          ref={promptRef}
           id="agent-prompt"
           className="agent-panel__prompt"
           value={prompt}
@@ -276,10 +279,12 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
       )}
 
       {status === 'idle' && !plan && !error && (
-        <div className="agent-panel__empty">
-          <h3>What agent mode does</h3>
-          <p>Describe a change and Cometflow proposes edits across files for your review. Nothing is applied until you approve it.</p>
-        </div>
+        <PanelEmptyState
+          title="No task yet"
+          description="Describe a change and Cometflow proposes edits across files for your review. Nothing is applied until you approve it."
+          actionLabel="Write a task"
+          onAction={() => promptRef.current?.focus()}
+        />
       )}
 
       {status === 'ready' && plan && (

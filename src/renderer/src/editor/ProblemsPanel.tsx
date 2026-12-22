@@ -1,5 +1,6 @@
 import { BadgeInfo, CircleExclamationPoint, CircleX, X } from 'lucide-react'
 import type { EditorProblem } from './MonacoEditor'
+import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './editor.css'
 
 interface ProblemsPanelProps {
@@ -51,7 +52,12 @@ export function ProblemsPanel({ problems, onSelect, onClose, onLintProject }: Pr
       </header>
 
       {problems.length === 0 ? (
-        <p className="problems__empty">No problems detected in open files.</p>
+        <PanelEmptyState
+          title="No problems detected"
+          description="Problems appear here when Monaco's language services find an issue in an open file."
+          actionLabel={onLintProject ? 'Lint project' : undefined}
+          onAction={onLintProject}
+        />
       ) : (
         <ul className="problems__list">
           {problems.map((problem) => {
