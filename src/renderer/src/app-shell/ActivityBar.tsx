@@ -25,7 +25,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('code')}
         onClick={() => onChange('code')}
         aria-current={mode === 'code' ? 'page' : undefined}
-        title="Code: open a folder and edit files"
+        title="Code"
+        aria-label="Code"
       >
         <Files size={20} aria-hidden="true" />
         <span className="activity-bar__label">Code</span>
@@ -36,7 +37,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('git')}
         onClick={() => onChange('git')}
         aria-current={mode === 'git' ? 'page' : undefined}
-        title="GitHub Source Control &amp; Sync"
+        title="Source"
+        aria-label="Source"
       >
         <GitBranch size={20} aria-hidden="true" />
         <span className="activity-bar__label">Source</span>
@@ -47,7 +49,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('github')}
         onClick={() => onChange('github')}
         aria-current={mode === 'github' ? 'page' : undefined}
-        title="GitHub: pull requests, issues and actions"
+        title="GitHub"
+        aria-label="GitHub"
       >
         <GitBranch size={20} aria-hidden="true" />
         <span className="activity-bar__label">GitHub</span>
@@ -58,7 +61,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('packages')}
         onClick={() => onChange('packages')}
         aria-current={mode === 'packages' ? 'page' : undefined}
-        title="Packages: install and manage Python and Node packages"
+        title="Packages"
+        aria-label="Packages"
       >
         <Package size={20} aria-hidden="true" />
         <span className="activity-bar__label">Packages</span>
@@ -69,7 +73,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('models')}
         onClick={() => onChange('models')}
         aria-current={mode === 'models' ? 'page' : undefined}
-        title="Models: detect Ollama and pull free local models"
+        title="Models"
+        aria-label="Models"
       >
         <Cpu size={20} aria-hidden="true" />
         <span className="activity-bar__label">Models</span>
@@ -80,7 +85,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('chat')}
         onClick={() => onChange('chat')}
         aria-current={mode === 'chat' ? 'page' : undefined}
-        title="Chat: talk to your local Ollama models"
+        title="Chat"
+        aria-label="Chat"
       >
         <MessageSquare size={20} aria-hidden="true" />
         <span className="activity-bar__label">Chat</span>
@@ -91,7 +97,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('agent')}
         onClick={() => onChange('agent')}
         aria-current={mode === 'agent' ? 'page' : undefined}
-        title="Agent: propose multi-file changes for review"
+        title="Agent"
+        aria-label="Agent"
       >
         <Bot size={20} aria-hidden="true" />
         <span className="activity-bar__label">Agent</span>
@@ -102,7 +109,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('deploy')}
         onClick={() => onChange('deploy')}
         aria-current={mode === 'deploy' ? 'page' : undefined}
-        title="Deploy: publish a folder to Vercel or Cloudflare Pages"
+        title="Deploy"
+        aria-label="Deploy"
       >
         <Rocket size={20} aria-hidden="true" />
         <span className="activity-bar__label">Deploy</span>
@@ -113,7 +121,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('ai')}
         onClick={() => onChange('ai')}
         aria-current={mode === 'ai' ? 'page' : undefined}
-        title="AI coding: explain, fix, refactor with diff preview"
+        title="AI"
+        aria-label="AI"
       >
         <Wand2 size={20} aria-hidden="true" />
         <span className="activity-bar__label">AI</span>
@@ -124,7 +133,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('debug')}
         onClick={() => onChange('debug')}
         aria-current={mode === 'debug' ? 'page' : undefined}
-        title="Debug: run and debug programs"
+        title="Debug"
+        aria-label="Debug"
       >
         <Bug size={20} aria-hidden="true" />
         <span className="activity-bar__label">Debug</span>
@@ -135,7 +145,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('testing')}
         onClick={() => onChange('testing')}
         aria-current={mode === 'testing' ? 'page' : undefined}
-        title="Testing: discover and run tests"
+        title="Test"
+        aria-label="Test"
       >
         <TestTube size={20} aria-hidden="true" />
         <span className="activity-bar__label">Test</span>
@@ -146,7 +157,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('preview')}
         onClick={() => onChange('preview')}
         aria-current={mode === 'preview' ? 'page' : undefined}
-        title="Preview: run and view the dev server"
+        title="Preview"
+        aria-label="Preview"
       >
         <Monitor size={20} aria-hidden="true" />
         <span className="activity-bar__label">Preview</span>
@@ -157,7 +169,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('api')}
         onClick={() => onChange('api')}
         aria-current={mode === 'api' ? 'page' : undefined}
-        title="API: send HTTP requests"
+        title="API"
+        aria-label="API"
       >
         <Globe size={20} aria-hidden="true" />
         <span className="activity-bar__label">API</span>
@@ -168,7 +181,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('data')}
         onClick={() => onChange('data')}
         aria-current={mode === 'data' ? 'page' : undefined}
-        title="Data: JSON, YAML and SQLite"
+        title="Data"
+        aria-label="Data"
       >
         <Table size={20} aria-hidden="true" />
         <span className="activity-bar__label">Data</span>
@@ -179,7 +193,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('security')}
         onClick={() => onChange('security')}
         aria-current={mode === 'security' ? 'page' : undefined}
-        title="Security: scan and audit"
+        title="Sec"
+        aria-label="Sec"
       >
         <Shield size={20} aria-hidden="true" />
         <span className="activity-bar__label">Sec</span>
@@ -190,7 +205,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('tools')}
         onClick={() => onChange('tools')}
         aria-current={mode === 'tools' ? 'page' : undefined}
-        title="Tools: docker, wsl, ssh and sftp"
+        title="Tools"
+        aria-label="Tools"
       >
         <Wrench size={20} aria-hidden="true" />
         <span className="activity-bar__label">Tools</span>
@@ -201,7 +217,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('codebase')}
         onClick={() => onChange('codebase')}
         aria-current={mode === 'codebase' ? 'page' : undefined}
-        title="Codebase intelligence"
+        title="Index"
+        aria-label="Index"
       >
         <Database size={20} aria-hidden="true" />
         <span className="activity-bar__label">Index</span>
@@ -212,7 +229,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('timemachine')}
         onClick={() => onChange('timemachine')}
         aria-current={mode === 'timemachine' ? 'page' : undefined}
-        title="Time Machine: checkpoints and restore"
+        title="Time"
+        aria-label="Time"
       >
         <Clock size={20} aria-hidden="true" />
         <span className="activity-bar__label">Time</span>
@@ -223,7 +241,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('visualizer')}
         onClick={() => onChange('visualizer')}
         aria-current={mode === 'visualizer' ? 'page' : undefined}
-        title="Visualizer: project graph"
+        title="Graph"
+        aria-label="Graph"
       >
         <Network size={20} aria-hidden="true" />
         <span className="activity-bar__label">Graph</span>
@@ -234,7 +253,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('workflow')}
         onClick={() => onChange('workflow')}
         aria-current={mode === 'workflow' ? 'page' : undefined}
-        title="Workflow: build and run workflows"
+        title="Flow"
+        aria-label="Flow"
       >
         <GitBranch size={20} aria-hidden="true" />
         <span className="activity-bar__label">Flow</span>
@@ -245,7 +265,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('multiagent')}
         onClick={() => onChange('multiagent')}
         aria-current={mode === 'multiagent' ? 'page' : undefined}
-        title="Multi-agent collaboration"
+        title="Multi"
+        aria-label="Multi"
       >
         <Bot size={20} aria-hidden="true" />
         <span className="activity-bar__label">Multi</span>
@@ -256,7 +277,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('remotetools')}
         onClick={() => onChange('remotetools')}
         aria-current={mode === 'remotetools' ? 'page' : undefined}
-        title="Remote tools"
+        title="Remote"
+        aria-label="Remote"
       >
         <Globe size={20} aria-hidden="true" />
         <span className="activity-bar__label">Remote</span>
@@ -267,7 +289,8 @@ export function ActivityBar({ mode, onChange }: ActivityBarProps) {
         className={itemClass('extensions')}
         onClick={() => onChange('extensions')}
         aria-current={mode === 'extensions' ? 'page' : undefined}
-        title="Extensions: manage installed plugins"
+        title="Exts"
+        aria-label="Exts"
       >
         <Puzzle size={20} aria-hidden="true" />
         <span className="activity-bar__label">Exts</span>
