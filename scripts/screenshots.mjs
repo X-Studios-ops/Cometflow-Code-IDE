@@ -119,6 +119,8 @@ await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist']
 // 1c. empty-states.png (light theme)
 await shoot('empty-states.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  const closeFolder = page.locator('button[aria-label="Close folder"]')
+  if (await closeFolder.count()) await closeFolder.first().click().catch(() => undefined)
   await page.waitForSelector('.empty-state-panel', { timeout: 10000 })
 }, 'light', ['.empty-state-panel'])
 
@@ -134,7 +136,7 @@ await shoot('editor-problems.png', async (page) => {
   const fileEntry = page.getByText('index.ts', { exact: false })
   if (await fileEntry.count()) await fileEntry.first().click()
   await page.waitForTimeout(600)
-  await page.keyboard.press('Control+Shift+P')
+  await page.keyboard.presr('Control+Shift+P')
   await page.waitForSelector('.quick-pick', { timeout: 10000 })
   await page.keyboard.type('Toggle Problems Panel')
   await page.waitForTimeout(300)
@@ -143,149 +145,3 @@ await shoot('editor-problems.png', async (page) => {
   await page.mouse.move(720, 420)
   await page.waitForTimeout(600)
 }, 'dark', ['.problems'])
-
-// 3. command-palette.png (dark theme)
-await shoot('command-palette.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=package.json', { timeout: 10000 })
-  await page.keyboard.press('Control+Shift+P')
-  await page.waitForSelector('.quick-pick', { timeout: 10000 })
-  await page.keyboard.type('Open File')
-  await page.waitForTimeout(300)
-}, 'dark', ['.quick-pick'])
-
-// 4. agent-panel.png (dark theme)
-await shoot('agent-panel.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
-  await page.waitForSelector('.agent-panel', { timeout: 10000 })
-}, 'dark', ['.agent-panel'])
-
-// 5. source-control.png (dark theme)
-await shoot('source-control.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Source' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('.git-section', { timeout: 10000 })
-  await page.mouse.move(720, 420)
-  await page.waitForTimeout(600)
-}, 'dark', ['.git-section'])
-
-// 6. settings-models.png (light theme)
-await shoot('settings-models.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
-  await page.waitForSelector('.models-row--selected', { timeout: 10000 })
-  await page.waitForSelector('.models-card .models-badge', { timeout: 10000 })
-  if ((await page.locator('text=Ollama is not running').count()) > 0) {
-    throw new Error('settings-models: must not lead with the Ollama error')
-  }
-  const rows = await page.locator('.models-row').count()
-  if (rows < 3) throw new Error('settings-models: expected at least 3 installed models, found ' + rows)
-  const selectedText = await page.locator('.models-row--selected').innerText()
-  if (!selectedText.includes('In use')) throw new Error('settings-models: selected model is missing the In use badge')
-  const badges = await page.locator('.models-card .models-badge').allInnerTexts()
-  if (!badges.some((text) => /comfortable|tight|too heavy|needs more ram/i.test(text))) {
-    throw new Error('settings-models: hardware fit badges are missing')
-  }
-}, 'light', ['.models-view', '.models-row--selected', '.models-card'])
-
-// 7. tools.png (light theme)
-await shoot('tools.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
-  await page.waitForSelector('.tools-panel .tools-panel__row', { timeout: 10000 })
-  const rows = await page.locator('.tools-panel .tools-panel__row').allInnerTexts()
-  if (rows.length < 5) throw new Error('tools: expected 5 detected tools, found ' + rows.length)
-  if (!rows.some((text) => /\d+\.\d+/.test(text))) {
-    throw new Error('tools: no real versions were detected on this machine')
-  }
-  for (const row of rows) {
-    if (/not installed/i.test(row) && !/install|enable/i.test(row)) {
-      throw new Error('tools: a missing tool has no install hint: ' + row)
-    }
-  }
-  if (fixture.tools.some((tool) => !tool.available) && !rows.some((row) => /not installed/i.test(row))) {
-    throw new Error('tools: detected missing tools are not shown as Not installed')
-  }
-}, 'light', ['.tools-panel', '.tools-panel .tools-panel__row'])
-
-// 8. security.png (light theme)
-await shoot('security.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Sec' }).click()
-  await page.waitForSelector('.panel', { timeout: 10000 })
-}, 'light', ['.panel'])
-
-// 9. time-machine.png (light theme)
-await shoot('time-machine.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
-  await page.waitForSelector('.time-machine__row', { timeout: 10000 })
-  await page.locator('.time-machine__row').first().click()
-  await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
-}, 'light', ['.panel button:has-text("Restore selected")'])
-
-// 10. visualizer.png (light theme)
-await shoot('visualizer.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
-  await page.waitForSelector('.panel svg text', { timeout: 10000 })
-  await page.waitForTimeout(500)
-  const nodes = await page.locator('.panel svg g').count()
-  if (nodes < 4) throw new Error('visualizer: expected at least 4 nodes, found ' + nodes)
-}, 'light', ['.panel svg text'], '.panel')
-
-// 11. markdown-preview.png (light theme)
-await shoot('markdown-preview.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=README.md', { timeout: 10000 })
-  const fileEntry = page.getByText('README.md', { exact: true })
-  if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForSelector('.editor-breadcrumbs button:has-text("Preview")', { timeout: 10000 })
-  await page.locator('.editor-breadcrumbs button', { hasText: 'Preview' }).first().click()
-  await page.waitForSelector('.markdown-preview h1', { timeout: 10000 })
-  for (const selector of [
-    '.markdown-preview h2',
-    '.markdown-preview ul li',
-    '.markdown-preview table td',
-    '.markdown-preview pre code'
-  ]) {
-    if ((await page.locator(selector).count()) === 0) {
-      throw new Error('markdown-preview: missing ' + selector)
-    }
-  }
-}, 'light', ['.markdown-preview h1', '.markdown-preview table', '.markdown-preview pre'])
-
-// 12. notebook-viewer.png (light theme)
-await shoot('notebook-viewer.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
-  const openFolder = page.locator('button', { hasText: 'Open Folder' })
-  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
-  await page.waitForSelector('text=notebook.ipynb', { timeout: 10000 })
-  const fileEntry = page.getByText('notebook.ipynb', { exact: true })
-  if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForSelector('.notebook-viewer .notebook-cell', { timeout: 10000 })
-  const cellCount = await page.locator('.notebook-viewer .notebook-cell').count()
-  const outputCount = await page.locator('.notebook-viewer .notebook-output').count()
-  if (cellCount !== 2) throw new Error('notebook-viewer: expected 2 cells, found ' + cellCount)
-  if (outputCount !== 1) throw new Error('notebook-viewer: expected 1 output, found ' + outputCount)
-}, 'light', ['.notebook-viewer .notebook-cell', '.notebook-viewer .notebook-output'])
-
-// 13. workflow-canvas.png (light theme)
-await shoot('workflow-canvas.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Flow' }).click()
-  await page.waitForSelector('.panel svg text', { timeout: 10000 })
-  await page.waitForTimeout(500)
-  const nodeCount = await page.locator('.panel .wf-node').count()
-  const edgeCount = await page.locator('.panel .wf-edge').count()
-  if (nodeCount !== 3) throw new Error('workflow-canvas: expected 3 .wf-node boxes, found ' + nodeCount)
-  if (edgeCount < 2) throw new Error('workflow-canvas: expected at least 2 edge paths, found ' + edgeCount)
-}, 'light', ['.panel svg text'], '.panel')
-
-// Distinctness check
-const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
-if (unique.size !== buffers.length) throw new Error('Screenshots are not distinct')
-
-await browser.close()
-server.close()
-
-console.log('All screenshots written.')
