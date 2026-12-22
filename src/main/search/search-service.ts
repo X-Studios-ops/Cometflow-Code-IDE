@@ -193,6 +193,7 @@ export class SearchService {
   /** Walks the open folder, skipping ignored folders and symlinks. */
   private async collectFiles(root: string, include: string, exclude: string): Promise<string[]> {
     const files: string[] = []
+    // Traversal uses native separators; results use forward slashes for the UI.
     const stack: string[] = ['']
 
     while (stack.length > 0) {
@@ -205,12 +206,13 @@ export class SearchService {
         continue
       }
       for (const dirent of dirents) {
-        const relativePath = current === '' ? dirent.name : `${current}/${dirent.name}`
+        const relativePath = current === '' ? dirent.name : join(current, dirent.name)
         if (dirent.isDirectory()) {
           if (isIgnoredFolderName(dirent.name)) continue
           stack.push(relativePath)
         } else if (dirent.isFile()) {
-          if (fileMatchesGlobs(relativePath, include, exclude)) files.push(relativePath)
+          const displayPath = relativePath.split(sep).join('/')
+          if (fileMatchesGlobs(displayPath, include, exclude)) files.push(displayPath)
         }
       }
     }
@@ -240,8 +242,11 @@ export class SearchService {
     if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
       throw new Error('That path is outside the open folder.')
     }
+    // Compare real paths with each other, because the root can use an 8.3
+    // short name (RUNNER~1) or a symlink while the file resolves to its long name.
+    const realRoot = await realpath(root)
     const real = await realpath(target)
-    const realRel = relative(root, real)
+    const realRel = relative(realRoot, real)
     if (realRel === '' || realRel === '..' || realRel.startsWith(`..${sep}`) || isAbsolute(realRel)) {
       throw new Error('That path is outside the open folder.')
     }

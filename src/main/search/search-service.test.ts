@@ -151,13 +151,13 @@ describe('SearchService.replaceAll', () => {
     })
     expect(result).toMatchObject({ ok: true, filesChanged: 2, replacements: 2, files: ['src/app.ts', 'src/util.ts'] })
     expect(result.message).toBe('Replaced 2 matches in 2 files.')
-    expect(await readFile(join(root, 'src/app.ts'), 'utf8')).toBe(
+    expect(await readFile(join(root, 'src', 'app.ts'), 'utf8')).toBe(
       'const todo = 1\n// DONE: fix this\nfunction run() {}\n'
     )
-    expect(await readFile(join(root, 'src/util.ts'), 'utf8')).toBe('export const DONE_LIST = true\n')
+    expect(await readFile(join(root, 'src', 'util.ts'), 'utf8')).toBe('export const DONE_LIST = true\n')
     // Files outside the include glob stay untouched.
-    expect(await readFile(join(root, 'src/app.test.ts'), 'utf8')).toBe('TODO in a test\n')
-    expect(await readFile(join(root, 'docs/readme.md'), 'utf8')).toBe('TODO: write docs\n')
+    expect(await readFile(join(root, 'src', 'app.test.ts'), 'utf8')).toBe('TODO in a test\n')
+    expect(await readFile(join(root, 'docs', 'readme.md'), 'utf8')).toBe('TODO: write docs\n')
   })
 
   it('uses regex matches with literal replacement text', async () => {
@@ -230,6 +230,34 @@ describe('SearchService.replaceOne', () => {
     )
   })
 
+  it('accepts a path written with the platform separator', async () => {
+    const result = await service.replaceOne({
+      path: join('src', 'app.ts'),
+      line: 2,
+      column: 4,
+      length: 4,
+      query: 'TODO',
+      caseSensitive: true,
+      regex: false,
+      replacement: 'FIXED'
+    })
+    expect(result).toMatchObject({ ok: true, filesChanged: 1, replacements: 1, files: ['src/app.ts'] })
+    expect(await readFile(join(root, 'src/app.ts'), 'utf8')).toBe(
+      'const todo = 1\n// FIXED: fix this\nfunction run() {}\n'
+    )
+  })
+
+  it('matches globs written with backslashes on every platform', async () => {
+    const result = await service.search({
+      query: 'TODO',
+      include: 'src\\*.ts',
+      exclude: '*.test.ts',
+      caseSensitive: true,
+      regex: false
+    })
+    expect(result.files.map((file) => file.path)).toEqual(['src/app.ts', 'src/util.ts'])
+  })
+
   it('refuses stale results and unsafe paths', async () => {
     const stale = await service.replaceOne({
       path: 'src/app.ts',
@@ -245,7 +273,7 @@ describe('SearchService.replaceOne', () => {
     expect(stale.message).toBe('The text at that place has changed. Search again before replacing.')
 
     const outside = await service.replaceOne({
-      path: '../outside.txt',
+      path: join('..', 'outside.txt'),
       line: 1,
       column: 1,
       length: 1,
@@ -255,6 +283,21 @@ describe('SearchService.replaceOne', () => {
       replacement: 'b'
     })
     expect(outside).toMatchObject({ ok: false, message: 'That file path is not allowed.' })
+
+    // Windows drive letters and backslash traversal are refused on every platform.
+    for (const badPath of ['C:\\Windows\\win.ini', 'C:/Windows/win.ini', '..\\outside.txt']) {
+      const rejected = await service.replaceOne({
+        path: badPath,
+        line: 1,
+        column: 1,
+        length: 1,
+        query: 'a',
+        caseSensitive: true,
+        regex: false,
+        replacement: 'b'
+      })
+      expect(rejected).toMatchObject({ ok: false, message: 'That file path is not allowed.' })
+    }
 
     const binary = await service.replaceOne({
       path: 'bin.dat',
