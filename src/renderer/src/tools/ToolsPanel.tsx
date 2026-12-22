@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { TasksPanel } from './TasksPanel'
 import { TemplateDialog } from './TemplateDialog'
+import './tools-panel.css'
 
 interface ToolsPanelProps {
   folderPath: string | null
@@ -15,7 +16,7 @@ export function ToolsPanel({ folderPath }: ToolsPanelProps) {
   }, [])
 
   return (
-    <div className="panel">
+    <div className="tools-panel">
       <h2>Tools</h2>
       {tools.map((tool) => (
         <div key={tool.name} className="panel__row">

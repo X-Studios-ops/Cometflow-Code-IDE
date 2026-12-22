@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Play, Pause, Square, StepForward } from 'lucide-react'
+import './debug-panel.css'
 
 export function DebugPanel() {
   const [status, setStatus] = useState('idle')
@@ -16,17 +17,26 @@ export function DebugPanel() {
   }
 
   return (
-    <section className="panel">
-      <h2>Debug</h2>
-      <p>{message}</p>
-      <p>Status: {status}</p>
-      <div className="panel__toolbar">
+    <section className="debug-panel">
+     <header className='debug-panel__header'> 
+      <h2 >Debug</h2>
+      </header> 
+      <p className='debug-panel__message'>{message}</p>
+    <div className='debug-panel__status'
+       data-status={status}
+      role="status"
+      aria-live="polite"
+    >
+      <span className="debug-panel__status-indicator" />
+      <span>Status: {status}</span>
+    </div>
+      <div className="debug-panel__toolbar">
         <button type="button" onClick={() => void run()}><Play size={14} /> Start</button>
         <button type="button" onClick={() => void window.cometflow.debug.pause().then(() => setStatus('paused'))}><Pause size={14} /> Pause</button>
         <button type="button" onClick={() => void window.cometflow.debug.continue().then(() => setStatus('running'))}><StepForward size={14} /> Continue</button>
         <button type="button" onClick={() => void window.cometflow.debug.stop().then(() => setStatus('idle'))}><Square size={14} /> Stop</button>
       </div>
-      <p className="field__help">Python: python3 -m pip install debugpy. Start stays unavailable until it is installed and a backend is wired.</p>
+      <p className="debug-panel__help">Python: python3 -m pip install debugpy. Start stays unavailable until it is installed and a backend is wired.</p>
     </section>
   )
 }

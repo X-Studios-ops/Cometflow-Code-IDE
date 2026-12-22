@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { templateFiles } from '@shared/project-tools'
+import './template-dialoge.css'
 
 const templates = ['empty', 'node-ts', 'python', 'static', 'electron']
 
@@ -30,14 +31,48 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="models-dialog" role="dialog">
-      <h3>New project from template</h3>
-      <select value={template} onChange={(event) => setTemplate(event.target.value)}>
-        {templates.map((item) => <option key={item} value={item}>{item}</option>)}
-      </select>
-      <button type="button" onClick={() => void create()}>Create</button>
-      <button type="button" onClick={onClose}>Close</button>
-      {message && <p>{message}</p>}
+  <div className="models-dialog template-dialog" role="dialog" aria-modal="true" aria-labelledby="template-dialog-title">
+    <h3 className="template-dialog__title" id="template-dialog-title">
+      New project from template
+    </h3>
+
+    <p className="template-dialog__description">
+      Choose a starter template for your new project.
+    </p>
+
+    <select
+      className="template-dialog__select"
+      value={template}
+      onChange={(event) => setTemplate(event.target.value)}
+    >
+      {templates.map((item) => (
+        <option key={item} value={item}>{item}</option>
+      ))}
+    </select>
+
+    <div className="template-dialog__actions">
+      <button
+        type="button"
+        className="template-dialog__button"
+        onClick={onClose}
+      >
+        Close
+      </button>
+
+      <button
+        type="button"
+        className="template-dialog__button template-dialog__button--primary"
+        onClick={() => void create()}
+      >
+        Create
+      </button>
     </div>
-  )
+
+    {message && (
+      <p className="template-dialog__message" role="status">
+        {message}
+      </p>
+    )}
+  </div>
+)
 }
