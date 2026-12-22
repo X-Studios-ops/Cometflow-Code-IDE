@@ -4,8 +4,8 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 16px;
-  gap: 12px;
+  padding: var(--space-4);
+  gap: var(--space-3);
   background: var(--bg, #f3f5f7);
   color: var(--ink, #17212b);
 }
@@ -14,30 +14,30 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   flex: 0 0 auto;
 }
 
 .time-machine__title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-2xl);
   font-weight: 650;
 }
 
 .time-machine__sub {
   margin: 2px 0 0;
   color: var(--muted, #5f6c79);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .time-machine__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .time-machine__create {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -55,13 +55,13 @@
 
 .time-machine__empty {
   color: var(--muted, #5f6c79);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .time-machine__list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .time-machine__row {
@@ -86,27 +86,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .time-machine__checkpoint-meta {
   color: var(--muted, #5f6c79);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .time-machine__checkpoint-files {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: var(--muted-strong, #4b5865);
-  font-size: 12px;
+  font-size: var(--text-sm);
   word-break: break-all;
 }
 
 .time-machine__detail {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--line, #dce2e8);
   border-radius: 10px;
   background: var(--surface, #ffffff);
@@ -114,7 +114,7 @@
 
 .time-machine__section-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 650;
 }
 
@@ -127,30 +127,30 @@
 .time-machine__file-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--space-1);
+  font-size: var(--text-base);
 }
 
 .time-machine__diff-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .time-machine__diff-file {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ink-soft, #3f4c59);
 }
 
 .time-machine__diff {
   margin: 0;
-  padding: 10px;
+  padding: var(--space-2);
   border: 1px solid var(--line, #dce2e8);
   border-radius: 8px;
   background: var(--ed-chrome, #f4f7f9);
   font-family: var(--font-mono, monospace);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   overflow: auto;
   white-space: pre;
@@ -166,18 +166,18 @@
 
 .time-machine__restore {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .time-machine__compare {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .time-machine__compare-controls {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -193,13 +193,13 @@
 .time-machine__history {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .time-machine__history-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   flex-wrap: wrap;
   padding: 8px 10px;
   border: 1px solid var(--line, #dce2e8);
