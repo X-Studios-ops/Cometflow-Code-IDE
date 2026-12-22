@@ -97,7 +97,7 @@
 
 .time-machine__checkpoint-files {
   margin-top: 4px;
-  color: var(--muted-strong, var(--muted-strong));
+  color: var(--muted-strong, #4b5865);
   font-size: 12px;
   word-break: break-all;
 }
