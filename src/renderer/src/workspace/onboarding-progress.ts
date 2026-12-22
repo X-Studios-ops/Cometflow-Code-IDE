@@ -96,3 +96,23 @@ export function progressPercent(progress: OnboardingProgress): number {
 export function isStepComplete(progress: OnboardingProgress, stepId: OnboardingStepId): boolean {
   return progress.completed.includes(stepId)
 }
+
+export type OnboardingAction =
+  | 'open-folder'
+  | 'open-models'
+  | 'focus-chat'
+  | 'open-source-control'
+
+/** Maps each onboarding step to the UI action that completes it. */
+export function stepAction(stepId: OnboardingStepId): OnboardingAction {
+  switch (stepId) {
+    case 'open-folder':
+      return 'open-folder'
+    case 'connect-provider':
+      return 'open-models'
+    case 'ask-question':
+      return 'focus-chat'
+    case 'commit-push':
+      return 'open-source-control'
+  }
+}
