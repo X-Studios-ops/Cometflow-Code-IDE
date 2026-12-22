@@ -1,8 +1,9 @@
 # Security
 
-- Secret scanner checks workspace files for common token patterns.
+- Secret scanner checks workspace files for common token patterns and skips symbolic links and paths outside the workspace root.
+- Markdown preview sanitization strips scripts, iframes, embeds, forms and other raw HTML, removes event handler and style attributes, and blocks `javascript:`, `vbscript:`, `data:`, `file:` and `blob:` URLs (including entity-encoded and whitespace-obfuscated forms).
 - API key leak scan checks saved keys against tracked files.
-- Dependency audit runs the real package manager audit command.
+- Dependency audit detects the package manager from the lockfile that exists in the project (pnpm-lock.yaml, yarn.lock, bun.lockb, else npm).
 - License check reads direct dependency license fields.
 - Electron protections: contextIsolation on, nodeIntegration off, sandbox on, limited navigation.
 Screens: Security view scans workspace, runs audit, lists licenses.
