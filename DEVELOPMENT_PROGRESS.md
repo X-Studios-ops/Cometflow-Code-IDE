@@ -130,3 +130,35 @@ Phase 14 — v2.0.3 released; Batches 50 to 53 shipped.
 - Build Windows run `50908255643` passed.
 - GitHub Release v2.0.2 published: Cometflow-IDE-Setup-2.0.2.exe (158,095,833 bytes), Cometflow-IDE-Portable-2.0.2.exe (136,257,501 bytes), SHA256SUMS.txt.
 - Tag `v2.0.2` points to commit `d1788ba` (release notes commit).
+
+## Changed files (Batch 56)
+
+- `src/renderer/src/workspace/onboarding-progress.ts`: `stepAction`/`OnboardingAction` mapping; tests.
+- `src/renderer/src/workspace/EmptyState.tsx`: clickable steps + progress bar.
+- `src/renderer/src/app-shell/App.tsx`: wires `onStepAction`.
+- `src/renderer/src/app-shell/app.css`: type scale `--text-2xs`..`--text-4xl`, spacing scale `--space-1`..`--space-9`, responsive narrow-width rules, toast selector fix.
+- `src/renderer/src/ui/a11y.ts` + tests (4).
+- `src/renderer/src/ui/LoadingState.tsx` + css + tests (2).
+- `scripts/screenshots.mjs`: added `narrow-layout.png` at 900 px.
+- `README.md`: Narrow layout caption.
+
+## Test results (Batch 56)
+
+- `npm test`: 521 passed / 70 files; typecheck + lint pass.
+- Build Windows 51162873828 success; Screenshots 51162889606 success; Glitch Pass 51162903831 success.
+- Remote head after restore commits: `3d170ef6d6c35f636a784782522f4729677d1f16`.
+
+## Changed files (Batch 57)
+
+- Token application across panels (sizes only): `src/renderer/src/**/*.css` (675 replacements).
+- Sidebar collapse to icons under 900 px: `src/renderer/src/app-shell/app.css`, `Sidebar.tsx`.
+- `docs/DEVELOPMENT_PROGRESS.md`: Batch 56 + Batch 57 entries.
+- `package.json`: version bump to 2.1.0.
+- `docs/releases/v2.1.0.md`: release notes.
+- Audit: typecheck, lint, tests, build pass; npm audit 12 advisories unchanged; Electron security config verified.
+
+## Test results (Batch 57)
+
+- `npm test`: 521 passed / 70 files; typecheck + lint + build pass.
+- npm audit: 12 (6 moderate, 6 high), unchanged (documented in docs/security.md).
+- Cold/warm startup and idle RAM: not measured in this environment (no display/GPU; Electron window cannot open headless here). Renderer bundle 26.7 MB.
