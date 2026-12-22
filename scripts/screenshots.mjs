@@ -113,6 +113,15 @@ async function shoot(name, fn, theme, landmarks, shootSelector) {
 // 1. welcome-empty.png (light theme)
 await shoot('welcome-empty.png', null, 'light', ['.empty-state'])
 
+// 1b. onboarding-checklist.png (light theme)
+await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist'])
+
+// 1c. empty-states.png (light theme)
+await shoot('empty-states.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  await page.waitForSelector('.empty-state-panel', { timeout: 10000 })
+}, 'light', ['.empty-state-panel'])
+
 // 2. editor-problems.png (dark theme)
 await shoot('editor-problems.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()

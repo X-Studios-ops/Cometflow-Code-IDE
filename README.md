@@ -83,6 +83,12 @@ Tools panel with detected versions and install hints.
 ![Visualizer](docs/screenshots/visualizer.png)
 Visualizer showing a dependency graph.
 
+![Empty states](docs/screenshots/empty-states.png)
+Empty states for the explorer with no folder open and chat with no provider.
+
+![Onboarding checklist](docs/screenshots/onboarding-checklist.png)
+First-run onboarding checklist on the welcome screen.
+
 ![Welcome and empty state (light theme)](docs/screenshots/welcome-empty.png)
 Welcome and empty state in the light theme.
 
