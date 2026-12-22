@@ -24,6 +24,8 @@ import {
   classifyGitFailure,
   conflictingFilesFromOutput,
   normalizeCloneUrl,
+  normalizeCommitHash,
+  normalizeStashIndex,
   parseAheadBehind,
   parseBranchList,
   parseCloneProgress,
@@ -31,7 +33,8 @@ import {
   parseGitHubRemote,
   parsePorcelainStatus,
   parseRemotes,
-  validateBranchName
+  validateBranchName,
+  validateCompareRef
 } from '@shared/git'
 import { AskpassHelper } from './askpass'
 import { GitMissingError, GitRunner, GitTimeoutError, type GitRunResult } from './git-runner'
@@ -794,7 +797,8 @@ export class GitService {
   }
 
   async stashPop(folderPath: string | null, rawIndex: unknown): Promise<GitOperationResult> {
-    const index = typeof rawIndex === 'number' ? rawIndex : 0
+    const index = normalizeStashIndex(rawIndex)
+    if (index === null) return this.toOperationResult(this.failure('other', 'The stash entry is not valid.'))
     return this.exclusive(() =>
       this.guard(async () => {
         const root = await this.requireRepo(folderPath)
@@ -810,7 +814,8 @@ export class GitService {
   }
 
   async stashDrop(folderPath: string | null, rawIndex: unknown): Promise<GitOperationResult> {
-    const index = typeof rawIndex === 'number' ? rawIndex : 0
+    const index = normalizeStashIndex(rawIndex)
+    if (index === null) return this.toOperationResult(this.failure('other', 'The stash entry is not valid.'))
     return this.exclusive(() =>
       this.guard(async () => {
         const root = await this.requireRepo(folderPath)
@@ -826,7 +831,7 @@ export class GitService {
   }
 
   async cherryPick(folderPath: string | null, rawHash: unknown): Promise<GitOperationResult> {
-    const hash = typeof rawHash === 'string' ? rawHash.trim() : ''
+    const hash = normalizeCommitHash(rawHash)
     if (!hash) return this.toOperationResult(this.failure('other', 'Choose a commit to cherry-pick.'))
     return this.exclusive(() =>
       this.guard(async () => {
@@ -848,6 +853,10 @@ export class GitService {
     const targetBranch = typeof rawTarget === 'string' ? rawTarget.trim() : ''
     const empty = { ahead: 0, behind: 0, aheadCommits: [], behindCommits: [] }
     if (!baseBranch || !targetBranch) return empty
+    const baseError = validateCompareRef(baseBranch)
+    if (baseError) throw new Error(baseError)
+    const targetError = validateCompareRef(targetBranch)
+    if (targetError) throw new Error(targetError)
     const root = await this.requireRepo(folderPath).catch(() => null)
     if (!root) return empty
     const counts = await this.local(root, ['rev-list', '--left-right', '--count', `${baseBranch}...${targetBranch}`])

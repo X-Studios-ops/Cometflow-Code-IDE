@@ -217,6 +217,30 @@ export function validateBranchName(raw: unknown): string | null {
   return null
 }
 
+/** Checks a branch or remote branch name used as a compare ref. */
+export function validateCompareRef(raw: unknown): string | null {
+  if (typeof raw !== 'string') return 'Choose a branch to compare.'
+  const name = raw.trim()
+  if (name.length === 0) return 'Choose a branch to compare.'
+  if (name.startsWith('-')) return 'The branch name cannot start with a dash.'
+  return validateBranchName(name)
+}
+
+/** Accepts an abbreviated or full commit hash: 4 to 40 hex characters. */
+export function normalizeCommitHash(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const hash = raw.trim()
+  if (!/^[0-9a-f]{4,40}$/i.test(hash)) return null
+  return hash.toLowerCase()
+}
+
+/** Accepts a stash entry index: a whole number from 0 to 999. Missing input means the top stash. */
+export function normalizeStashIndex(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return 0
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > 999) return null
+  return raw
+}
+
 /** Parses the `%(upstream:track)` text, for example `[ahead 2, behind 1]` or `[gone]`. */
 export function parseBranchTrack(track: string): { ahead: number; behind: number; gone: boolean } {
   const text = track.trim()

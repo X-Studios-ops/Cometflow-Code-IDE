@@ -4,6 +4,8 @@ import {
   conflictingFilesFromOutput,
   isConflictOutput,
   normalizeCloneUrl,
+  normalizeCommitHash,
+  normalizeStashIndex,
   parseAheadBehind,
   parseBranchList,
   parseBranchTrack,
@@ -12,7 +14,8 @@ import {
   parseGitHubRemote,
   parsePorcelainStatus,
   parseRemotes,
-  validateBranchName
+  validateBranchName,
+  validateCompareRef
 } from './git'
 
 describe('parsePorcelainStatus', () => {
@@ -189,6 +192,36 @@ describe('validateBranchName', () => {
       expect(validateBranchName(name), name).not.toBeNull()
     }
     expect(validateBranchName(42)).not.toBeNull()
+  })
+})
+
+describe('command argument helpers', () => {
+  it('accepts short and full commit hashes only', () => {
+    expect(normalizeCommitHash(' 1a2B3c4 ')).toBe('1a2b3c4')
+    expect(normalizeCommitHash('a'.repeat(40))).toBe('a'.repeat(40))
+    expect(normalizeCommitHash('--help')).toBeNull()
+    expect(normalizeCommitHash('1a2')).toBeNull()
+    expect(normalizeCommitHash('main')).toBeNull()
+    expect(normalizeCommitHash('a'.repeat(41))).toBeNull()
+    expect(normalizeCommitHash(42)).toBeNull()
+  })
+
+  it('accepts stash indexes from 0 to 999 only', () => {
+    expect(normalizeStashIndex(undefined)).toBe(0)
+    expect(normalizeStashIndex(0)).toBe(0)
+    expect(normalizeStashIndex(12)).toBe(12)
+    expect(normalizeStashIndex(-1)).toBeNull()
+    expect(normalizeStashIndex(1.5)).toBeNull()
+    expect(normalizeStashIndex('1')).toBeNull()
+    expect(normalizeStashIndex(1000)).toBeNull()
+  })
+
+  it('rejects option-like compare refs and accepts branch names', () => {
+    expect(validateCompareRef('main')).toBeNull()
+    expect(validateCompareRef('origin/feature/x')).toBeNull()
+    expect(validateCompareRef('--all')).not.toBeNull()
+    expect(validateCompareRef('-x')).not.toBeNull()
+    expect(validateCompareRef('')).not.toBeNull()
   })
 })
 

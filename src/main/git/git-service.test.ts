@@ -533,6 +533,32 @@ describe('remote, push, pull, sync, and conflicts', () => {
     expect(snapshot.history[0]?.subject).toBe('Add two.txt')
   })
 
+  it('rejects option-like commit hashes, bad stash indexes, and unsafe compare refs', async () => {
+    await createRepoWithCommit(repoDir)
+
+    const badHash = await service.cherryPick(repoDir, '--help')
+    expect(badHash.ok).toBe(false)
+    expect(badHash.message).toBe('Choose a commit to cherry-pick.')
+    const textHash = await service.cherryPick(repoDir, 'not-a-hash')
+    expect(textHash.ok).toBe(false)
+
+    const badPop = await service.stashPop(repoDir, -1)
+    expect(badPop.ok).toBe(false)
+    expect(badPop.message).toBe('The stash entry is not valid.')
+    const badDrop = await service.stashDrop(repoDir, 1.5)
+    expect(badDrop.ok).toBe(false)
+    expect(badDrop.message).toBe('The stash entry is not valid.')
+
+    await expect(service.branchCompare(repoDir, '--all', 'main')).rejects.toThrow(/dash/)
+    await expect(service.branchCompare(repoDir, 'main', 'bad name')).rejects.toThrow(/spaces/)
+    expect(await service.branchCompare(repoDir, 'main', 'main')).toEqual({
+      ahead: 0,
+      behind: 0,
+      aheadCommits: [],
+      behindCommits: []
+    })
+  })
+
   it('switches to a remote-only branch by creating a local tracking branch', async () => {
     const { other } = await setupWithBareRemote()
     await rawGit(other, ['checkout', '-b', 'remote-feature'])
