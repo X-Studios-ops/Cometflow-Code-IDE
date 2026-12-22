@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { scanSecrets } from '@shared/security-tools'
 
@@ -53,10 +53,11 @@ export class SecurityService {
   }
 
   audit(root: string): AuditResult {
-    const lockfiles = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lockb', 'package-lock.json']
+    const hasLockfile = (name: string): boolean => existsSync(join(root, name))
     let command = 'npm audit --json'
-    if (lockfiles.includes('pnpm-lock.yaml')) command = 'pnpm audit --json'
-    else if (lockfiles.includes('yarn.lock')) command = 'yarn audit --json'
+    if (hasLockfile('pnpm-lock.yaml')) command = 'pnpm audit --json'
+    else if (hasLockfile('yarn.lock')) command = 'yarn audit --json'
+    else if (hasLockfile('bun.lockb')) command = 'bun audit'
     try {
       const output = execSync(command, { cwd: root, encoding: 'utf8', timeout: 60000, windowsHide: true })
       return { command, output }
