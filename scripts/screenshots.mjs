@@ -184,8 +184,8 @@ await shoot('settings-models.png', async (page) => {
 // 7. tools.png (light theme)
 await shoot('tools.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
-  await page.waitForSelector('.panel .panel__row', { timeout: 10000 })
-  const rows = await page.locator('.panel .panel__row').allInnerTexts()
+  await page.waitForSelector('.tools-panel .tools-panel__row', { timeout: 10000 })
+  const rows = await page.locator('.tools-panel .tools-panel__row').allInnerTexts()
   if (rows.length < 5) throw new Error('tools: expected 5 detected tools, found ' + rows.length)
   if (!rows.some((text) => /\d+\.\d+/.test(text))) {
     throw new Error('tools: no real versions were detected on this machine')
@@ -198,7 +198,7 @@ await shoot('tools.png', async (page) => {
   if (fixture.tools.some((tool) => !tool.available) && !rows.some((row) => /not installed/i.test(row))) {
     throw new Error('tools: detected missing tools are not shown as Not installed')
   }
-}, 'light', ['.panel', '.panel .panel__row'])
+}, 'light', ['.tools-panel', '.tools-panel .tools-panel__row'])
 
 // 8. security.png (light theme)
 await shoot('security.png', async (page) => {
