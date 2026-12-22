@@ -502,18 +502,49 @@ function CompareModels() {
   const [latencyB, setLatencyB] = useState<number | null>(null)
   const [ratingA, setRatingA] = useState(0)
   const [ratingB, setRatingB] = useState(0)
+  const [comparing, setComparing] = useState(false)
 
   const runOne = async (model: string, setResult: (v: string) => void, setLatency: (v: number | null) => void) => {
     const start = Date.now()
     let text = ''
     const requestId = crypto.randomUUID()
-    const off = window.cometflow.chat.onEvent((event: any) => {
+    let off = (): void => undefined
+    const finish = (): void => {
+      off()
+      setResult(text)
+      setLatency(Date.now() - start)
+    }
+    off = window.cometflow.chat.onEvent((event: any) => {
       if (event.requestId !== requestId) return
       if (event.type === 'delta') text += event.content ?? ''
-      if (event.type === 'done') { setResult(text); setLatency(Date.now() - start) }
+      if (event.type === 'done') finish()
+      if (event.type === 'error') {
+        text += `\n\n${event.message ?? 'The request failed.'}`
+        finish()
+      }
     })
-    await window.cometflow.chat.start({ requestId, messages: [{ role: 'user', content: prompt }], model })
-    off()
+    try {
+      await window.cometflow.chat.start({ requestId, messages: [{ role: 'user', content: prompt }], model })
+    } catch (error) {
+      text += error instanceof Error ? error.message : String(error)
+      finish()
+    }
+  }
+
+  const compare = async (): Promise<void> => {
+    if (comparing) return
+    setComparing(true)
+    setResultA('')
+    setResultB('')
+    setLatencyA(null)
+    setLatencyB(null)
+    try {
+      // Only one reply can run at a time, so compare the models one after the other.
+      await runOne(modelA, setResultA, setLatencyA)
+      await runOne(modelB, setResultB, setLatencyB)
+    } finally {
+      setComparing(false)
+    }
   }
 
   return (
@@ -523,7 +554,7 @@ function CompareModels() {
         <input value={modelB} onChange={(e) => setModelB(e.target.value)} placeholder="Model B" />
       </div>
       <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Prompt" />
-      <button type="button" onClick={() => { void runOne(modelA, setResultA, setLatencyA); void runOne(modelB, setResultB, setLatencyB) }}>Run</button>
+      <button type="button" onClick={() => void compare()} disabled={comparing}>Run</button>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <div>
           <p>Latency: {latencyA ?? 'n/a'} ms · tok/s: n/a</p>

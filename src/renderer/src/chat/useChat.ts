@@ -37,6 +37,7 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
 
   const [activeStream, setActiveStream] = useState<ActiveStream | null>(null)
   const activeStreamRef = useRef<ActiveStream | null>(null)
+  const sendingRef = useRef(false)
 
   const setStream = useCallback((stream: ActiveStream | null) => {
     activeStreamRef.current = stream
@@ -75,11 +76,23 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
     })
   }, [updateMessage, setStream])
 
+  // Leaving the chat view stops any reply that is still running in the main process.
+  useEffect(() => {
+    return () => {
+      const stream = activeStreamRef.current
+      if (!stream) return
+      activeStreamRef.current = null
+      void window.cometflow.chat.cancel(stream.requestId).catch(() => undefined)
+    }
+  }, [])
+
   const send = useCallback(
     async (text: string) => {
       const content = text.trim()
       const model = settings.selectedModel
-      if (content.length === 0 || !model || activeStreamRef.current) return
+      if (content.length === 0 || !model || activeStreamRef.current || sendingRef.current) return
+      sendingRef.current = true
+      try {
 
       const mentions = parseContextMentions(content)
       const contextParts: string[] = []
@@ -249,6 +262,9 @@ export function useChat(settings: AppSettings, workspace: WorkspaceController): 
           }))
           setStream(null)
         })
+      } finally {
+        sendingRef.current = false
+      }
     },
     [
       settings.selectedModel,

@@ -214,6 +214,11 @@ export class GeminiProvider implements CloudProvider {
         if (delta) onDelta(delta)
       }
     } finally {
+      try {
+        await reader.cancel()
+      } catch {
+        // The stream is already closed.
+      }
       reader.releaseLock()
     }
   }

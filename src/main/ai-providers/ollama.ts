@@ -222,6 +222,11 @@ export class OllamaProvider implements AiProvider {
         if (tail.length > 0) handleLine(tail)
       }
     } finally {
+      try {
+        await reader.cancel()
+      } catch {
+        // The stream is already closed.
+      }
       reader.releaseLock()
     }
   }
