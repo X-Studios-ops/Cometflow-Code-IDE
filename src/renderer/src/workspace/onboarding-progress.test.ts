@@ -9,6 +9,7 @@ import {
   markStepIncomplete,
   progressPercent,
   readProgress,
+  stepAction,
   writeProgress
 } from './onboarding-progress'
 
@@ -95,5 +96,12 @@ describe('onboarding progress', () => {
 
   it('has four steps', () => {
     expect(ONBOARDING_STEPS).toHaveLength(4)
+  })
+
+  it('maps each step to an action', () => {
+    expect(stepAction('open-folder')).toBe('open-folder')
+    expect(stepAction('connect-provider')).toBe('open-models')
+    expect(stepAction('ask-question')).toBe('focus-chat')
+    expect(stepAction('commit-push')).toBe('open-source-control')
   })
 })
