@@ -60,7 +60,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 
 const buffers = []
 
-async function shoot(name, fn, theme, landmarks, shootSelector) {
+async function shoot(name, fn, theme, landmarks, shootSelector, extraInit) {
   const page = await context.newPage()
   const consoleMessages = []
   page.on('console', (msg) => consoleMessages.push('[' + msg.type() + '] ' + msg.text()))
@@ -69,6 +69,7 @@ async function shoot(name, fn, theme, landmarks, shootSelector) {
     window.__screenshotFixtures = fixtures
   }, fixture)
   await page.addInitScript(mockBridge)
+  if (extraInit) await page.addInitScript(extraInit)
   await page.goto('http://127.0.0.1:4173/index.html')
   await page.waitForSelector('#root', { timeout: 10000 })
   await page.waitForTimeout(1500)
@@ -111,16 +112,18 @@ async function shoot(name, fn, theme, landmarks, shootSelector) {
 }
 
 // 1. welcome-empty.png (light theme)
-await shoot('welcome-empty.png', null, 'light', ['.empty-state'])
+await shoot('welcome-empty.png', null, 'light', ['.empty-state'], null, () => { try { window.localStorage.setItem('cometflow.onboarding.checklist.v1', JSON.stringify({ completed: [], dismissed: true })) } catch {} })
 
 // 1b. onboarding-checklist.png (light theme)
-await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist'])
+await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist'], null, () => { try { window.localStorage.removeItem('cometflow.onboarding.checklist.v1') } catch {} })
 
 // 1c. empty-states.png (light theme)
 await shoot('empty-states.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  await page.waitForTimeout(800)
   const closeFolder = page.locator('button[aria-label="Close folder"]')
   if (await closeFolder.count()) await closeFolder.first().click().catch(() => undefined)
+  await page.waitForTimeout(500)
   await page.waitForSelector('.empty-state-panel', { timeout: 10000 })
 }, 'light', ['.empty-state-panel'])
 
@@ -180,35 +183,59 @@ await shoot('settings-models.png', async (page) => {
   await page.waitForSelector('.models-row--selected', { timeout: 10000 })
   await page.waitForSelector('.models-card .models-badge', { timeout: 10000 })
   if ((await page.locator('text=Ollama is not running').count()) > 0) {
-    throw new Error('settings-models: Ollama offline in screenshot env')
+    throw new Error('settings-models: must not lead with the Ollama error')
   }
-}, 'light', ['.models-row--selected', '.models-card .models-badge'])
+  const rows = await page.locator('.models-row').count()
+  if (rows < 3) throw new Error('settings-models: expected at least 3 installed models, found ' + rows)
+  const selectedText = await page.locator('.models-row--selected').innerText()
+  if (!selectedText.includes('In use')) throw new Error('settings-models: selected model is missing the In use badge')
+  const badges = await page.locator('.models-card .models-badge').allInnerTexts()
+  if (!badges.some((text) => /comfortable|tight|too heavy|needs more ram/i.test(text))) {
+    throw new Error('settings-models: hardware fit badges are missing')
+  }
+}, 'light', ['.models-view', '.models-row--selected', '.models-card'])
 
-// 7. packages.png (light theme)
-await shoot('packages.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Packages' }).click()
-  await page.waitForSelector('.packages-empty, .packages-table', { timeout: 10000 })
-}, 'light', ['.packages-empty, .packages-table'])
+// 7. tools.png (light theme)
+await shoot('tools.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
+  await page.waitForSelector('.tools-panel .tools-panel__row', { timeout: 10000 })
+  const rows = await page.locator('.tools-panel .tools-panel__row').allInnerTexts()
+  if (rows.length < 5) throw new Error('tools: expected 5 detected tools, found ' + rows.length)
+  if (!rows.some((text) => /\d+\.\d+/.test(text))) {
+    throw new Error('tools: no real versions were detected on this machine')
+  }
+  for (const row of rows) {
+    if (/not installed/i.test(row) && !/install|enable/i.test(row)) {
+      throw new Error('tools: a missing tool has no install hint: ' + row)
+    }
+  }
+  if (fixture.tools.some((tool) => !tool.available) && !rows.some((row) => /not installed/i.test(row))) {
+    throw new Error('tools: detected missing tools are not shown as Not installed')
+  }
+}, 'light', ['.tools-panel', '.tools-panel .tools-panel__row'])
 
-// 8. github-panel.png (light theme)
-await shoot('github-panel.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'GitHub' }).click()
-  await page.waitForSelector('.github-panel', { timeout: 10000 })
-}, 'light', ['.github-panel'])
+// 8. security.png (light theme)
+await shoot('security.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Sec' }).click()
+  await page.waitForSelector('.panel', { timeout: 10000 })
+}, 'light', ['.panel'])
 
-// 9. debug.png (light theme)
-await shoot('debug.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Debug' }).click()
-  await page.waitForSelector('.debug-panel', { timeout: 10000 })
-}, 'light', ['.debug-panel'])
+// 9. time-machine.png (light theme)
+await shoot('time-machine.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Time' }).click()
+  await page.waitForSelector('.time-machine__row', { timeout: 10000 })
+  await page.locator('.time-machine__row').first().click()
+  await page.waitForSelector('button:has-text("Restore selected")', { timeout: 10000 })
+}, 'light', ['.panel button:has-text("Restore selected")'])
 
-// 10. search.png (light theme)
-await shoot('search.png', async (page) => {
-  await page.locator('.activity-bar__item', { hasText: 'Search' }).click()
-  await page.waitForSelector('.search-panel', { timeout: 10000 })
-  await page.locator('.search-panel input').fill('TODO')
+// 10. visualizer.png (light theme)
+await shoot('visualizer.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Graph' }).click()
+  await page.waitForSelector('.panel svg text', { timeout: 10000 })
   await page.waitForTimeout(500)
-}, 'light', ['.search-panel'])
+  const nodes = await page.locator('.panel svg g').count()
+  if (nodes < 4) throw new Error('visualizer: expected at least 4 nodes, found ' + nodes)
+}, 'light', ['.panel svg text'], '.panel')
 
 // 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {
