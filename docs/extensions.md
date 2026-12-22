@@ -32,7 +32,10 @@ The entry file exports `activate(api)`. The host passes a minimal API:
 - `getActiveWorkspacePath()`
 - `storage.read(key)` / `storage.write(key, value)`
 - `registerSettingsTab(tab)`
+- `onDispose(cleanup)`: run a cleanup function when the extension is disabled or reloaded
 - `notifications` (read-only)
+
+`activate(api)` can also return a cleanup function (or an object with `dispose()`). The host calls it before it disables or reloads the extension, and clears that extension's command handlers and settings tabs.
 
 Plugins cannot use Node or Electron APIs directly.
 

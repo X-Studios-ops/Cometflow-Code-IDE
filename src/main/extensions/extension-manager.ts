@@ -22,6 +22,11 @@ interface ManagerOptions {
   notify: (message: string) => void
 }
 
+interface ActiveExtension {
+  tabs: unknown[]
+  disposers: Array<() => void>
+}
+
 export class ExtensionManager {
   private pluginsDir: string
   private stateFile: string
@@ -30,7 +35,7 @@ export class ExtensionManager {
   private notify: (message: string) => void
   private records: ExtensionRecord[] = []
   private handlers = new Map<string, (args?: unknown) => Promise<void> | void>()
-  private settingsTabs: unknown[] = []
+  private active = new Map<string, ActiveExtension>()
 
   constructor(options: ManagerOptions) {
     this.pluginsDir = options.pluginsDir
@@ -134,10 +139,43 @@ export class ExtensionManager {
     writeFileSync(this.storagePath(pluginId), JSON.stringify(data, null, 2), 'utf8')
   }
 
+  /** Removes the handlers, settings tabs, and cleanup listeners of one extension. */
+  private disposeExtension(id: string): void {
+    const entry = this.active.get(id)
+    if (!entry) return
+    this.active.delete(id)
+    const prefix = `ext:${id}:`
+    for (const key of [...this.handlers.keys()]) {
+      if (key.startsWith(prefix)) this.handlers.delete(key)
+    }
+    for (const dispose of entry.disposers.splice(0).reverse()) {
+      try {
+        dispose()
+      } catch {
+        // A broken cleanup must not keep the other extensions from disposing.
+      }
+    }
+  }
+
+  /** Disposes every active extension before a reload or a fresh load. */
+  private disposeAll(): void {
+    for (const id of [...this.active.keys()]) {
+      this.disposeExtension(id)
+    }
+    this.handlers.clear()
+  }
+
   private activate(record: ExtensionRecord): void {
+    this.disposeExtension(record.id)
+    const entry: ActiveExtension = { tabs: [], disposers: [] }
+    this.active.set(record.id, entry)
     const entryPath = join(record.folderPath, record.main)
     const code = readFileSync(entryPath, 'utf8')
-    const module = { exports: {} as { activate?: (api: unknown) => void | Promise<void> } }
+    const module = {
+      exports: {} as {
+        activate?: (api: unknown) => void | Promise<void> | (() => void) | { dispose?: () => void }
+      }
+    }
     const context: Record<string, unknown> = {
       module,
       exports: module.exports,
@@ -173,7 +211,10 @@ export class ExtensionManager {
         }
       },
       registerSettingsTab: (tab: unknown) => {
-        this.settingsTabs.push(tab)
+        entry.tabs.push(tab)
+      },
+      onDispose: (dispose: () => void) => {
+        if (typeof dispose === 'function') entry.disposers.push(dispose)
       },
       notifications: Object.freeze([])
     }
@@ -183,20 +224,26 @@ export class ExtensionManager {
       if (result && typeof (result as Promise<void>).then === 'function') {
         // fire and forget; errors handled by caller
         void (result as Promise<void>).catch((error: unknown) => {
+          this.disposeExtension(record.id)
           record.error = error instanceof Error ? error.message : String(error)
         })
+      } else if (typeof result === 'function') {
+        entry.disposers.push(result)
+      } else if (result && typeof result.dispose === 'function') {
+        entry.disposers.push(() => result.dispose?.())
       }
     }
   }
 
   async load(): Promise<ExtensionRecord[]> {
+    this.disposeAll()
     this.records = this.scan()
-    this.handlers.clear()
     for (const record of this.records) {
       if (!record.enabled || record.error) continue
       try {
         this.activate(record)
       } catch (error) {
+        this.disposeExtension(record.id)
         record.error = error instanceof Error ? error.message : String(error)
       }
     }
@@ -204,7 +251,7 @@ export class ExtensionManager {
   }
 
   async reload(): Promise<ExtensionRecord[]> {
-    this.handlers.clear()
+    // load() disposes every old tab, handler, and cleanup listener first.
     return this.load()
   }
 
@@ -220,14 +267,23 @@ export class ExtensionManager {
       try {
         this.activate(record)
       } catch (error) {
+        this.disposeExtension(id)
         record.error = error instanceof Error ? error.message : String(error)
       }
     } else {
-      for (const key of [...this.handlers.keys()]) {
-        if (key.startsWith(`ext:${id}:`)) this.handlers.delete(key)
-      }
+      this.disposeExtension(id)
     }
     return record
+  }
+
+  getSettingsTabs(): unknown[] {
+    const tabs: unknown[] = []
+    for (const entry of this.active.values()) tabs.push(...entry.tabs)
+    return tabs
+  }
+
+  getHandlerCount(): number {
+    return this.handlers.size
   }
 
   getPluginsDir(): string {

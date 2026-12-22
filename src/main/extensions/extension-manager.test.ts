@@ -77,6 +77,72 @@ describe('ExtensionManager', () => {
     expect(manager.getRecords()).toHaveLength(1)
   })
 
+  it('reloads three times and keeps one tab and one handler per extension', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'cf-ext-'))
+    dirs.push(root)
+    const pluginsDir = join(root, 'plugins')
+    const storageDir = join(root, 'storage')
+    mkdirSync(pluginsDir, { recursive: true })
+    const messages: string[] = []
+    const manager = new ExtensionManager({
+      pluginsDir,
+      stateFile: join(root, 'extensions.json'),
+      storageDir,
+      getWorkspacePath: () => '/workspace',
+      notify: (message) => messages.push(message)
+    })
+
+    for (const id of ['alpha', 'beta']) {
+      const folder = join(pluginsDir, id)
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(join(folder, 'manifest.json'), JSON.stringify({
+        id,
+        name: id,
+        version: '1.0.0',
+        description: id,
+        main: 'index.js',
+        contributes: { commands: [{ id: 'run', title: `Run ${id}` }] }
+      }))
+      writeFileSync(
+        join(folder, 'index.js'),
+        `module.exports = { activate: (api) => {
+          api.registerSettingsTab({ id: '${id}-settings', title: '${id} settings' })
+          api.registerCommand('run', () => { api.showMessage('ran-${id}') })
+          return () => { api.showMessage('disposed-${id}') }
+        } }`
+      )
+    }
+
+    await manager.load()
+    expect(manager.getSettingsTabs()).toHaveLength(2)
+    expect(manager.getHandlerCount()).toBe(2)
+
+    await manager.reload()
+    await manager.reload()
+    await manager.reload()
+
+    const tabs = manager.getSettingsTabs()
+    expect(tabs).toHaveLength(2)
+    expect(tabs).toEqual([
+      { id: 'alpha-settings', title: 'alpha settings' },
+      { id: 'beta-settings', title: 'beta settings' }
+    ])
+    expect(manager.getHandlerCount()).toBe(2)
+    expect(messages.filter((message) => message === 'disposed-alpha')).toHaveLength(3)
+    expect(messages.filter((message) => message === 'disposed-beta')).toHaveLength(3)
+
+    await manager.runCommand('ext:alpha:run')
+    expect(messages.at(-1)).toBe('ran-alpha')
+
+    await manager.setEnabled('alpha', false)
+    expect(manager.getSettingsTabs()).toHaveLength(1)
+    expect(manager.getHandlerCount()).toBe(1)
+
+    await manager.setEnabled('alpha', true)
+    expect(manager.getSettingsTabs()).toHaveLength(2)
+    expect(manager.getHandlerCount()).toBe(2)
+  })
+
   it('runs a contributed command', async () => {
     const { pluginsDir, manager } = makeManager()
     const folder = join(pluginsDir, 'demo')
