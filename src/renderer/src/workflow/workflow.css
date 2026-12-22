@@ -4,8 +4,8 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: 16px;
-  gap: 12px;
+  padding: var(--space-4);
+  gap: var(--space-3);
   background: var(--bg, #f3f5f7);
   color: var(--ink, #17212b);
 }
@@ -14,25 +14,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   flex: 0 0 auto;
 }
 
 .workflow-panel__title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-2xl);
   font-weight: 650;
 }
 
 .workflow-panel__sub {
   margin: 2px 0 0;
   color: var(--muted, #5f6c79);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .workflow-panel__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -57,7 +57,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
   border: 1px dashed var(--line-strong, #c6d0d9);
   border-radius: 12px;
   background: var(--surface, #ffffff);
@@ -66,5 +66,5 @@
 .workflow-panel__message {
   margin: 0;
   color: var(--muted, #5f6c79);
-  font-size: 13px;
+  font-size: var(--text-base);
 }

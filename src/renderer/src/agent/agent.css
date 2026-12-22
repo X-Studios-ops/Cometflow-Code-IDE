@@ -1,8 +1,8 @@
 .agent-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: var(--space-4);
+  padding: var(--space-6);
   height: 100%;
   overflow: auto;
   background: var(--ed-bg);
@@ -12,13 +12,13 @@
 .agent-panel__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .agent-panel__head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-3xl);
   font-weight: 620;
   letter-spacing: -0.015em;
 }
@@ -26,8 +26,8 @@
 .agent-panel__card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--ed-border);
   border-radius: 16px;
   background: var(--ed-card);
@@ -35,7 +35,7 @@
 }
 
 .agent-panel__label {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -51,7 +51,7 @@
   background: var(--ed-bg);
   color: var(--ed-ink);
   font-family: var(--font-ui);
-  font-size: 13.5px;
+  font-size: var(--text-base);
   resize: vertical;
   outline: none;
 }
@@ -64,7 +64,7 @@
 .agent-panel__row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .agent-panel__select {
@@ -75,19 +75,19 @@
   background: var(--ed-bg);
   color: var(--ed-ink);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .agent-panel__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .agent-panel__error {
   color: #b00020;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   padding: 10px 12px;
   border: 1px solid rgba(198, 58, 46, 0.3);
@@ -98,7 +98,7 @@
 .agent-panel__review {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .agent-panel__summary {
@@ -107,7 +107,7 @@
 
 .agent-panel__review-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -117,12 +117,12 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .agent-panel__file {
   border: 1px solid var(--ed-border);
-  padding: 10px;
+  padding: var(--space-2);
   border-radius: 10px;
   background: var(--ed-bg);
 }
@@ -130,13 +130,13 @@
 .agent-panel__file-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .agent-panel__path {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .agent-panel__counts {
@@ -144,15 +144,15 @@
 }
 
 .agent-panel__kind {
-  font-size: 12px;
+  font-size: var(--text-sm);
   opacity: 0.7;
 }
 
 .agent-panel__diff {
   max-height: 240px;
   overflow: auto;
-  margin-top: 8px;
-  padding: 8px;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
   border-radius: 8px;
   background: var(--ed-chrome);
 }
@@ -163,7 +163,7 @@
 
 .agent-panel__done {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   padding: 10px 12px;
   border: 1px solid rgba(29, 154, 108, 0.3);
@@ -174,8 +174,8 @@
 .agent-panel__empty {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px;
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px dashed var(--ed-border);
   border-radius: 16px;
   background: var(--ed-card);
@@ -183,14 +183,14 @@
 
 .agent-panel__empty h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-lg);
   font-weight: 650;
 }
 
 .agent-panel__empty p {
   margin: 0;
   color: var(--ed-muted);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 

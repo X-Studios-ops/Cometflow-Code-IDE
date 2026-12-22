@@ -1,20 +1,20 @@
 .deploy-panel {
-  padding: 20px;
+  padding: var(--space-5);
   max-width: 720px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .deploy-panel__header {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .deploy-panel__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-3xl);
 }
 
 .deploy-panel__copy {
@@ -25,17 +25,17 @@
 .deploy-panel__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .deploy-panel__label {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .deploy-panel__row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -45,19 +45,19 @@
 
 .deploy-panel__help {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-muted, #6b7280);
 }
 
 .deploy-panel__actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .deploy-panel__status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--surface, #f3f4f6);
