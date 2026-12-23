@@ -287,6 +287,32 @@ await shoot('workflow-canvas.png', async (page) => {
 }, 'light', ['.panel svg text'], '.panel')
 
 
+// 13b. preview-desktop.png (light theme)
+await shoot('preview-desktop.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.preview-panel', { timeout: 10000 })
+  await page.waitForTimeout(2500)
+}, 'light', ['.preview-panel', '.preview-panel__frame'])
+
+// 13c. preview-mobile.png (light theme)
+await shoot('preview-mobile.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.preview-panel', { timeout: 10000 })
+  await page.waitForTimeout(1500)
+  await page.locator('.preview-panel__button', { hasText: 'Mobile' }).click()
+  await page.waitForTimeout(1000)
+}, 'light', ['.preview-panel', '.preview-panel__frame'])
+
+// 13d. preview-console.png (light theme)
+await shoot('preview-console.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.preview-panel', { timeout: 10000 })
+  await page.waitForTimeout(2500)
+  const header = page.locator('.preview-panel__console-header')
+  if (await header.count()) await header.first().click()
+  await page.waitForTimeout(500)
+}, 'light', ['.preview-panel__console-body'])
+
 // 14. narrow-layout.png (light theme, 900px width)
 const narrowContext = await browser.newContext({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 })
 {
@@ -308,6 +334,31 @@ const narrowContext = await browser.newContext({ viewport: { width: 900, height:
   await page.close()
 }
 await narrowContext.close()
+
+// 14b. preview-narrow.png (light theme, 900px width)
+const previewNarrowContext = await browser.newContext({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 })
+{
+  const page = await previewNarrowContext.newPage()
+  const consoleMessages = []
+  page.on('console', (msg) => consoleMessages.push('[' + msg.type() + '] ' + msg.text()))
+  page.on('pageerror', (err) => consoleMessages.push('[pageerror] ' + err.message))
+  await page.addInitScript((fixtures) => { window.__screenshotFixtures = fixtures }, fixture)
+  await page.addInitScript(mockBridge)
+  await page.goto('http://127.0.0.1:4173/index.html')
+  await page.waitForSelector('#root', { timeout: 10000 })
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => { document.documentElement.dataset.appTheme = 'light' })
+  await page.waitForTimeout(300)
+  await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.preview-panel', { timeout: 10000 })
+  await page.waitForTimeout(2500)
+  const buffer = await page.screenshot({ path: join(outDir, 'preview-narrow.png'), type: 'png' })
+  const info = blankCheck(buffer)
+  console.log('wrote', 'preview-narrow.png', 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
+  buffers.push({ name: 'preview-narrow.png', buffer })
+  await page.close()
+}
+await previewNarrowContext.close()
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
