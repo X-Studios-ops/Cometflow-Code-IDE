@@ -20,7 +20,7 @@ asarUnpack:
   - "node_modules/basedpyright/**"
 
 win:
-  icon: build/icon.ico
+  icon: build/icon.png
   executableName: Cometflow IDE
   target:
     - target: nsis
