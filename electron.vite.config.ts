@@ -5,16 +5,17 @@ import type { Plugin } from 'vite'
 
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self'',
+  "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "// Monaco's bundled workers are inlined by Vite as data: URLs; blob: is kept for the object-url worker fallback.",
+  // Monaco's bundled workers are inlined by Vite as data: URLs; blob: is kept
+  // for the object-URL worker fallback.
   "worker-src 'self' blob: data:",
   "img-src 'self' data:",
   "frame-src 'self' data: http://localhost:* http://127.0.0.1:*",
   "font-src 'self' data:",
   "connect-src 'none'",
-  "object-src 'none'',
-  "base-uri 'none'',
+  "object-src 'none'",
+  "base-uri 'none'",
   "form-action 'none'"
 ].join('; ')
 
@@ -22,7 +23,6 @@ const contentSecurityPolicy = [
  * The production renderer never talks to the network directly: all Ollama
  * requests go through the main process. This policy enforces that rule.
  * It is injected only into production builds so Vite's dev server can work.
-
  */
 const productionCspPlugin: Plugin = {
   name: 'cometflow-production-csp',
@@ -50,17 +50,17 @@ export default defineConfig({
     resolve: { alias: sharedAlias }
   },
   renderer: {
-    root: resolve(__dirname, 'spj/renderer'),
+    root: resolve(__dirname, 'src/renderer'),
     resolve: {
       alias: {
         ...sharedAlias,
-        '@renderer': resolve(__dirname, 'spj/renderer/src')
+        '@renderer': resolve(__dirname, 'src/renderer/src')
       }
     },
     plugins: [react(), productionCspPlugin],
     build: {
       rollupOptions: {
-        input: resolve(__dirname, 'spj/renderer/index.html')
+        input: resolve(__dirname, 'src/renderer/index.html')
       }
     }
   }

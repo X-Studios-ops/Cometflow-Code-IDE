@@ -23,7 +23,7 @@ win:
   icon: build/icon.ico
   executableName: Cometflow IDE
   target:
-    - target: nsi
+    - target: nsis
       arch:
         - x64
     - target: portable
