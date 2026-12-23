@@ -3,6 +3,7 @@ import { IPC, type AICodingEvent, type ChatStreamEvent, type CometflowBridge, ty
 import type { AgentEvent, AgentRunRequest, AgentApplyRequest } from '@shared/agent'
 import type { PackageJobEvent } from '@shared/packages'
 import type { TerminalEvent } from '@shared/terminal'
+import type { ApiWsEvent } from '@shared/api-client'
 
 const bridge: CometflowBridge = {
   platform: process.platform,
@@ -16,6 +17,21 @@ const bridge: CometflowBridge = {
   },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(IPC.clipboardWriteText, text)
+  },
+  apiClient: {
+    http: (request) => ipcRenderer.invoke(IPC.apiClientHttp, request),
+    wsConnect: (url) => ipcRenderer.invoke(IPC.apiClientWsConnect, url),
+    wsSend: (socketId, data) => ipcRenderer.invoke(IPC.apiClientWsSend, socketId, data),
+    wsClose: (socketId) => ipcRenderer.invoke(IPC.apiClientWsClose, socketId),
+    onWsEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: ApiWsEvent): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC.apiClientWsEvent, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC.apiClientWsEvent, handler)
+      }
+    }
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),

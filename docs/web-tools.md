@@ -17,6 +17,8 @@
 - Named env profiles support {{var}} substitution.
 - Secret values are stored in local settings and masked in the UI.
 - WebSocket tab connects, sends messages, shows frames with timestamps, and closes cleanly.
+- The production renderer has CSP connect-src 'none'. HTTP requests and WebSocket connections go through the main process, which enforces an explicit host allowlist (`API_ALLOWED_HOSTS` in `src/shared/api-client.ts`). Add extra hosts with the comma-separated `COMETFLOW_API_ALLOWED_HOSTS` environment variable; wildcards are ignored.
+- Policy limits: https and wss only (http and ws only for localhost and 127.0.0.1), methods GET/POST/PUT/PATCH/DELETE/HEAD, max 50 headers, no hop-by-hop headers or CRLF in header values, 1 MB request body, 5 MB response body, 30 s request timeout, 10 s WebSocket connect timeout, 1 MB WebSocket message, at most 8 open sockets. Redirects are not followed.
 
 ## Data tools
 

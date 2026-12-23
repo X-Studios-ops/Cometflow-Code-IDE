@@ -20,9 +20,10 @@ const contentSecurityPolicy = [
 ].join('; ')
 
 /**
- * The production renderer never talks to the network directly: all Ollama
- * requests go through the main process. This policy enforces that rule.
- * It is injected only into production builds so Vite's dev server can work.
+ * The production renderer never talks to the network directly: Ollama, the
+ * API tester, and WebSocket connections all go through validated main-process
+ * IPC handlers. This policy enforces that rule. It is injected only into
+ * production builds so Vite's dev server can work.
  */
 const productionCspPlugin: Plugin = {
   name: 'cometflow-production-csp',

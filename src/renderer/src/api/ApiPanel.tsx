@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { userMessageFromError } from '@shared/errors'
 import { capHistory, detectLiteralToken, formatWebSocketFrame, maskSecret, parseApiCollections, substituteVariables } from '@shared/web-tools'
 
 interface ApiRequest {
@@ -41,7 +42,7 @@ export function ApiPanel() {
   const [newSecret, setNewSecret] = useState(false)
   const [wsUrl, setWsUrl] = useState('')
   const [wsFrames, setWsFrames] = useState<string[]>([])
-  const [ws, setWs] = useState<WebSocket | null>(null)
+  const [wsSocketId, setWsSocketId] = useState<string | null>(null)
 
   const profileVars = (): Record<string, string> => {
     const profile = profiles.find((item) => item.name === activeProfile)
@@ -81,6 +82,21 @@ export function ApiPanel() {
     })()
   }, [])
 
+  useEffect(() => {
+    return window.cometflow.apiClient.onWsEvent((event) => {
+      if (event.type === 'open') {
+        setWsFrames((prev) => [...prev, formatWebSocketFrame('received', 'connected', Date.now())])
+      } else if (event.type === 'message') {
+        setWsFrames((prev) => [...prev, formatWebSocketFrame('received', event.data, Date.now())])
+      } else if (event.type === 'error') {
+        setWsFrames((prev) => [...prev, formatWebSocketFrame('received', event.message, Date.now())])
+      } else {
+        setWsFrames((prev) => [...prev, formatWebSocketFrame('received', `closed: ${event.code} ${event.reason}`, Date.now())])
+        setWsSocketId(null)
+      }
+    })
+  }, [])
+
   const saveCollections = async (next: typeof collections) => {
     setCollections(next)
     const serializable = next.map((collection) => ({
@@ -118,7 +134,6 @@ export function ApiPanel() {
   }
 
   const send = async () => {
-    const start = Date.now()
     const allVars = profileVars()
     const finalUrl = substituteVariables(url, allVars)
     const finalHeadersText = substituteVariables(headers, allVars)
@@ -129,20 +144,22 @@ export function ApiPanel() {
         if (key && rest.length) acc[key.trim()] = rest.join(':').trim()
         return acc
       }, {})
-      const result = await fetch(finalUrl, { method, headers: parsedHeaders, body: method === 'GET' ? undefined : finalBody })
-      const text = await result.text()
-      const elapsed = Date.now() - start
-      setTime(elapsed)
+      const result = await window.cometflow.apiClient.http({
+        method,
+        url: finalUrl,
+        headers: parsedHeaders,
+        body: method === 'GET' || method === 'HEAD' ? undefined : finalBody
+      })
+      setTime(result.timeMs)
       setStatus(`${result.status} ${result.statusText}`)
-      try { setResponse(JSON.stringify(JSON.parse(text), null, 2)) } catch { setResponse(text) }
-      const entry: HistoryEntry = { method, url: finalUrl, status: `${result.status} ${result.statusText}`, time: elapsed, timestamp: Date.now() }
+      try { setResponse(JSON.stringify(JSON.parse(result.body), null, 2)) } catch { setResponse(result.body) }
+      const entry: HistoryEntry = { method, url: finalUrl, status: `${result.status} ${result.statusText}`, time: result.timeMs, timestamp: Date.now() }
       const settings = await window.cometflow.settings.get()
       const nextHistory = capHistory([...(settings.apiHistory ?? []), entry], 100)
       setHistory(nextHistory)
       await window.cometflow.settings.save({ ...settings, apiHistory: nextHistory })
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      setResponse(message)
+      setResponse(userMessageFromError(error))
       setStatus('Error')
     }
   }
@@ -196,22 +213,34 @@ export function ApiPanel() {
     await saveProfiles(next)
   }
 
-  const connectWs = () => {
-    const socket = new WebSocket(substituteVariables(wsUrl, profileVars()))
-    socket.onopen = () => setWsFrames((prev) => [...prev, formatWebSocketFrame('received', 'connected', Date.now())])
-    socket.onmessage = (event) => setWsFrames((prev) => [...prev, formatWebSocketFrame('received', String(event.data), Date.now())])
-    socket.onerror = () => setWsFrames((prev) => [...prev, formatWebSocketFrame('received', 'connection error', Date.now())])
-    socket.onclose = (event) => {
-      setWsFrames((prev) => [...prev, formatWebSocketFrame('received', `closed: ${event.code} ${event.reason}`, Date.now())])
-      setWs(null)
+  const connectWs = async () => {
+    try {
+      const result = await window.cometflow.apiClient.wsConnect(substituteVariables(wsUrl, profileVars()))
+      setWsSocketId(result.socketId)
+    } catch (error) {
+      setWsFrames((prev) => [...prev, formatWebSocketFrame('received', userMessageFromError(error), Date.now())])
     }
-    setWs(socket)
   }
 
-  const sendWs = (message: string) => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return
-    ws.send(substituteVariables(message, profileVars()))
-    setWsFrames((prev) => [...prev, formatWebSocketFrame('sent', message, Date.now())])
+  const disconnectWs = async () => {
+    if (!wsSocketId) return
+    const socketId = wsSocketId
+    setWsSocketId(null)
+    try {
+      await window.cometflow.apiClient.wsClose(socketId)
+    } catch (error) {
+      setWsFrames((prev) => [...prev, formatWebSocketFrame('received', userMessageFromError(error), Date.now())])
+    }
+  }
+
+  const sendWs = async (message: string) => {
+    if (!wsSocketId) return
+    try {
+      await window.cometflow.apiClient.wsSend(wsSocketId, substituteVariables(message, profileVars()))
+      setWsFrames((prev) => [...prev, formatWebSocketFrame('sent', message, Date.now())])
+    } catch (error) {
+      setWsFrames((prev) => [...prev, formatWebSocketFrame('received', userMessageFromError(error), Date.now())])
+    }
   }
 
   return (
@@ -298,10 +327,10 @@ export function ApiPanel() {
         <>
           <div className="panel__toolbar">
             <input value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} placeholder="wss://example.com/socket" />
-            <button type="button" onClick={connectWs} disabled={ws !== null}>Connect</button>
-            <button type="button" onClick={() => { ws?.close(); setWs(null) }}>Disconnect</button>
+            <button type="button" onClick={() => void connectWs()} disabled={wsSocketId !== null}>Connect</button>
+            <button type="button" onClick={() => void disconnectWs()}>Disconnect</button>
           </div>
-          <WsSender onSend={sendWs} />
+          <WsSender onSend={(message) => void sendWs(message)} />
           <pre className="test-output">{wsFrames.join('\n')}</pre>
         </>
       )}
