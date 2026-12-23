@@ -235,12 +235,12 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
 
   const handleSelectThread = useCallback(
     (id: string) => {
-      if (id === workspaceState.activeThreadId) return
-      setDraft('')
-      selectThread(id)
-      setFocusToken((value) => value + 1)
-      setSidebarOpen(false)
-    },
+          if (id === workspaceState.activeThreadId) return
+    setDraft('')
+    selectThread(id)
+    setFocusToken((value) => value + 1)
+    setSidebarOpen(false)
+  },
     [workspaceState.activeThreadId, selectThread]
   )
 
@@ -345,7 +345,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
           </ErrorBoundary>
         ) : mode === 'preview' ? (
           <ErrorBoundary label="Preview">
-            <PreviewPanel />
+            <PreviewPanel folderPath={editor.folder?.path ?? null} />
           </ErrorBoundary>
         ) : mode === 'api' ? (
           <ErrorBoundary label="API">
@@ -598,7 +598,7 @@ function StartupError({ message, onRetry }: { message: string; onRetry: () => vo
       <div className="startup-error" role="alert">
         <CometMark size={46} />
         <h1 className="startup-error__title">Cometflow could not load your settings.</h1>
-        <p className="splash__copy">{message}</p>
+        <p className="startup-error__copy">{message}</p>
         <button type="button" className="btn btn--primary" onClick={onRetry}>
           Try again
         </button>

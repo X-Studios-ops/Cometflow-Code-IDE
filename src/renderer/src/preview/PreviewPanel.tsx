@@ -1,8 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createReloadScheduler, detectDevServerCommand, formatPreviewUrl } from '@shared/web-tools'
 import { clearPreviewTarget, isPreviewTargetMissing, restorePreviewTarget, savePreviewTarget } from '@shared/editor'
 import type { PreviewTarget } from '@shared/contracts'
+import { MarkdownPreview } from '../editor/MarkdownPreview'
 import './PreviewPanel.css'
+
+const MARKDOWN_PREVIEW_MAX_BYTES = 1_000_000
+
+function isMarkdownFile(path: string): boolean {
+  const lower = path.toLowerCase()
+  return lower.endsWith('.md') || lower.endsWith('.markdown')
+}
+
+export interface PreviewPanelProps {
+  folderPath?: string | null
+  markdownPath?: string | null
+  filePath?: string | null
+  markdownContent?: string | null
+  markdownTooLarge?: boolean
+  markdownMissing?: boolean
+  markdownError?: string | null
+  markdownLoading?: boolean
+}
 
 export { formatPreviewUrl } from '@shared/web-tools'
 export { sanitizePreviewTarget, normalizePreviewTarget, parsePreviewTarget, isPreviewTargetMissing, isPreviewTargetStale, shouldClearPreviewTarget, isStalePreviewTarget, savePreviewTarget, clearPreviewTarget, restorePreviewTarget } from '@shared/editor'
@@ -16,7 +35,7 @@ interface ConsoleEntry {
 
 type Status = 'idle' | 'starting' | 'running' | 'exited' | 'failed'
 
-export function PreviewPanel() {
+export function PreviewPanel({ folderPath = null, markdownPath = null, filePath = null, markdownContent: initialMarkdownContent = null, markdownTooLarge: initialTooLarge = false, markdownMissing: initialMissing = false, markdownError: initialError = null, markdownLoading: initialLoading = false }: PreviewPanelProps = {}) {
   const [command, setCommand] = useState('')
   const [hasIndex, setHasIndex] = useState(false)
   const [url, setUrl] = useState('')
@@ -28,12 +47,58 @@ export function PreviewPanel() {
   const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
   const [consoleOpen, setConsoleOpen] = useState(false)
   const [savedTarget, setSavedTarget] = useState<PreviewTarget | null>(null)
+  const [markdownFiles, setMarkdownFiles] = useState<string[]>([])
+  const [markdownSelected, setMarkdownSelected] = useState<string | null>(null)
+  const [markdownContent, setMarkdownContent] = useState<string | null>(initialMarkdownContent)
+  const [markdownLoading, setMarkdownLoading] = useState(initialLoading)
+  const [markdownMissing, setMarkdownMissing] = useState(initialMissing)
+  const [markdownTooLarge, setMarkdownTooLarge] = useState(initialTooLarge)
+  const [markdownError, setMarkdownError] = useState<string | null>(initialError)
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const webviewRef = useRef<any>(null)
   const eventOffRef = useRef<(() => void) | null>(null)
   const schedulerRef = useRef<ReturnType<typeof createReloadScheduler> | null>(null)
   const consoleIdRef = useRef(1)
+
+  const loadMarkdown = async (path: string) => {
+    setMarkdownLoading(true)
+    setMarkdownMissing(false)
+    setMarkdownTooLarge(false)
+    setMarkdownError(null)
+    setMarkdownContent(null)
+    setMarkdownSelected(path)
+    try {
+      const result = await window.cometflow?.project?.readFile?.(path) as { content?: string; size?: number } | undefined
+      const content = result?.content ?? ''
+      const size = typeof result?.size === 'number' ? result.size : new TextEncoder().encode(content).length
+      if (size > MARKDOWN_PREVIEW_MAX_BYTES) {
+        setMarkdownTooLarge(true)
+        return
+      }
+      setMarkdownContent(content)
+    } catch {
+      setMarkdownMissing(true)
+      setMarkdownError('This file is no longer available.')
+    } finally {
+      setMarkdownLoading(false)
+    }
+  }
+
+  const refreshMarkdownFiles = useCallback(async () => {
+    if (!folderPath) {
+      setMarkdownFiles([])
+      return
+    }
+    try {
+      const result = await window.cometflow?.project?.searchFiles?.(false) as { files?: string[] } | string[] | undefined
+      const files = Array.isArray(result) ? result : (result?.files ?? [])
+      setMarkdownFiles(files.filter((file) => isMarkdownFile(file)))
+    } catch {
+      setMarkdownFiles([])
+    }
+  }, [folderPath])
+
   const commandRef = useRef('')
 
   useEffect(() => {
@@ -145,6 +210,17 @@ export function PreviewPanel() {
       void window.cometflow.preview.stop()
     }
   }, [])
+
+  useEffect(() => {
+    void refreshMarkdownFiles()
+  }, [folderPath, refreshMarkdownFiles])
+
+  useEffect(() => {
+    const initial = markdownPath ?? filePath
+    if (initial && isMarkdownFile(initial)) {
+      void loadMarkdown(initial)
+    }
+  }, [folderPath, markdownPath, filePath])
 
   useEffect(() => {
     const view = webviewRef.current
@@ -327,6 +403,38 @@ export function PreviewPanel() {
         <div className="preview-panel__empty">
           <div className="empty-state-panel">
             <p className="empty-state-panel__title">No preview yet</p>
+            {markdownFiles.length > 0 && (
+              <div className="preview-panel__markdown-picker">
+                <select
+                  aria-label="Markdown file"
+                  value={markdownSelected ?? ''}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    if (value) void loadMarkdown(value)
+                  }}
+                >
+                  <option value="">Choose a Markdown file…</option>
+                  {markdownFiles.map((file) => (
+                    <option key={file} value={file}>{file}</option>
+                  ))}
+                </select>
+                <button type="button" className="preview-panel__button" onClick={() => void refreshMarkdownFiles()}>
+                  Refresh
+                </button>
+              </div>
+            )}
+            {markdownLoading && <p className="preview-panel__status">Loading Markdown…</p>}
+            {markdownTooLarge && (
+              <p className="preview-panel__notice">This Markdown file is too large to preview (over 1 MB).</p>
+            )}
+            {markdownMissing && (
+              <p className="preview-panel__notice">{markdownError ?? 'This file is no longer available.'}</p>
+            )}
+            {markdownContent !== null && !markdownTooLarge && !markdownMissing && (
+              <div className="preview-panel__markdown">
+                <MarkdownPreview content={markdownContent} openLinksExternally />
+              </div>
+            )}
             {savedTarget && (
               <div className="preview-panel__reopen">
                 <button type="button" className="preview-panel__button" onClick={() => void handleReopen()}>
