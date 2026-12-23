@@ -85,6 +85,15 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
     }
   }
 
+  const clearMarkdown = useCallback(() => {
+    setMarkdownSelected(null)
+    setMarkdownContent(null)
+    setMarkdownLoading(false)
+    setMarkdownMissing(false)
+    setMarkdownTooLarge(false)
+    setMarkdownError(null)
+  }, [])
+
   const refreshMarkdownFiles = useCallback(async () => {
     if (!folderPath) {
       setMarkdownFiles([])
@@ -114,6 +123,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
         setOutput((prev) => prev + payload.text)
       }
       if (payload.type === 'url' && payload.url) {
+        clearMarkdown()
         setUrl(payload.url)
         setStatus('running')
         void (async () => {
@@ -209,7 +219,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
       eventOffRef.current = null
       void window.cometflow.preview.stop()
     }
-  }, [])
+  }, [clearMarkdown])
 
   useEffect(() => {
     void refreshMarkdownFiles()
@@ -219,8 +229,10 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
     const initial = markdownPath ?? filePath
     if (initial && isMarkdownFile(initial)) {
       void loadMarkdown(initial)
+    } else {
+      clearMarkdown()
     }
-  }, [folderPath, markdownPath, filePath])
+  }, [folderPath, markdownPath, filePath, clearMarkdown])
 
   useEffect(() => {
     const view = webviewRef.current
@@ -247,6 +259,8 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
     }
   }, [url])
 
+  const markdownActive = markdownSelected !== null || markdownContent !== null || markdownLoading || markdownTooLarge || markdownMissing || markdownError !== null
+
   const widthClass = viewport === 'mobile' ? 'preview-panel__frame--mobile' : viewport === 'tablet' ? 'preview-panel__frame--tablet' : ''
   const isElectron = typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
 
@@ -267,6 +281,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
 
   const handleReopen = async () => {
     if (!savedTarget) return
+    clearMarkdown()
     const command = savedTarget.command ?? ''
     commandRef.current = command
     setCommand(command)
@@ -281,6 +296,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
   }
 
   const handleStartPreview = async () => {
+    clearMarkdown()
     const command = commandRef.current
     setStatus('starting')
     setOutput('')
@@ -399,7 +415,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
         </div>
       )}
 
-      {status === 'idle' && !url && (
+      {status === 'idle' && !url && !markdownActive && (
         <div className="preview-panel__empty">
           <div className="empty-state-panel">
             <p className="empty-state-panel__title">No preview yet</p>
@@ -421,18 +437,6 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
                 <button type="button" className="preview-panel__button" onClick={() => void refreshMarkdownFiles()}>
                   Refresh
                 </button>
-              </div>
-            )}
-            {markdownLoading && <p className="preview-panel__status">Loading Markdown…</p>}
-            {markdownTooLarge && (
-              <p className="preview-panel__notice">This Markdown file is too large to preview (over 1 MB).</p>
-            )}
-            {markdownMissing && (
-              <p className="preview-panel__notice">{markdownError ?? 'This file is no longer available.'}</p>
-            )}
-            {markdownContent !== null && !markdownTooLarge && !markdownMissing && (
-              <div className="preview-panel__markdown">
-                <MarkdownPreview content={markdownContent} openLinksExternally />
               </div>
             )}
             {savedTarget && (
@@ -457,6 +461,23 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
         </div>
       )}
 
+      {status === 'idle' && !url && markdownActive && (
+        <div className="preview-panel__frame-wrap">
+          <div className="preview-panel__markdown">
+            {markdownLoading && <p className="preview-panel__status">Loading Markdown…</p>}
+            {markdownTooLarge && (
+              <p className="preview-panel__notice">This Markdown file is too large to preview (over 1 MB).</p>
+            )}
+            {markdownMissing && (
+              <p className="preview-panel__notice">{markdownError ?? 'This file is no longer available.'}</p>
+            )}
+            {markdownContent !== null && !markdownTooLarge && !markdownMissing && (
+              <MarkdownPreview content={markdownContent} openLinksExternally />
+            )}
+          </div>
+        </div>
+      )}
+
       {(status !== 'idle' || url) && (
         <div className="preview-panel__frame-wrap">
           {url ? (
@@ -470,7 +491,6 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
               <iframe
                 ref={webviewRef}
                 src={url}
-                title="Preview"
                 className={`preview-panel__frame ${widthClass}`}
               />
             )
