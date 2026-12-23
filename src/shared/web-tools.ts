@@ -167,6 +167,36 @@ export function debounce<T extends (...args: unknown[]) => void>(fn: T, wait = 3
   }
   return result
 }
+
+export function formatPreviewUrl(url: string): string {
+  if (!url || !url.trim()) return ''
+  const trimmed = url.trim()
+  if (trimmed.toLowerCase().startsWith('data:')) return 'data page'
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'file:') {
+      const segments = parsed.pathname.split('/').filter(Boolean)
+      if (segments.length === 0) return 'file'
+      const last = segments[segments.length - 1]
+      if (!last) return 'file'
+      try {
+        return decodeURIComponent(last)
+      } catch {
+        return last
+      }
+    }
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      const defaultPort = parsed.protocol === 'https:' ? '443' : '80'
+      const host = parsed.hostname
+      const port = parsed.port
+      if (port && port !== defaultPort) return `${host}:${port}`
+      return host
+    }
+    return parsed.hostname || trimmed
+  } catch {
+    return trimmed
+  }
+}
 export function detectLiteralToken(text: string): boolean {
   return /bearer\s+[A-Za-z0-9._-]{8,}/i.test(text) || /token["']?\s*[:=]\s*["']?[A-Za-z0-9._-]{8,}/i.test(text)
 }
