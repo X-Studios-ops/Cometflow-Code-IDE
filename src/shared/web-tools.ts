@@ -197,6 +197,22 @@ export function formatPreviewUrl(url: string): string {
     return trimmed
   }
 }
+
+
+export {
+  sanitizePreviewTarget,
+  normalizePreviewTarget,
+  parsePreviewTarget,
+  isPreviewTargetMissing,
+  isPreviewTargetStale,
+  shouldClearPreviewTarget,
+  isStalePreviewTarget,
+  savePreviewTarget,
+  clearPreviewTarget,
+  restorePreviewTarget
+} from './editor'
+export type { PreviewTarget } from './contracts'
+
 export function detectLiteralToken(text: string): boolean {
   return /bearer\s+[A-Za-z0-9._-]{8,}/i.test(text) || /token["']?\s*[:=]\s*["']?[A-Za-z0-9._-]{8,}/i.test(text)
 }
