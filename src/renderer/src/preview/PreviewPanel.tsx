@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { createReloadScheduler, detectDevServerCommand } from '@shared/web-tools'
+import { createReloadScheduler, detectDevServerCommand, formatPreviewUrl } from '@shared/web-tools'
 import './PreviewPanel.css'
+
+export { formatPreviewUrl } from '@shared/web-tools'
 
 interface ConsoleEntry {
   id: number
@@ -14,6 +16,7 @@ export function PreviewPanel() {
   const [command, setCommand] = useState('')
   const [hasIndex, setHasIndex] = useState(false)
   const [url, setUrl] = useState('')
+  const [urlDraft, setUrlDraft] = useState<string | null>(null)
   const [output, setOutput] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [viewport, setViewport] = useState('desktop')
@@ -185,7 +188,7 @@ export function PreviewPanel() {
       : status === 'starting'
         ? 'Starting…'
         : status === 'running'
-          ? url
+          ? formatPreviewUrl(url) || url
           : status === 'exited'
             ? 'Exited.'
             : 'Failed to start.'
@@ -200,8 +203,21 @@ export function PreviewPanel() {
       <div className="preview-panel__toolbar">
         <div className="preview-panel__urlbar">
           <input
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
+            value={urlDraft ?? formatPreviewUrl(url)}
+            title={url}
+            onChange={(event) => setUrlDraft(event.target.value)}
+            onFocus={() => setUrlDraft(url)}
+            onBlur={() => {
+              if (urlDraft !== null && urlDraft.trim() !== '') setUrl(urlDraft)
+              setUrlDraft(null)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                if (urlDraft !== null && urlDraft.trim() !== '') setUrl(urlDraft)
+                setUrlDraft(null)
+                ;(event.target as HTMLInputElement).blur()
+              }
+            }}
             placeholder="http://localhost:…"
             aria-label="Preview URL"
           />
