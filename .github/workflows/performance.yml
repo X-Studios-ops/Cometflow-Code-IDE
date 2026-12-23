@@ -27,7 +27,7 @@ jobs:
         run: npm run build
 
       - name: Build the unpacked Windows app
-        run: npm run dist:win:dir
+        run: npx electron-builder --win --dir --publish never --config.win.signAndEditExecutable=false
 
       - name: Measure cold start, warm start, and idle RAM
         shell: pwsh
