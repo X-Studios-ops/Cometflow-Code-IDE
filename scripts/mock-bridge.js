@@ -135,7 +135,7 @@ window.cometflow = {
         const c = '{"steps":[{"id":"step-1","x":60,"y":60,"kind":"task","summary":"Build"},{"id":"step-2","x":280,"y":60,"kind":"test","summary":"npm test"},{"id":"step-3","x":500,"y":60,"kind":"git-commit","summary":"Batch 47"}],"edges":[{"from":"step-1","to":"step-2"},{"from":"step-2","to":"step-3"}]}'
         return { path: p, content: c, size: c.length }
       }
-      return ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture}[p] || '').length })
+      return ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture, "index.html": "<!DOCTYPE html><html><head><title>Preview</title></head><body><h1>Preview page</h1><p>This is a live preview served locally.</p><div style='width:120px;height:80px;background:#4f46e5;border-radius:8px;margin-top:12px'></div></body></html>"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture, "index.html": "<!DOCTYPE html><html><head><title>Preview</title></head><body><h1>Preview page</h1><p>This is a live preview served locally.</p><div style='width:120px;height:80px;background:#4f46e5;border-radius:8px;margin-top:12px'></div></body></html>"}[p] || '').length })
     },
     writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
@@ -234,12 +234,44 @@ window.cometflow = {
   process: { metrics: async () => ({ cpuPercent: 3, memoryBytes: 220200960 }), listProcesses: async () => [], stopProcess: async () => undefined },
   timeMachine: { list: async () => ([{ id: 'cp-1', timestamp: Date.now(), label: 'manual', files: ['src/index.ts'], sizeBytes: 120 }, { id: 'cp-2', timestamp: Date.now() - 60000, label: 'agent edit', files: ['src/app.ts'], sizeBytes: 80 }]), create: async () => ({}), restore: async () => ({}), read: async () => '/* before */\nexport const x = 1\n' },
   sqlite: { open: async () => ({ ok: false }), tables: async () => [], schema: async () => [], query: async () => ({ rows: [], error: 'SQLite is not available in this capture environment.' }) },
-  preview: {
-    start: async () => ({ ok: false, message: 'Preview is not available in this capture environment.' }),
-    stop: async () => undefined,
-    screenshot: async () => ({ ok: false }),
-    onEvent: () => () => {}
-  },
+  preview: (function () {
+    const listeners = []
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Preview</title><style>body{font-family:sans-serif;margin:24px;color:#111}h1{margin:0 0 8px}.box{width:120px;height:80px;background:#4f46e5;border-radius:8px;margin-top:12px}</style></head><body><h1>Preview page</h1><p>This is a live preview served locally.</p><div class="box"></div><script>console.log("Preview server started");console.info("Loaded index.html");console.error("Uncaught ReferenceError: foo is not defined")</script></body></html>'
+    const dataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent(html)
+    const notify = (event) => { for (const l of listeners.slice()) { try { l(event) } catch { /* ignore */ } } }
+    const scheduleConsole = () => {
+      setTimeout(() => {
+        const targets = document.querySelectorAll('.preview-panel__frame')
+        const entries = [
+          { level: 0, message: 'Preview server started' },
+          { level: 1, message: 'Loaded index.html' },
+          { level: 2, message: 'Uncaught ReferenceError: foo is not defined' }
+        ]
+        for (const target of targets) {
+          for (const entry of entries) {
+            try {
+              const ev = new CustomEvent('console-message')
+              ev.level = entry.level
+              ev.message = entry.message
+              target.dispatchEvent(ev)
+            } catch { /* ignore */ }
+          }
+        }
+      }, 1600)
+    }
+    return {
+      start: async () => {
+        notify({ type: 'started' })
+        setTimeout(() => notify({ type: 'url', url: dataUrl }), 150)
+        scheduleConsole()
+        return { ok: true, status: 'running', url: dataUrl }
+      },
+      stop: async () => { notify({ type: 'exit', code: 0 }); return { ok: true } },
+      reload: async () => { return { ok: true } },
+      screenshot: async () => ({ ok: true, path: '/tmp/preview.png' }),
+      onEvent: (listener) => { listeners.push(listener); return () => { const i = listeners.indexOf(listener); if (i >= 0) listeners.splice(i, 1) } }
+    }
+  })(),
   testing: {
     discover: async () => [],
     runAll: async () => ({ ok: false }),
