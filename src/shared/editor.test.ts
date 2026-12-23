@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { EditorTab, PreviewTarget } from './contracts'
+import type { EditorTab } from './contracts'
 import {
   activateTab,
   closeTab,
