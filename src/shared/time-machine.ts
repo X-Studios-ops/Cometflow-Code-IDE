@@ -6,8 +6,28 @@ export interface Checkpoint {
   sizeBytes: number
 }
 
+export const MAX_CHECKPOINT_ID_LENGTH = 128
+const CHECKPOINT_ID_PATTERN = /^\d{1,16}-[a-z0-9-]{0,80}$/
+
+/** Accepts only the generated checkpoint id shape: digits, a dash, and lowercase slug characters. */
+export function isValidCheckpointId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= MAX_CHECKPOINT_ID_LENGTH &&
+    CHECKPOINT_ID_PATTERN.test(value)
+  )
+}
+
 export function checkpointId(label: string, timestamp: number): string {
-  return `${timestamp}-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`
+  const slug =
+    String(label ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64)
+      .replace(/-+$/g, '') || 'checkpoint'
+  return `${Math.trunc(timestamp)}-${slug}`
 }
 
 export function pruneCheckpoints(checkpoints: Checkpoint[], maxCount: number, maxBytes: number): Checkpoint[] {
