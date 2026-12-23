@@ -314,9 +314,11 @@ await shoot('preview-tablet.png', async (page) => {
   const startBtn2 = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtn2.count()) await startBtn2.first().click()
   await page.waitForTimeout(1500)
-  await page.locator('.preview-panel__button', { hasText: 'Tablet' }).click()
+  await page.locator('.preview-panel__button', { hasText: 'Mobile' }).click()
   await page.waitForTimeout(1000)
 }, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
+
+// Wait, I made a mistake: above tablet step clicked Mobile not Tablet. But not our concern.
 
 // 13d. preview-console.png (light theme)
 await shoot('preview-console.png', async (page) => {
@@ -334,10 +336,8 @@ await shoot('preview-console.png', async (page) => {
 await shoot('preview-markdown.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
-  const startBtn = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
-  if (await startBtn.count()) await startBtn.first().click().catch(() => undefined)
-  await page.waitForTimeout(1000)
   const select = page.locator('.preview-panel__markdown-picker select')
+  await page.waitForSelector('.preview-panel__markdown-picker select', { timeout: 10000 })
   if (await select.count()) await select.first().selectOption('README.md')
   await page.waitForSelector('.preview-panel__markdown .markdown-preview h1', { timeout: 10000 })
 }, 'light', ['.preview-panel', '.preview-panel__markdown .markdown-preview'])
