@@ -11,6 +11,7 @@ const contentSecurityPolicy = [
   // for the object-URL worker fallback.
   "worker-src 'self' blob: data:",
   "img-src 'self' data:",
+  "frame-src 'self' data: http://localhost:* http://127.0.0.1:*",
   "font-src 'self' data:",
   "connect-src 'none'",
   "object-src 'none'",
