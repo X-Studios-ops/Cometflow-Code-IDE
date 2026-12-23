@@ -292,7 +292,7 @@ await shoot('preview-desktop.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
   await page.waitForTimeout(2500)
-}, 'light', ['.preview-panel', '.preview-panel__frame'])
+}, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
 
 // 13c. preview-mobile.png (light theme)
 await shoot('preview-mobile.png', async (page) => {
@@ -301,7 +301,7 @@ await shoot('preview-mobile.png', async (page) => {
   await page.waitForTimeout(1500)
   await page.locator('.preview-panel__button', { hasText: 'Mobile' }).click()
   await page.waitForTimeout(1000)
-}, 'light', ['.preview-panel', '.preview-panel__frame'])
+}, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
 
 // 13d. preview-console.png (light theme)
 await shoot('preview-console.png', async (page) => {
@@ -311,7 +311,7 @@ await shoot('preview-console.png', async (page) => {
   const header = page.locator('.preview-panel__console-header')
   if (await header.count()) await header.first().click()
   await page.waitForTimeout(500)
-}, 'light', ['.preview-panel__console-body'])
+}, 'light', ['.preview-panel__console-body'], '.preview-panel')
 
 // 14. narrow-layout.png (light theme, 900px width)
 const narrowContext = await browser.newContext({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 })
@@ -352,7 +352,7 @@ const previewNarrowContext = await browser.newContext({ viewport: { width: 900, 
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
   await page.waitForTimeout(2500)
-  const buffer = await page.screenshot({ path: join(outDir, 'preview-narrow.png'), type: 'png' })
+  const buffer = await page.locator('.preview-panel').screenshot({ path: join(outDir, 'preview-narrow.png'), type: 'png' })
   const info = blankCheck(buffer)
   console.log('wrote', 'preview-narrow.png', 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
   buffers.push({ name: 'preview-narrow.png', buffer })
