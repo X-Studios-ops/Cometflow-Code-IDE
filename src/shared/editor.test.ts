@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { EditorTab } from './contracts'
+import type { EditorTab, PreviewTarget } from './contracts'
 import {
   activateTab,
   closeTab,
@@ -13,6 +13,11 @@ import {
   openTab,
   renameTabsPath,
   sanitizeEditorSession,
+  sanitizePreviewTarget,
+  savePreviewTarget,
+  clearPreviewTarget,
+  restorePreviewTarget,
+  isPreviewTargetMissing,
   setTabLanguage,
   updateTabContent,
   type EditorTabsState
@@ -213,7 +218,8 @@ describe('editor session', () => {
     expect(createEmptyEditorSession()).toEqual({
       folderPath: null,
       openTabs: [],
-      activeTab: null
+      activeTab: null,
+      previewTarget: null
     })
   })
 
@@ -248,7 +254,7 @@ describe('editor session', () => {
 
   it('returns a null active tab when no tabs are saved', () => {
     expect(sanitizeEditorSession({ folderPath: 'C:\\work', openTabs: [], activeTab: 'a.ts' })).toEqual(
-      { folderPath: 'C:\\work', openTabs: [], activeTab: null }
+      { folderPath: 'C:\\work', openTabs: [], activeTab: null, previewTarget: null }
     )
   })
 
@@ -261,5 +267,48 @@ describe('editor session', () => {
     const openTabs = Array.from({ length: 80 }, (_, index) => `file-${index}.ts`)
     const session = sanitizeEditorSession({ openTabs })
     expect(session.openTabs).toHaveLength(50)
+  })
+})
+
+describe('preview target', () => {
+  it('saves a preview target onto a session', () => {
+    const session = createEmptyEditorSession()
+    const next = savePreviewTarget(session, { url: 'http://localhost:5173/', external: false, command: 'npm run dev' })
+    expect(next.previewTarget?.url).toBe('http://localhost:5173/')
+    expect(next.previewTarget?.external).toBe(false)
+    expect(next.previewTarget?.command).toBe('npm run dev')
+  })
+
+  it('restores a saved target', () => {
+    const session = savePreviewTarget(createEmptyEditorSession(), { url: 'data:text/html,x', external: true })
+    const restored = restorePreviewTarget(session)
+    expect(restored?.url).toBe('data:text/html,x')
+    expect(restored?.external).toBe(true)
+  })
+
+  it('clears the target on stop', () => {
+    const session = savePreviewTarget(createEmptyEditorSession(), { url: 'http://localhost:5173/', external: false })
+    const cleared = clearPreviewTarget(session)
+    expect(cleared.previewTarget).toBeNull()
+  })
+
+  it('clears when a path target is missing on disk', () => {
+    const target = sanitizePreviewTarget({ url: '/tmp/missing.html', external: false })
+    expect(isPreviewTargetMissing(target, false)).toBe(true)
+    expect(isPreviewTargetMissing(target, true)).toBe(false)
+  })
+
+  it('ignores corrupt or older-version values', () => {
+    expect(sanitizePreviewTarget(null)).toBeNull()
+    expect(sanitizePreviewTarget('old')).toBeNull()
+    expect(sanitizePreviewTarget({})).toBeNull()
+    expect(sanitizePreviewTarget({ version: 1 })).toBeNull()
+    const session = sanitizeEditorSession({ folderPath: 'C:\\work', openTabs: [], previewTarget: 'garbage' } as unknown)
+    expect(session.previewTarget).toBeNull()
+  })
+
+  it('external targets are not considered missing', () => {
+    const target = sanitizePreviewTarget({ url: 'https://example.com', external: true })
+    expect(isPreviewTargetMissing(target, false)).toBe(false)
   })
 })
