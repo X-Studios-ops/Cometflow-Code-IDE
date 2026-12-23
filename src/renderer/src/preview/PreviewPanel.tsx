@@ -137,6 +137,7 @@ export function PreviewPanel() {
   }, [url])
 
   const widthClass = viewport === 'mobile' ? 'preview-panel__frame--mobile' : viewport === 'tablet' ? 'preview-panel__frame--tablet' : ''
+  const isElectron = typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
 
   const errorCount = consoleEntries.filter((entry) => entry.level >= 2).length
 
@@ -147,7 +148,9 @@ export function PreviewPanel() {
   }
 
   const handleReload = () => {
-    webviewRef.current?.reload?.()
+    const view = webviewRef.current
+    if (view?.reload) view.reload()
+    else if (view?.contentWindow) view.contentWindow.location.reload()
   }
 
   const handleCopy = async () => {
@@ -252,11 +255,20 @@ export function PreviewPanel() {
       {(status !== 'idle' || url) && (
         <div className="preview-panel__frame-wrap">
           {url ? (
-            <webview
-              ref={webviewRef}
-              src={url}
-              className={`preview-panel__frame ${widthClass}`}
-            />
+            isElectron ? (
+              <webview
+                ref={webviewRef}
+                src={url}
+                className={`preview-panel__frame ${widthClass}`}
+              />
+            ) : (
+              <iframe
+                ref={webviewRef}
+                src={url}
+                title="Preview"
+                className={`preview-panel__frame ${widthClass}`}
+              />
+            )
           ) : (
             <div className="preview-panel__status">Starting…</div>
           )}
