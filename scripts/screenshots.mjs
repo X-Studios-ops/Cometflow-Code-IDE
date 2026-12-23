@@ -303,6 +303,15 @@ await shoot('preview-mobile.png', async (page) => {
   await page.waitForTimeout(1000)
 }, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
 
+// 13c2. preview-tablet.png (light theme)
+await shoot('preview-tablet.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.preview-panel', { timeout: 10000 })
+  await page.waitForTimeout(1500)
+  await page.locator('.preview-panel__button', { hasText: 'Tablet' }).click()
+  await page.waitForTimeout(1000)
+}, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
+
 // 13d. preview-console.png (light theme)
 await shoot('preview-console.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()

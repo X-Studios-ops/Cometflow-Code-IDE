@@ -106,6 +106,9 @@ Preview panel running a local page in the desktop viewport.
 ![Preview panel (mobile)](docs/screenshots/preview-mobile.png)
 Preview panel with the viewport set to mobile.
 
+![Preview panel (tablet)](docs/screenshots/preview-tablet.png)
+Preview panel with the viewport set to tablet.
+
 ![Preview console](docs/screenshots/preview-console.png)
 Preview console drawer open with log lines and an error count.
 
