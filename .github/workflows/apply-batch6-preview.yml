@@ -1,7 +1,11 @@
 name: Apply batch 6 preview IPC patch (temporary)
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - fix/audit-6-preview-cwd-ignore-readme
+    paths:
+      - .github/workflows/apply-batch6-preview.yml
 
 permissions:
   contents: write
@@ -12,8 +16,6 @@ jobs:
     steps:
       - name: Check out the branch
         uses: actions/checkout@v4
-        with:
-          ref: fix/audit-6-preview-cwd-ignore-readme
 
       - name: Apply the patch
         shell: bash
@@ -73,10 +75,11 @@ jobs:
            })
           PATCH
 
-      - name: Commit and push the patch
+      - name: Remove the temporary workflow and push the patch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/main/ipc/register-ipc.ts
+          git rm .github/workflows/apply-batch6-preview.yml
           git commit -m "Harden preview IPC workspace path"
           git push
