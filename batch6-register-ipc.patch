@@ -1,0 +1,52 @@
+diff --git a/src/main/ipc/register-ipc.ts b/src/main/ipc/register-ipc.ts
+index 8736288..dafd901 100644
+--- a/src/main/ipc/register-ipc.ts
++++ b/src/main/ipc/register-ipc.ts
+@@ -1,4 +1,6 @@
+ import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type WebContents } from 'electron'
++import path from 'node:path'
++import { isContainedPath } from '../security/path-containment'
+ import { IPC, type AICodingRequest, type ChatStreamRequest, type ChatTurn, type DeployProvider, type ModelPullEvent } from '@shared/contracts'
+ import { buildAICodingPrompt } from '@shared/ai-coding'
+ import { userMessageFromError } from '@shared/errors'
+@@ -189,6 +191,20 @@ function parseDeployProvider(raw: unknown): DeployProvider {
+   return raw
+ }
+ 
++function resolvePreviewWorkspace(rootPath: string | null, rawCwd: unknown): string {
++  if (!rootPath) throw new Error('Open a folder first.')
++  if (rawCwd === undefined || rawCwd === null) return rootPath
++  if (typeof rawCwd !== 'string') throw new Error('The preview folder is not valid.')
++  const requested = rawCwd.trim()
++  if (requested.length === 0) return rootPath
++  const root = path.resolve(rootPath)
++  const target = path.resolve(requested)
++  if (!(isContainedPath(root, target) && isContainedPath(target, root))) {
++    throw new Error('The preview folder must match the open folder.')
++  }
++  return rootPath
++}
++
+ function parseDeployRequest(raw: unknown): { provider: DeployProvider; folderPath: string | null; projectName: string } {
+   if (!isRecord(raw)) throw new Error('The deploy request is not valid.')
+   const provider = parseDeployProvider(raw.provider)
+@@ -1294,8 +1310,7 @@ export function registerIpc({
+ 
+   ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
+     if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')
+-    const cwd = typeof rawCwd === 'string' ? rawCwd : projectFiles.rootPath
+-    if (!cwd) throw new Error('Open a folder first.')
++    const cwd = resolvePreviewWorkspace(projectFiles.rootPath, rawCwd)
+     await previewService.start(rawCommand, cwd, (previewEvent) => {
+       if (!event.sender.isDestroyed()) event.sender.send(IPC.previewEvent, previewEvent)
+     })
+@@ -1307,8 +1322,7 @@ export function registerIpc({
+   })
+   ipcMain.handle(IPC.previewScreenshot, async (_event, rawBase64: unknown, rawCwd: unknown) => {
+     if (typeof rawBase64 !== 'string' || rawBase64.length === 0) throw new Error('The screenshot data is not valid.')
+-    const cwd = typeof rawCwd === 'string' ? rawCwd : projectFiles.rootPath
+-    if (!cwd) throw new Error('Open a folder first.')
++    const cwd = resolvePreviewWorkspace(projectFiles.rootPath, rawCwd)
+     const path = await previewService.saveScreenshot(rawBase64, cwd)
+     return { path }
+   })
