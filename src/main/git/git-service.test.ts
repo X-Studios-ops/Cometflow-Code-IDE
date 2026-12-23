@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -174,6 +174,40 @@ describe('changes, diffs, staging', () => {
     const preview = await service.diff(repoDir, 'logo.png', false)
     expect(preview.binary).toBe(true)
     expect(preview.diff).toBe('')
+  })
+
+  it('refuses to preview an untracked symlink that points outside the repository', async () => {
+    await service.init(repoDir)
+    await writeFile(join(base, 'secret.txt'), 'TOP SECRET')
+    try {
+      await symlink(join(base, 'secret.txt'), join(repoDir, 'leak.txt'))
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (process.platform !== 'linux' && (code === 'EPERM' || code === 'EACCES' || code === 'ENOSYS')) return
+      throw error
+    }
+
+    await expect(service.diff(repoDir, 'leak.txt', false)).rejects.toThrow(/outside/i)
+    const versions = await service.conflictVersions(repoDir, 'leak.txt')
+    expect(versions.result).toBe('')
+    await expect(service.resolveConflict(repoDir, 'leak.txt', 'overwritten')).rejects.toThrow(/outside/i)
+    expect(await readFile(join(base, 'secret.txt'), 'utf8')).toBe('TOP SECRET')
+  })
+
+  it('allows an untracked symlink that stays inside the repository', async () => {
+    await service.init(repoDir)
+    await writeFile(join(repoDir, 'inside.txt'), 'inside text\n')
+    try {
+      await symlink(join(repoDir, 'inside.txt'), join(repoDir, 'alias.txt'))
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (process.platform !== 'linux' && (code === 'EPERM' || code === 'EACCES' || code === 'ENOSYS')) return
+      throw error
+    }
+
+    const preview = await service.diff(repoDir, 'alias.txt', false)
+    expect(preview.binary).toBe(false)
+    expect(preview.diff).toContain('+inside text')
   })
 
   it('stages and unstages single files and all files', async () => {

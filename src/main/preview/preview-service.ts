@@ -1,9 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { watch as fsWatch, type FSWatcher } from 'node:fs'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import http from 'node:http'
-import { join, resolve, sep } from 'node:path'
+import { join, resolve } from 'node:path'
 import { detectPreviewUrl } from '@shared/web-tools'
+import { isContainedPath, normalizeRealPath } from '../security/path-containment'
 
 export interface PreviewServiceOptions {
   /** Test seam for starting the dev server. */
@@ -86,7 +87,19 @@ export class PreviewService {
     const emitFn = emit ?? (() => undefined)
     await this.stop()
     const root = resolve(cwd || process.cwd())
+    let realRoot: string
+    try {
+      realRoot = normalizeRealPath(await realpath(root))
+    } catch {
+      // A missing root cannot serve files; keep the resolved path so checks are lexical.
+      realRoot = root
+    }
     const server = http.createServer(async (req, res) => {
+      const forbid = () => {
+        res.statusCode = 403
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+        res.end('Forbidden')
+      }
       try {
         const rawPath = (req.url ?? '/').split('?')[0] || '/'
         let decoded = '/'
@@ -95,11 +108,14 @@ export class PreviewService {
         } catch {
           decoded = rawPath
         }
+        if (decoded.includes('\0')) {
+          forbid()
+          return
+        }
         const requested = decoded === '/' ? '/index.html' : decoded
         const filePath = resolve(root, '.' + requested)
-        if (filePath !== root && !filePath.startsWith(root + sep)) {
-          res.statusCode = 403
-          res.end('Forbidden')
+        if (!isContainedPath(root, filePath)) {
+          forbid()
           return
         }
         let target = filePath
@@ -107,11 +123,33 @@ export class PreviewService {
           const info = await stat(target)
           if (info.isDirectory()) target = join(target, 'index.html')
         } catch {
-          // Fall through to the read below, which will 404.
+          // Fall through to the real-path check, which will 404.
         }
-        const data = await readFile(target)
+        // Resolve symlinks and junctions, then check the real target against the
+        // real root. Read from the real target so the link cannot change after the check.
+        let realTarget: string
+        try {
+          realTarget = normalizeRealPath(await realpath(target))
+        } catch {
+          res.statusCode = 404
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('Not found')
+          return
+        }
+        if (!isContainedPath(realRoot, realTarget)) {
+          forbid()
+          return
+        }
+        const info = await stat(realTarget)
+        if (!info.isFile()) {
+          res.statusCode = 404
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('Not found')
+          return
+        }
+        const data = await readFile(realTarget)
         res.statusCode = 200
-        res.setHeader('Content-Type', mimeFor(target))
+        res.setHeader('Content-Type', mimeFor(realTarget))
         res.end(data)
       } catch {
         res.statusCode = 404
@@ -217,9 +255,20 @@ export class PreviewService {
   }
 
   async saveScreenshot(base64: string, cwd: string): Promise<string> {
-    const folder = join(cwd || process.cwd(), 'screenshots')
+    const workspace = resolve(cwd || process.cwd())
+    let realWorkspace: string
+    try {
+      realWorkspace = normalizeRealPath(await realpath(workspace))
+    } catch {
+      throw new Error('The workspace folder no longer exists.')
+    }
+    const folder = join(workspace, 'screenshots')
     await mkdir(folder, { recursive: true })
-    const file = join(folder, `screenshot-${Date.now()}.png`)
+    const realFolder = normalizeRealPath(await realpath(folder))
+    if (!isContainedPath(realWorkspace, realFolder)) {
+      throw new Error('The screenshots folder is outside the workspace.')
+    }
+    const file = join(realFolder, `screenshot-${Date.now()}.png`)
     await writeFile(file, Buffer.from(base64, 'base64'))
     return file
   }
