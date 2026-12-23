@@ -3,6 +3,8 @@ import {
   parseLspFrame,
   filePathToLspUri,
   lspUriToFilePath,
+  joinWorkspacePath,
+  toWorkspaceRelativePath,
   mapLspDiagnostic,
   flattenDocumentSymbols,
   mergeCompletionItems,
@@ -44,10 +46,53 @@ describe('file URI mapping', () => {
     expect(lspUriToFilePath(uri)).toBe('C:\\src\\app.ts')
   })
 
+  it('maps a Windows path with spaces and a # to a file URI and back', () => {
+    const uri = filePathToLspUri('C:\\Users\\Ann Lee\\proj#1\\app.ts')
+    expect(uri).toBe('file:///C:/Users/Ann%20Lee/proj%231/app.ts')
+    expect(lspUriToFilePath(uri)).toBe('C:\\Users\\Ann Lee\\proj#1\\app.ts')
+  })
+
+  it('maps a UNC path with spaces and a # to a file URI and back', () => {
+    const uri = filePathToLspUri('\\\\fileserver\\share\\proj name\\app#1.ts')
+    expect(uri).toBe('file://fileserver/share/proj%20name/app%231.ts')
+    expect(lspUriToFilePath(uri)).toBe('\\\\fileserver\\share\\proj name\\app#1.ts')
+  })
+
+  it('maps a POSIX path with spaces and a # to a file URI and back', () => {
+    const uri = filePathToLspUri('/home/user/my project#1/app.ts')
+    expect(uri).toBe('file:///home/user/my%20project%231/app.ts')
+    expect(lspUriToFilePath(uri)).toBe('/home/user/my project#1/app.ts')
+  })
+
   it('maps a POSIX path to a file URI and back', () => {
     const uri = filePathToLspUri('/home/user/app.ts')
     expect(uri).toBe('file:///home/user/app.ts')
     expect(lspUriToFilePath(uri).replace(/\\/g, '/')).toBe('/home/user/app.ts')
+  })
+
+  it('normalizes repeated slashes and dot segments', () => {
+    expect(filePathToLspUri('/home//user/./app.ts')).toBe('file:///home/user/app.ts')
+    expect(filePathToLspUri('C:\\src\\..\\app.ts')).toBe('file:///C:/app.ts')
+  })
+})
+
+describe('workspace path mapping', () => {
+  it('joins a Windows root and a relative path', () => {
+    expect(joinWorkspacePath('C:\\Users\\Ann Lee\\proj', 'src/app.ts')).toBe(
+      'C:\\Users\\Ann Lee\\proj\\src\\app.ts'
+    )
+  })
+
+  it('joins a POSIX root and a relative path', () => {
+    expect(joinWorkspacePath('/home/user/proj', 'src/app.ts')).toBe('/home/user/proj/src/app.ts')
+  })
+
+  it('maps an absolute file path back to a workspace-relative path', () => {
+    expect(toWorkspaceRelativePath('C:\\Users\\Ann Lee\\proj', 'c:\\users\\ann lee\\proj\\src\\app.ts')).toBe(
+      'src/app.ts'
+    )
+    expect(toWorkspaceRelativePath('/home/user/proj', '/home/user/proj/src/app.ts')).toBe('src/app.ts')
+    expect(toWorkspaceRelativePath('/home/user/proj', '/other/app.ts')).toBe('/other/app.ts')
   })
 })
 

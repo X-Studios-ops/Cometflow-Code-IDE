@@ -74,25 +74,97 @@ export function parseLspFrame(buffer: string): { messages: unknown[]; remainder:
   return { messages, remainder: rest }
 }
 
+/**
+ * Converts a filesystem path to a file URI. Windows drive paths, UNC paths,
+ * spaces and reserved characters are encoded the same way as Node's
+ * pathToFileURL. Safe to use in the renderer, which has no Node URL helpers.
+ */
 export function filePathToLspUri(filePath: string): string {
   const normalized = filePath.replace(/\\/g, '/')
-  const withLeadingSlash = /^[a-zA-Z]:/.test(normalized) ? `/${normalized}` : normalized.startsWith('/') ? normalized : `/${normalized}`
-  return `file://${encodeURI(withLeadingSlash).replace(/%2F/g, '/')}`
+
+  if (normalized.startsWith('//')) {
+    // UNC path: \\server\share\dir\file.ts -> file://server/share/dir/file.ts
+    const segments = normalized.slice(2).split('/').filter((segment) => segment.length > 0)
+    const host = segments.shift() ?? ''
+    if (!host) return 'file:///'
+    const encodedPath = segments.map((segment) => encodeURIComponent(segment)).join('/')
+    return new URL(`file://${host}/${encodedPath}`).href
+  }
+
+  const drive = /^([A-Za-z]):(?:\/|$)/.exec(normalized)
+  if (drive) {
+    const driveLetter = drive[1] ?? ''
+    const rest = normalized.slice(drive[0].length)
+    const encodedPath = rest
+      .split('/')
+      .filter((segment) => segment.length > 0)
+      .map((segment) => encodeURIComponent(segment))
+      .join('/')
+    return new URL(`file:///${driveLetter}:${encodedPath ? `/${encodedPath}` : '/'}`).href
+  }
+
+  const encodedPath = normalized
+    .split('/')
+    .filter((segment) => segment.length > 0)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  return new URL(`file:///${encodedPath}`).href
 }
 
 export function lspUriToFilePath(uri: string): string {
   if (!uri.startsWith('file://')) return uri
-  let path = uri.slice('file://'.length)
+  let rest = uri.slice('file://'.length)
+  let host = ''
+  if (!rest.startsWith('/')) {
+    const slash = rest.indexOf('/')
+    if (slash === -1) {
+      host = rest
+      rest = ''
+    } else {
+      host = rest.slice(0, slash)
+      rest = rest.slice(slash)
+    }
+  }
+  let decoded = rest
   try {
-    path = decodeURIComponent(path)
+    decoded = decodeURIComponent(rest)
   } catch {
     // Keep the raw path if decoding fails.
   }
-  if (/^\/[a-zA-Z]:/.test(path)) {
-    path = path.slice(1)
-    return path.replace(/\//g, '\\')
+  if (host) {
+    return `\\\\${host}${decoded.replace(/\//g, '\\')}`
   }
-  return path.replace(/\//g, '/')
+  if (/^\/[a-zA-Z]:/.test(decoded)) {
+    return decoded.slice(1).replace(/\//g, '\\')
+  }
+  return decoded.replace(/\//g, '/')
+}
+
+/** Joins a workspace root and a relative path using the root's path style. */
+export function joinWorkspacePath(rootPath: string, relativePath: string): string {
+  const windowsRoot = /^[A-Za-z]:[\\/]/.test(rootPath) || rootPath.startsWith('\\\\')
+  const separator = windowsRoot ? '\\' : '/'
+  const root = rootPath.replace(/[\\/]+$/, '')
+  const relative = relativePath
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '')
+    .replace(/\//g, separator)
+  if (!relative) return root
+  return `${root}${separator}${relative}`
+}
+
+/** Turns an absolute path from an LSP server into a workspace-relative path. */
+export function toWorkspaceRelativePath(rootPath: string, filePath: string): string {
+  const normalize = (value: string): string => value.replace(/\\/g, '/').replace(/\/+$/, '')
+  const root = normalize(rootPath)
+  const target = normalize(filePath)
+  if (!root) return target
+  if (target === root) return ''
+  if (target.startsWith(`${root}/`)) return target.slice(root.length + 1)
+  if (/^[A-Za-z]:/.test(root) && target.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
+    return target.slice(root.length + 1)
+  }
+  return target
 }
 
 export function lspSeverityToEditor(severity: number | undefined): 'error' | 'warning' | 'info' {
