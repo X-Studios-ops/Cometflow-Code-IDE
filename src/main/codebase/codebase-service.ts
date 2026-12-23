@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import type { CodebaseIndex, FileIndex } from '@shared/codebase'
 import { parseFileIndex } from '@shared/codebase'
 import { isIgnoredFolderName } from '@shared/project'
+import { isContainedPath, normalizeRealPath } from '../security/path-containment'
 
 const SUPPORTED_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.md'])
 
@@ -62,7 +63,10 @@ export class CodebaseIndexService {
   private async loadIgnorePatterns(): Promise<string[]> {
     if (!this.root) return []
     try {
-      const raw = await readFile(join(this.root, '.cometflowignore'), 'utf8')
+      const root = normalizeRealPath(await realpath(this.root))
+      const ignoreFile = normalizeRealPath(await realpath(join(this.root, '.cometflowignore')))
+      if (!isContainedPath(root, ignoreFile)) return []
+      const raw = await readFile(ignoreFile, 'utf8')
       return raw.split('\n').map((line) => line.trim()).filter((line) => line.length > 0 && !line.startsWith('#'))
     } catch {
       return []
