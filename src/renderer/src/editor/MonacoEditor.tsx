@@ -27,12 +27,7 @@ export interface EditorHandle {
 }
 
 import { resolveAutocompleteModel, buildAutocompleteContext, DEFAULT_AUTOCOMPLETE_DEBOUNCE_MS } from '@shared/autocomplete'
-
-function lspUriToPath(uri: string): string {
-  if (uri.startsWith('file:///')) return decodeURIComponent(uri.slice(8).replace(/\//g, (slash, offset, value) => (offset > 0 && value[offset - 1] === ':') ? slash : slash))
-  if (uri.startsWith('file://')) return decodeURIComponent(uri.slice(7))
-  return uri
-}
+import { filePathToLspUri, joinWorkspacePath, lspUriToFilePath, toWorkspaceRelativePath } from '@shared/lsp'
 
 function languageFromPath(path: string): 'typescript' | 'python' | null {
   if (/\.(ts|tsx|js|jsx)$/.test(path)) return 'typescript'
@@ -99,6 +94,10 @@ export function MonacoEditor({
   const pathByUriRef = useRef(new Map<string, string>())
   const viewStatesRef = useRef(new Map<string, monaco.editor.ICodeEditorViewState | null>())
   const lspProblemsRef = useRef<EditorProblem[]>([])
+  const rootPathRef = useRef(rootPath)
+  useEffect(() => {
+    rootPathRef.current = rootPath
+  })
 
   const handlersRef = useRef({
     onChange,
@@ -185,7 +184,8 @@ export function MonacoEditor({
 
   useEffect(() => {
     const unsubscribe = window.cometflow.lsp.onDiagnostics((event) => {
-      const path = lspUriToPath(event.uri)
+      const filePath = lspUriToFilePath(event.uri)
+      const path = toWorkspaceRelativePath(rootPathRef.current ?? '', filePath)
       const mapped: EditorProblem[] = event.diagnostics.map((diagnostic) => {
         const item = diagnostic as { severity?: number; message?: string; range?: { start?: { line?: number; character?: number } } }
         const severity = item.severity === 1 ? 'error' : item.severity === 2 ? 'warning' : 'info'
@@ -215,7 +215,7 @@ export function MonacoEditor({
       method: 'textDocument/didOpen',
       params: {
         textDocument: {
-          uri: `file://${activePath.replace(/\\/g, '/')}`,
+          uri: model.uri.toString(),
           languageId: language,
           version: 1,
           text: model.getValue()
@@ -609,7 +609,8 @@ export function MonacoEditor({
     for (const tab of tabs) {
       const existing = models.get(tab.path)
       if (!existing) {
-        const uri = monaco.Uri.from({ scheme: 'file', path: `/${tab.path}` })
+        const absolutePath = rootPath ? joinWorkspacePath(rootPath, tab.path) : tab.path
+        const uri = monaco.Uri.parse(filePathToLspUri(absolutePath))
         const model = monaco.editor.createModel(tab.content, tab.language, uri)
         models.set(tab.path, model)
         pathByUri.set(uri.toString(), tab.path)
@@ -642,7 +643,7 @@ export function MonacoEditor({
     }
 
     if (modelsChanged) collectProblems()
-  }, [tabs, activePath, collectProblems])
+  }, [tabs, activePath, rootPath, collectProblems])
 
   useEffect(() => {
     monaco.editor.setTheme(monacoThemeName(theme))
