@@ -2,7 +2,7 @@
 
 An open-source, local-first AI development workspace for Windows. Cometflow IDE is a project by [X Studios Ops](https://github.com/X-Studios-ops).
 
-Cometflow runs as a desktop app and talks to models on your own machine through [Ollama](https://ollama.com). There are no Cometflow accounts, no telemetry, and no paid API keys. GitHub sign-in is optional and only used when you connect a repository. Switch models at any time without losing the conversation.
+Cometflow runs as a desktop app and uses local models on your own machine through [Ollama](https://ollama.com) by default. There are no Cometflow accounts and no telemetry. Cloud models are optional and use your own API key. GitHub sign-in is optional and only used when you connect a repository. Switch models at any time without losing the conversation.
 
 ## What works in this milestone
 
@@ -22,21 +22,21 @@ Cometflow runs as a desktop app and talks to models on your own machine through 
 - Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
 - Deploy: one-click publish of a folder to Vercel or Cloudflare Pages with your own token, real progress states, and the live URL. Nothing deploys until you press Deploy.
 - Format on save: run Prettier for web files or black/yapf for Python, with a setting to turn it on or off.
-- Language servers: hover, completion, go to definition, find references, document symbols, rename, and diagnostics for TypeScript, JavaScript, and Python through bundled stdio language servers, with no separate install.
+- Language servers: hover, completion, go to definition, find references, document symbols, rename, and diagnostics for TypeScript, JavaScript, and Python. The bundled stdio servers are `typescript-language-server` and `basedpyright`, so no separate install is needed.
 - Linting: ESLint runs on save and on demand, with results in the Problems panel.
 
 GitHub sign-in works out of the box: the app ships with Cometflow's public GitHub OAuth client ID, so you do not need to create an OAuth app.
 
 ## Cloud models (bring your own key)
 
-Cometflow can use cloud models beside local Ollama models. Open **Settings → API keys** and paste a key for Google Gemini, OpenAI, Anthropic, or OpenRouter. Keys stay on this device in encrypted storage; nothing is bundled with the app, and Ollama remains the default when no key is set.
+Cometflow can use cloud models beside local Ollama models. Open **Settings → API keys** and paste a key for Google Gemini, OpenAI, Anthropic, or OpenRouter. Keys stay on this device in encrypted storage; no key is bundled with the app, and Ollama remains the default when no key is set.
 
-- Each provider has a **Verify** button that makes one real request and shows the provider's actual answer.
+- Each provider has a **Verify** button that makes one real request to the provider and marks the key as Valid or Invalid.
 - When a key is saved, that provider's models appear in the model picker, labelled with the provider.
 - You can also type a model id that is not in the list.
 - If a key stops working during a chat, Cometflow shows a clear message and you can switch back to an Ollama model.
 
-Not built yet: model downloads inside the app, and providers other than Ollama.
+Local models run only through Ollama; other local runtimes are not supported yet. Cloud models need a network connection and a saved key. Model downloads inside the app work for Ollama models in the Models panel.
 
 ### Limitations
 
@@ -227,7 +227,7 @@ Electron was chosen over Tauri for this milestone because it gives one Node-base
 src/
   main/                     Electron main process (Node)
     app-shell/              Window creation, navigation rules, right-click menu
-    ai-providers/           Provider contract + Ollama HTTP client
+    ai-providers/           Provider contract, Ollama HTTP client, and cloud provider adapters
     files/                  Project folder access, path checks, file guards
     git/                    System git runner, askpass helper, GitService (status, diff, commit, push/pull/sync, clone)
     github/                 GitHub device-flow sign-in, encrypted token store
@@ -258,7 +258,7 @@ src/
 build/                      App icon files
 ```
 
-The UI has no Node access and no network access. All Ollama calls and disk writes happen in the main process. The preload script exposes a small typed API on `window.cometflow`.
+The UI has no Node access and no network access. All model calls (Ollama and cloud) and disk writes happen in the main process. The preload script exposes a small typed API on `window.cometflow`.
 
 ## Requirements
 
@@ -267,14 +267,13 @@ The UI has no Node access and no network access. All Ollama calls and disk write
 - [Ollama](https://ollama.com/download) for local models
 - [Git](https://git-scm.com/downloads) for the GitHub Source Control & Sync panel (the rest of the app works without it)
 - Optional: Python with pip for the Python side of the Packages panel, and Node.js with npm for the Node side and `npm` Run actions. The panel says so with install links when either is missing.
-- [Ollama](https://ollama.com/download) for local models. The Models panel detects it and links to the download when it is missing; Ollama is not bundled so the installer stays small.
 
 ## Setup
 
 ```bash
 git clone https://github.com/X-Studios-ops/Cometflow-Code-IDE.git
 cd Cometflow-Code-IDE
-npm install
+npm ci
 npm run dev
 ```
 
