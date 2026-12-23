@@ -37,7 +37,7 @@ jobs:
         run: npm test
 
       - name: Build the Windows installer and portable EXE
-        run: npm run dist:win
+        run: npm run build && npx electron-builder --win --publish never --config.win.signAndEditExecutable=false
 
       - name: Upload the EXE files
         uses: actions/upload-artifact@v4
