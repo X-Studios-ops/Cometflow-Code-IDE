@@ -1,5 +1,8 @@
 import { EventEmitter } from 'node:events'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import { PassThrough } from 'node:stream'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PreviewService } from './preview-service'
 
@@ -52,5 +55,30 @@ describe('PreviewService', () => {
     await service.stop()
     expect(child.kills).toBe(0)
     expect(events).toContainEqual({ type: 'exit', code: 1 })
+  })
+})
+
+describe('PreviewService static', () => {
+  it('serves index.html from a folder', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'preview-'))
+    await writeFile(join(dir, 'index.html'), '<h1>Hello preview</h1>')
+    const service = new PreviewService()
+    const events: unknown[] = []
+    const url = await service.serveStatic(dir, (event) => events.push(event))
+    expect(typeof url).toBe('string')
+    const response = await fetch(url)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('Hello preview')
+    await service.stop()
+  })
+
+  it('returns 404 for missing files', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'preview-'))
+    await writeFile(join(dir, 'index.html'), 'ok')
+    const service = new PreviewService()
+    const url = await service.serveStatic(dir)
+    const response = await fetch(`${url}missing.txt`)
+    expect(response.status).toBe(404)
+    await service.stop()
   })
 })
