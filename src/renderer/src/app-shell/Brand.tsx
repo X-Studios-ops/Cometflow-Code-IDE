@@ -1,4 +1,4 @@
-/** The Cometflow comet mark: an orange comet with two speed trails on ink. */
+/** The Cometflow comet mark: a dark tile with a blue-to-cyan C and comet slash. */
 export function CometMark({ size = 36 }: { size?: number }) {
   return (
     <svg
@@ -9,22 +9,29 @@ export function CometMark({ size = 36 }: { size?: number }) {
       aria-hidden="true"
       className="comet-mark"
     >
-      <rect width="64" height="64" rx="17" fill="#17212B" />
+      <defs>
+        <linearGradient
+          id="comet-mark-gradient"
+          x1="11.25"
+          y1="48.75"
+          x2="53.75"
+          y2="15.625"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0" stopColor="#1a4bff" />
+          <stop offset="0.5" stopColor="#159bff" />
+          <stop offset="1" stopColor="#2ee6c8" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#2b2b2b" />
       <path
-        d="M15 43.5C23.5 39 31 32 37 22.5"
-        stroke="#FF5A2A"
-        strokeWidth="5"
-        strokeLinecap="round"
+        d="M 40.0625 41.0625 A 12.8125 12.8125 0 1 1 40.0625 22.0625 L 36.875 25.5625 A 8.125 8.125 0 1 0 36.875 37.5625 Z"
+        fill="url(#comet-mark-gradient)"
       />
       <path
-        d="M21.5 49C29.5 45 37.5 38 43.5 29"
-        stroke="#FF8A5F"
-        strokeWidth="4"
-        strokeLinecap="round"
-        opacity=".9"
+        d="M 10.375 46.875 Q 28.125 26.1875 53.875 16.625 Q 36 37.4375 10.375 46.875 Z"
+        fill="url(#comet-mark-gradient)"
       />
-      <circle cx="43.5" cy="20" r="8.5" fill="#FF5A2A" />
-      <circle cx="40.5" cy="17" r="2.2" fill="#FFE8DD" />
     </svg>
   )
 }
