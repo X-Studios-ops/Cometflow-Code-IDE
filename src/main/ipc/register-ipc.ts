@@ -51,6 +51,8 @@ import type { HardwareService } from '../hardware/hardware-service'
 import type { ToolsService } from '../tools/tools-service'
 import type { SecurityService } from '../security/security-service'
 import type { CheckpointService } from '../time-machine/checkpoint-service'
+import type { ApiClientService } from '../network/api-client-service'
+import type { ApiWsEvent } from '@shared/api-client'
 import type { GitHubApiService } from '../github/github-api'
 import { SenderTerminals } from './sender-terminals'
 
@@ -89,6 +91,7 @@ interface RegisterIpcOptions {
   toolsService: ToolsService
   securityService: SecurityService
   checkpointService: CheckpointService
+  apiClientService: ApiClientService
 }
 
 const MAX_PATH_LENGTH = 4_096
@@ -329,7 +332,8 @@ export function registerIpc({
   hardwareService,
   toolsService,
   securityService,
-  checkpointService
+  checkpointService,
+  apiClientService
 }: RegisterIpcOptions): () => void {
   void githubApiService
   void hardwareService
@@ -1252,6 +1256,31 @@ export function registerIpc({
   ipcMain.handle(IPC.githubApiListJobs, async (_event, owner: unknown, repo: unknown, runId: unknown) => githubApiService.listWorkflowJobs(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(runId, 'run id', 1, 1000000000)))
   ipcMain.handle(IPC.githubApiGetJobLog, async (_event, owner: unknown, repo: unknown, jobId: unknown) => githubApiService.getJobLog(readString(owner, 'owner', 100), readString(repo, 'repo', 100), readInteger(jobId, 'job id', 1, 1000000000)))
 
+  ipcMain.handle(IPC.apiClientHttp, (_event, raw: unknown) => apiClientService.http(raw))
+
+  ipcMain.handle(IPC.apiClientWsConnect, (event, rawUrl: unknown) => {
+    const sender = event.sender
+    let socketId = ''
+    const closeOnDestroy = (): void => {
+      apiClientService.closeSocket(socketId)
+    }
+    const result = apiClientService.connectSocket(rawUrl, (payload: ApiWsEvent) => {
+      if (payload.type === 'close') sender.removeListener('destroyed', closeOnDestroy)
+      if (!sender.isDestroyed()) sender.send(IPC.apiClientWsEvent, payload)
+    })
+    socketId = result.socketId
+    sender.once('destroyed', closeOnDestroy)
+    return result
+  })
+
+  ipcMain.handle(IPC.apiClientWsSend, (_event, rawId: unknown, rawData: unknown) => {
+    apiClientService.sendSocket(readString(rawId, 'socket id', 100), rawData)
+  })
+
+  ipcMain.handle(IPC.apiClientWsClose, (_event, rawId: unknown) => {
+    apiClientService.closeSocket(readString(rawId, 'socket id', 100))
+  })
+
   ipcMain.handle(IPC.hardwareDetect, async () => hardwareService.detect())
   ipcMain.handle(IPC.toolsDetect, async () => toolsService.detect())
   ipcMain.handle(IPC.securityScan, async (_event, root: unknown) => securityService.scanWorkspace(String(root ?? '')))
@@ -1344,6 +1373,7 @@ export function registerIpc({
     void debugService.stop()
     void previewService.stop()
     sqliteService.dispose()
+    apiClientService.dispose()
     projectFiles.close()
 
     for (const channel of [
@@ -1439,7 +1469,11 @@ export function registerIpc({
       IPC.deploySave,
       IPC.deployRemove,
       IPC.deployVerify,
-      IPC.deployRun
+      IPC.deployRun,
+      IPC.apiClientHttp,
+      IPC.apiClientWsConnect,
+      IPC.apiClientWsSend,
+      IPC.apiClientWsClose
     ]) {
       ipcMain.removeHandler(channel)
     }

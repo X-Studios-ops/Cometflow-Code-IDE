@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { IPC } from '@shared/contracts'
+import { API_ALLOWED_HOSTS, normalizeAllowedHosts } from '@shared/api-client'
 import { join, resolve } from 'node:path'
 import { resolveGithubClientId } from '@shared/github-client'
 import { createMainWindow } from './app-shell/window'
@@ -25,6 +26,7 @@ import { HardwareService } from './hardware/hardware-service'
 import { ToolsService } from './tools/tools-service'
 import { SecurityService } from './security/security-service'
 import { CheckpointService } from './time-machine/checkpoint-service'
+import { ApiClientService } from './network/api-client-service'
 import { SearchService } from './search/search-service'
 import { CodebaseIndexService } from './codebase/codebase-service'
 import { DebugService } from './debug/debug-service'
@@ -127,6 +129,12 @@ const hardwareService = new HardwareService()
 const toolsService = new ToolsService()
 const securityService = new SecurityService()
 const checkpointService = new CheckpointService()
+const apiClientService = new ApiClientService({
+  allowedHosts: normalizeAllowedHosts([
+    ...API_ALLOWED_HOSTS,
+    ...(process.env['COMETFLOW_API_ALLOWED_HOSTS'] ?? '').split(',')
+  ])
+})
 const githubApiService = new GitHubApiService({ getToken: () => githubAuth.getToken() })
 const logger = new AppLogger(dataDir)
 
@@ -188,7 +196,8 @@ if (!hasSingleInstanceLock) {
         hardwareService,
         toolsService,
         securityService,
-        checkpointService
+        checkpointService,
+        apiClientService
       })
       openMainWindow()
       void extensionManager.load()

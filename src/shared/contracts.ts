@@ -13,6 +13,7 @@ import type {
   ProjectSearchResponse
 } from './search'
 import type { RunCommand, TerminalCreateResult, TerminalEvent } from './terminal'
+import type { ApiHttpRequest, ApiHttpResponse, ApiWsEvent } from './api-client'
 
 export const IPC = {
   appInfo: 'app:info',
@@ -21,6 +22,11 @@ export const IPC = {
   appOpenLogFile: 'app:open-log-file',
   appLogError: 'app:log-error',
   appCheckForUpdates: 'app:check-for-updates',
+  apiClientHttp: 'api-client:http',
+  apiClientWsConnect: 'api-client:ws-connect',
+  apiClientWsSend: 'api-client:ws-send',
+  apiClientWsClose: 'api-client:ws-close',
+  apiClientWsEvent: 'api-client:ws-event',
   apiKeysGet: 'api-keys:get',
   apiKeysSave: 'api-keys:save',
   apiKeysRemove: 'api-keys:remove',
@@ -871,5 +877,12 @@ export interface CometflowBridge {
     verify: (provider: DeployProvider) => Promise<DeployTokenView>
     run: (request: DeployRequest) => Promise<{ jobId: string }>
     onEvent: (listener: (event: DeployProgressEvent) => void) => () => void
+  }
+  apiClient: {
+    http: (request: ApiHttpRequest) => Promise<ApiHttpResponse>
+    wsConnect: (url: string) => Promise<{ socketId: string }>
+    wsSend: (socketId: string, data: string) => Promise<void>
+    wsClose: (socketId: string) => Promise<void>
+    onWsEvent: (listener: (event: ApiWsEvent) => void) => () => void
   }
 }
