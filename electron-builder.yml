@@ -18,13 +18,12 @@ asarUnpack:
   - "node_modules/prettier/**"
   - "node_modules/typescript-language-server/**"
   - "node_modules/basedpyright/**"
-  - "node_modules/eslint/**"
 
 win:
   icon: build/icon.ico
   executableName: Cometflow IDE
   target:
-    - target: nsis
+    - target: nsi
       arch:
         - x64
     - target: portable
