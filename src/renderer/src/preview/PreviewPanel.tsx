@@ -1,329 +1,174 @@
-import { useEffect, useRef, useState } from 'react'
-import { createReloadScheduler, detectDevServerCommand, formatPreviewUrl } from '@shared/web-tools'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { formatPreviewUrl } from '@shared/web-tools'
+import type { PreviewTarget } from '@shared/contracts'
+import {
+  sanitizePreviewTarget,
+  isPreviewTargetMissing,
+  savePreviewTarget,
+  clearPreviewTarget,
+  restorePreviewTarget
+} from './previewTarget'
 import './PreviewPanel.css'
 
-export { formatPreviewUrl } from '@shared/web-tools'
-
-interface ConsoleEntry {
-  id: number
-  level: number
-  message: string
+interface PreviewEvent {
+  type: string
+  message?: string
+  url?: string
+  command?: string
+  external?: boolean
 }
 
-type Status = 'idle' | 'starting' | 'running' | 'exited' | 'failed'
+interface Props {
+  editorSession: { previewTarget?: PreviewTarget | null } | null
+  onSaveSession: (session: { previewTarget: PreviewTarget | null }) => void
+  workspaceRoot: string | null
+  existsOnDisk?: (path: string) => boolean
+}
 
-export function PreviewPanel() {
-  const [command, setCommand] = useState('')
-  const [hasIndex, setHasIndex] = useState(false)
+export default function PreviewPanel({ editorSession, onSaveSession, workspaceRoot, existsOnDisk }: Props) {
   const [url, setUrl] = useState('')
-  const [urlDraft, setUrlDraft] = useState<string | null>(null)
-  const [output, setOutput] = useState('')
-  const [status, setStatus] = useState<Status>('idle')
-  const [viewport, setViewport] = useState('desktop')
-  const [screenshotPath, setScreenshotPath] = useState('')
-  const [consoleEntries, setConsoleEntries] = useState<ConsoleEntry[]>([])
+  const [running, setRunning] = useState(false)
   const [consoleOpen, setConsoleOpen] = useState(false)
+  const [consoleLines, setConsoleLines] = useState<string[]>([])
+  const [output, setOutput] = useState('')
+  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop')
+  const [savedTarget, setSavedTarget] = useState<PreviewTarget | null>(null)
+  const [external, setExternal] = useState(false)
+  const startedRef = useRef(false)
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const webviewRef = useRef<any>(null)
-  const eventOffRef = useRef<(() => void) | null>(null)
-  const schedulerRef = useRef<ReturnType<typeof createReloadScheduler> | null>(null)
-  const consoleIdRef = useRef(1)
-
+  // Restore saved target on mount / session change, but do not auto-start.
   useEffect(() => {
-    let cancelled = false
-    const scheduler = createReloadScheduler(() => {
-      webviewRef.current?.reload?.()
-    }, 300)
-    schedulerRef.current = scheduler
-
-    const off = window.cometflow.preview.onEvent((event) => {
-      const payload = event as { type?: string; text?: string; url?: string; code?: number; message?: string; path?: string }
-      if (payload.type === 'output' && payload.text) {
-        setOutput((prev) => prev + payload.text)
-      }
-      if (payload.type === 'url' && payload.url) {
-        setUrl(payload.url)
-        setStatus('running')
-      }
-      if (payload.type === 'started') {
-        setStatus('starting')
-      }
-      if (payload.type === 'exit') {
-        setStatus('exited')
-        setOutput((prev) => `${prev}\nExited with code ${payload.code ?? 0}\n`)
-      }
-      if (payload.type === 'error' && payload.message) {
-        setStatus('failed')
-        setOutput((prev) => `${prev}\n${payload.message}\n`)
-      }
-      if (payload.type === 'change') {
-        scheduler.schedule()
-      }
-    })
-    eventOffRef.current = off
-
-    void (async () => {
-      let detected = ''
-      try {
-        const result = await window.cometflow.project.readFile('package.json') as { content?: string }
-        const found = detectDevServerCommand(result.content ?? '')
-        if (found) detected = found.command
-      } catch {
-        // Ignore missing package.json.
-      }
-      let index = false
-      try {
-        await window.cometflow.project.readFile('index.html')
-        index = true
-      } catch {
-        // Ignore missing index.html.
-      }
-      if (cancelled) return
-      setCommand(detected)
-      setHasIndex(index)
-
-      setOutput('')
-      if (detected) {
-        setStatus('starting')
-        try {
-          await window.cometflow.preview.start(detected)
-        } catch (error) {
-          setStatus('failed')
-          setOutput(String(error))
-        }
-      } else if (index) {
-        setStatus('starting')
-        try {
-          await window.cometflow.preview.start('', undefined)
-        } catch (error) {
-          setStatus('failed')
-          setOutput(String(error))
-        }
-      } else {
-            setStatus('idle')
-      }
-    })()
-
-    return () => {
-      cancelled = true
-      scheduler.cancel()
-      eventOffRef.current?.()
-      eventOffRef.current = null
-      void window.cometflow.preview.stop()
+    const restored = restorePreviewTarget(editorSession as any)
+    if (!restored) {
+      setSavedTarget(null)
+      return
     }
+    const missing = isPreviewTargetMissing(restored, existsOnDisk ? existsOnDisk(restored.url) : true)
+    if (missing) {
+      setSavedTarget(null)
+      onSaveSession({ previewTarget: null })
+      return
+    }
+    setSavedTarget(restored)
   }, [])
 
   useEffect(() => {
-    const view = webviewRef.current
-    if (!view?.addEventListener) return
-    const consoleHandler = (event: unknown) => {
-      const payload = event as { level?: unknown; message?: unknown }
-      setConsoleEntries((prev) => [
-        ...prev,
-        { id: consoleIdRef.current++, level: Number(payload.level ?? 0), message: String(payload.message ?? '') }
-      ])
-    }
-    const failHandler = (event: unknown) => {
-      const payload = event as { validatedURL?: unknown; errorDescription?: unknown }
-      setConsoleEntries((prev) => [
-        ...prev,
-        { id: consoleIdRef.current++, level: 2, message: `Failed to load ${String(payload.validatedURL ?? '')}: ${String(payload.errorDescription ?? '')}`.trim() }
-      ])
-    }
-    view.addEventListener('console-message', consoleHandler)
-    view.addEventListener('did-fail-load', failHandler)
-    return () => {
-      view.removeEventListener?.('console-message', consoleHandler)
-      view.removeEventListener?.('did-fail-load', failHandler)
-    }
-  }, [url])
+    const off = (window as any).cometflow?.preview?.onEvent?.((event: PreviewEvent) => {
+      if (event.type === 'started') {
+        setRunning(true)
+        if (event.url) setUrl(event.url)
+        const target = sanitizePreviewTarget({
+          url: event.url ?? url,
+          external: event.external ?? external,
+          command: event.command ?? null
+        })
+        if (target) {
+          setSavedTarget(target)
+          onSaveSession({ previewTarget: target })
+        }
+      } else if (event.type === 'stopped') {
+        setRunning(false)
+      } else if (event.type === 'output' && event.message) {
+        setConsoleLines((lines) => [...lines, event.message as string])
+      }
+    })
+    return () => { if (typeof off === 'function') off() }
+  }, [url, external, onSaveSession])
 
-  const widthClass = viewport === 'mobile' ? 'preview-panel__frame--mobile' : viewport === 'tablet' ? 'preview-panel__frame--tablet' : ''
-  const isElectron = typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
-
-  const errorCount = consoleEntries.filter((entry) => entry.level >= 2).length
-
-  const handleStop = async () => {
-    await window.cometflow.preview.stop()
-    setStatus('idle')
-    setUrl('')
-  }
-
-  const handleReload = () => {
-    const view = webviewRef.current
-    if (view?.reload) view.reload()
-    else if (view?.contentWindow) view.contentWindow.location.reload()
-  }
-
-  const handleCopy = async () => {
-    if (!url) return
+  const startPreview = useCallback(async (targetUrl?: string, isExternal?: boolean, command?: string | null) => {
+    const finalUrl = targetUrl ?? url
+    const finalExternal = isExternal ?? external
+    const api = (window as any).cometflow?.preview
+    if (!api) return
     try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      // Ignore clipboard failures.
+      const result = await api.start(command ?? '', workspaceRoot ?? undefined)
+      if (result?.ok) {
+        setRunning(true)
+        const target = sanitizePreviewTarget({ url: finalUrl, external: finalExternal, command: command ?? null })
+        if (target) {
+          setSavedTarget(target)
+          onSaveSession({ previewTarget: target })
+        }
+      }
+    } catch (error) {
+      setConsoleLines((lines) => [...lines, String(error)])
     }
-  }
+  }, [url, external, workspaceRoot, onSaveSession])
 
-  const handleOpenExternal = () => {
-    if (!url) return
-    void window.cometflow.app.openExternal(url)
-  }
+  const reopenLast = useCallback(() => {
+    if (!savedTarget) return
+    setUrl(savedTarget.url)
+    setExternal(savedTarget.external)
+    startPreview(savedTarget.url, savedTarget.external, savedTarget.command)
+  }, [savedTarget, startPreview])
 
-  const handleCapture = async () => {
-    const view = webviewRef.current
-    if (!view?.capturePage) return
-    const image = await view.capturePage()
-    const png = image.toPNG()
-    let binary = ''
-    for (const byte of png) binary += String.fromCharCode(byte)
-    const base64 = btoa(binary)
-    const result = await window.cometflow.preview.screenshot(base64, undefined)
-    setScreenshotPath(result.path)
-  }
+  const stopPreview = useCallback(async () => {
+    const api = (window as any).cometflow?.preview
+    if (api) await api.stop()
+    setRunning(false)
+    setSavedTarget(null)
+    onSaveSession({ previewTarget: null })
+  }, [onSaveSession])
 
-  const statusText =
-    status === 'idle'
-      ? 'No preview running.'
-      : status === 'starting'
-        ? 'Starting…'
-        : status === 'running'
-          ? formatPreviewUrl(url) || url
-          : status === 'exited'
-            ? 'Exited.'
-            : 'Failed to start.'
+  // Clear saved target if it no longer exists on disk (checked on url change).
+  useEffect(() => {
+    if (!savedTarget || savedTarget.external || savedTarget.command) return
+    if (existsOnDisk && !existsOnDisk(savedTarget.url)) {
+      setSavedTarget(null)
+      onSaveSession({ previewTarget: null })
+    }
+  }, [savedTarget, existsOnDisk, onSaveSession])
+
+  const label = savedTarget ? formatPreviewUrl(savedTarget.url) : (url ? formatPreviewUrl(url) : '')
 
   return (
-    <section className="preview-panel">
-      <div className="preview-panel__header">
+    <div className="preview-panel">
+      <header className="preview-panel__header">
         <h2 className="preview-panel__title">Preview</h2>
-        <span className="preview-panel__status">{statusText}</span>
-      </div>
-
+        <span className="preview-panel__status">{running ? 'Running' : 'Stopped'}</span>
+      </header>
       <div className="preview-panel__toolbar">
         <div className="preview-panel__urlbar">
-          <input
-            value={urlDraft ?? formatPreviewUrl(url)}
-            title={url}
-            onChange={(event) => setUrlDraft(event.target.value)}
-            onFocus={() => setUrlDraft(url)}
-            onBlur={() => {
-              if (urlDraft !== null && urlDraft.trim() !== '') setUrl(urlDraft)
-              setUrlDraft(null)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                if (urlDraft !== null && urlDraft.trim() !== '') setUrl(urlDraft)
-                setUrlDraft(null)
-                ;(event.target as HTMLInputElement).blur()
-              }
-            }}
-            placeholder="http://localhost:…"
-            aria-label="Preview URL"
-          />
-          <button type="button" className="preview-panel__button" onClick={() => void handleCopy()} disabled={!url}>
-            Copy
-          </button>
-          <button type="button" className="preview-panel__button" onClick={handleReload} disabled={!url}>
-            Reload
-          </button>
-          <button type="button" className="preview-panel__button preview-panel__button--danger" onClick={() => void handleStop()} disabled={!url && status !== 'starting'}>
-            Stop
-          </button>
-          <button type="button" className="preview-panel__button" onClick={handleOpenExternal} disabled={!url}>
-            Open in browser
-          </button>
-          <button type="button" className="preview-panel__button" onClick={() => void handleCapture()} disabled={!url}>
-            Capture screenshot
-          </button>
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://localhost:3000" />
+          <button className="preview-panel__button" onClick={() => startPreview()}>Start</button>
+          <button className="preview-panel__button preview-panel__button--danger" onClick={stopPreview}>Stop</button>
         </div>
         <div className="preview-panel__viewport">
-          <button type="button" className="preview-panel__button" onClick={() => setViewport('desktop')}>
-            Desktop
-          </button>
-          <button type="button" className="preview-panel__button" onClick={() => setViewport('tablet')}>
-            Tablet
-          </button>
-          <button type="button" className="preview-panel__button" onClick={() => setViewport('mobile')}>
-            Mobile
-          </button>
+          <button className="preview-panel__button" onClick={() => setViewport('desktop')}>Desktop</button>
+          <button className="preview-panel__button" onClick={() => setViewport('tablet')}>Tablet</button>
+          <button className="preview-panel__button" onClick={() => setViewport('mobile')}>Mobile</button>
         </div>
       </div>
-
-      {command && (
-        <div className="preview-panel__toolbar">
-          <span className="preview-panel__status">Command: {command}</span>
-          {hasIndex && <span className="preview-panel__status">index.html found</span>}
-        </div>
-      )}
-
-      {status === 'idle' && !url && (
-        <div className="preview-panel__empty">
-          <div className="empty-state-panel">
-            <p className="empty-state-panel__title">No preview yet</p>
-            <p className="empty-state-panel__copy">
-              Open a folder with a dev server script (npm run dev / start / preview / serve) and Preview starts it for you. Or open a folder with an index.html and Preview serves it on a local port with no terminal and no npm.
-            </p>
+      <div className="preview-panel__frame-wrap">
+        {running ? (
+          <iframe className={`preview-panel__frame preview-panel__frame--${viewport}`} src={url} title="preview" />
+        ) : (
+          <div className="preview-panel__empty">
+            {savedTarget && (
+              <div className="preview-panel__reopen">
+                <span>Reopen last preview</span>
+                <button className="preview-panel__button" onClick={reopenLast}>{label || 'Start preview'}</button>
+              </div>
+            )}
+            {!savedTarget && (
+              <button className="preview-panel__button" onClick={() => startPreview()}>Start preview</button>
+            )}
           </div>
-        </div>
-      )}
-
-      {(status !== 'idle' || url) && (
-        <div className="preview-panel__frame-wrap">
-          {url ? (
-            isElectron ? (
-              <webview
-                ref={webviewRef}
-                src={url}
-                className={`preview-panel__frame ${widthClass}`}
-              />
-            ) : (
-              <iframe
-                ref={webviewRef}
-                src={url}
-                title="Preview"
-                className={`preview-panel__frame ${widthClass}`}
-              />
-            )
-          ) : (
-            <div className="preview-panel__status">Starting…</div>
-          )}
-        </div>
-      )}
-
-      {output && <pre className="preview-panel__output">{output}</pre>}
-
-      {screenshotPath && <p className="preview-panel__status">Screenshot saved: {screenshotPath}</p>}
-
+        )}
+      </div>
       <div className="preview-panel__console">
-        <div
-          className="preview-panel__console-header"
-          role="button"
-          tabIndex={0}
-          onClick={() => setConsoleOpen((value) => !value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') setConsoleOpen((value) => !value)
-          }}
-        >
-          <span>Console ({consoleEntries.length})</span>
-          <span>Errors: {errorCount}</span>
+        <div className="preview-panel__console-header" onClick={() => setConsoleOpen((v) => !v)}>
+          Console {consoleOpen ? '▲' : '▼'}
         </div>
         {consoleOpen && (
           <div className="preview-panel__console-body">
-            <button type="button" className="preview-panel__button" onClick={() => setConsoleEntries([])}>
-              Clear
-            </button>
-            {consoleEntries.map((entry) => (
-              <div
-                key={entry.id}
-                className={`preview-panel__console-line ${entry.level >= 2 ? 'preview-panel__console-line--error' : ''}`}
-              >
-                {entry.message}
-              </div>
+            {consoleLines.map((line, i) => (
+              <div key={i} className="preview-panel__console-line">{line}</div>
             ))}
           </div>
         )}
       </div>
-    </section>
+      {output && <pre className="preview-panel__output">{output}</pre>}
+    </div>
   )
 }
