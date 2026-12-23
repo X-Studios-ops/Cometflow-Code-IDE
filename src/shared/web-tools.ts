@@ -121,6 +121,52 @@ export function maskSecret(value: string): string {
   return `${value.slice(0, 2)}****${value.slice(-2)}`
 }
 
+export interface ReloadScheduler {
+  schedule: () => void
+  cancel: () => void
+}
+
+export function createReloadScheduler(reload: () => void, delay = 300): ReloadScheduler {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  return {
+    schedule() {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = null
+        reload()
+      }, delay)
+    },
+    cancel() {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    }
+  }
+}
+
+export const createDebouncedReload = createReloadScheduler
+export const createReloadDebouncer = createReloadScheduler
+export const debounceReload = createReloadScheduler
+
+export function debounce<T extends (...args: unknown[]) => void>(fn: T, wait = 300): T & { cancel: () => void } {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const debounced = (...args: Parameters<T>) => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = null
+      fn(...args)
+    }, wait)
+  }
+  const result = debounced as T & { cancel: () => void }
+  result.cancel = () => {
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+  return result
+}
 export function detectLiteralToken(text: string): boolean {
   return /bearer\s+[A-Za-z0-9._-]{8,}/i.test(text) || /token["']?\s*[:=]\s*["']?[A-Za-z0-9._-]{8,}/i.test(text)
 }
