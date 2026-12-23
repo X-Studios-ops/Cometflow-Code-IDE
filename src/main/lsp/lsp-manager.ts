@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { resolve } from 'node:path'
 import { parseLspFrame } from '@shared/lsp'
-import { resolveLanguageServerCommand, type LspLanguage } from './resolve-server'
+import { filesystemPathToUri } from './file-uri'
+import { resolveLanguageServerLaunch, type LanguageServerLaunch, type LspLanguage } from './resolve-server'
 export type { LspLanguage }
 export type LspStatus = 'starting' | 'ready' | 'missing' | 'crashed'
 
@@ -40,17 +40,24 @@ export class LspManager {
   private onStatus: (event: LspStatusEvent) => void
   private onDiagnostics: (event: LspDiagnosticEvent) => void
 
-  constructor(options: { onStatus: (event: LspStatusEvent) => void; onDiagnostics: (event: LspDiagnosticEvent) => void; spawn?: typeof spawn }) {
+  constructor(options: {
+    onStatus: (event: LspStatusEvent) => void
+    onDiagnostics: (event: LspDiagnosticEvent) => void
+    spawn?: typeof spawn
+    resolveServer?: (language: LspLanguage) => LanguageServerLaunch | null
+  }) {
     this.onStatus = options.onStatus
     this.onDiagnostics = options.onDiagnostics
     this.spawnFn = options.spawn ?? spawn
+    this.resolveServer = options.resolveServer ?? ((language) => resolveLanguageServerLaunch(language))
   }
 
   private spawnFn: typeof spawn
+  private resolveServer: (language: LspLanguage) => LanguageServerLaunch | null
 
   start(language: LspLanguage, rootPath: string): void {
     if (this.servers.has(language)) return
-    const rootUri = `file://${resolve(rootPath).replace(/\\/g, '/')}`
+    const rootUri = filesystemPathToUri(rootPath)
     const state: ServerState = {
       language,
       process: null,
@@ -112,14 +119,20 @@ export class LspManager {
 
   private launch(state: ServerState): void {
     if (state.disposed) return
-    const command = this.commandFor(state.language)
-    if (!command) {
+    const launch = this.resolveServer(state.language)
+    if (!launch) {
       state.status = 'missing'
       this.emitStatus(state, 'missing', 'Language server binary not found.')
       return
     }
 
-    const child = this.spawnFn(command, this.argsFor(state.language), { stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = this.spawnFn(launch.command, launch.args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: launch.env ? { ...process.env, ...launch.env } : undefined,
+      shell: false,
+      windowsHide: true,
+      windowsVerbatimArguments: launch.windowsVerbatimArguments
+    })
     state.process = child
     state.buffer = ''
 
@@ -244,14 +257,6 @@ export class LspManager {
   private emitStatus(state: ServerState, status: LspStatus, message?: string): void {
     state.status = status
     this.onStatus({ language: state.language, status, message })
-  }
-
-  private commandFor(language: LspLanguage): string | null {
-    return resolveLanguageServerCommand(language)
-  }
-
-  private argsFor(_language: LspLanguage): string[] {
-    return ['--stdio']
   }
 }
 
