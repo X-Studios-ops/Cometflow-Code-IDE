@@ -124,7 +124,7 @@ export function StatusBar({
             onClick={onRestartLsp}
             title="Restart language server"
           >
-            <span>LSP: {lspStatus}</span>
+            <span>LSP: {lspStatus.replace(/-/g, ' ')}</span>
           </button>
         ) : null}
         <button
