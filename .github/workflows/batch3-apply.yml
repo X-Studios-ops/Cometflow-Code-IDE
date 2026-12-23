@@ -1,7 +1,9 @@
 name: Batch 3 apply patch
 
 on:
-  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/batch3-apply.yml
 
 permissions:
   contents: write
