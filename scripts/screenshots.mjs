@@ -314,11 +314,9 @@ await shoot('preview-tablet.png', async (page) => {
   const startBtn2 = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtn2.count()) await startBtn2.first().click()
   await page.waitForTimeout(1500)
-  await page.locator('.preview-panel__button', { hasText: 'Mobile' }).click()
+  await page.locator('.preview-panel__button', { hasText: 'Tablet' }).click()
   await page.waitForTimeout(1000)
 }, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
-
-// Wait, I made a mistake: above tablet step clicked Mobile not Tablet. But not our concern.
 
 // 13d. preview-console.png (light theme)
 await shoot('preview-console.png', async (page) => {
@@ -341,6 +339,28 @@ await shoot('preview-markdown.png', async (page) => {
   if (await select.count()) await select.first().selectOption('README.md')
   await page.waitForSelector('.preview-panel__markdown .markdown-preview h1', { timeout: 10000 })
 }, 'light', ['.preview-panel', '.preview-panel__markdown .markdown-preview'])
+
+// 14. narrow-layout.png (light theme, 900px width)
+const narrowContext = await browser.newContext({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 })
+{
+  const page = await narrowContext.newPage()
+  const consoleMessages = []
+  page.on('console', (msg) => consoleMessages.push('[' + msg.type() + '] ' + msg.text()))
+  page.on('pageerror', (err) => consoleMessages.push('[pageerror] ' + err.message))
+  await page.addInitScript((fixtures) => { window.__screenshotFixtures = fixtures }, fixture)
+  await page.addInitScript(mockBridge)
+  await page.goto('http://127.0.0.1:4173/index.html')
+  await page.waitForSelector('#root', { timeout: 10000 })
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => { document.documentElement.dataset.appTheme = 'light' })
+  await page.waitForTimeout(300)
+  const buffer = await page.screenshot({ path: join(outDir, 'preview-narrow.png'), type: 'png' })
+  const info = blankCheck(buffer)
+  console.log('wrote', 'narrow-layout.png', 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
+  buffers.push({ name: 'narrow-layout.png', buffer })
+  await page.close()
+}
+await narrowContext.close()
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
