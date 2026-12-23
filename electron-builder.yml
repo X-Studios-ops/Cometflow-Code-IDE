@@ -9,8 +9,16 @@ directories:
 files:
   - out/**
   - package.json
+  - node_modules/**
 
 asar: true
+
+asarUnpack:
+  - "node_modules/.bin/**"
+  - "node_modules/prettier/**"
+  - "node_modules/typescript-language-server/**"
+  - "node_modules/basedpyright/**"
+  - "node_modules/eslint/**"
 
 win:
   icon: build/icon.ico
