@@ -64,12 +64,73 @@ export function parseNodeVersionRequirement(text: string): string | null {
   return trimmed.replace(/^v/, '')
 }
 
-export function detectPackageManager(files: string[]): 'npm' | 'pnpm' | 'yarn' | 'bun' {
-  if (files.includes('bun.lockb') || files.includes('bun.lock')) return 'bun'
+export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun'
+
+/** Lockfiles that identify a package manager, in priority order. */
+export const LOCKFILE_NAMES = {
+  pnpm: ['pnpm-lock.yaml'],
+  yarn: ['yarn.lock'],
+  bun: ['bun.lockb', 'bun.lock'],
+  npm: ['package-lock.json']
+} as const
+
+/** Returns the lockfiles found in the given file list. */
+export function findLockfiles(files: string[]): string[] {
+  const wanted = new Set<string>([
+    ...LOCKFILE_NAMES.pnpm,
+    ...LOCKFILE_NAMES.yarn,
+    ...LOCKFILE_NAMES.bun,
+    ...LOCKFILE_NAMES.npm
+  ])
+  return files.filter((file) => wanted.has(file))
+}
+
+/**
+ * Detects the package manager from the lockfiles in a folder.
+ *
+ * When several lockfiles exist, pnpm wins, then yarn, then bun, then npm.
+ * This order follows the documented audit detection. A warning is available
+ * through `packageManagerWarning` when more than one lockfile is present.
+ * When no lockfile exists, npm is used.
+ */
+export function detectPackageManager(files: string[]): PackageManager {
   if (files.includes('pnpm-lock.yaml')) return 'pnpm'
   if (files.includes('yarn.lock')) return 'yarn'
+  if (files.includes('bun.lockb') || files.includes('bun.lock')) return 'bun'
   return 'npm'
 }
+
+/** True when more than one lockfile is present. */
+export function hasMultipleLockfiles(files: string[]): boolean {
+  return findLockfiles(files).length > 1
+}
+
+/** Returns a warning string when several lockfiles exist, otherwise null. */
+export function packageManagerWarning(files: string[]): string | null {
+  const found = findLockfiles(files)
+  if (found.length <= 1) return null
+  const chosen = detectPackageManager(files)
+  return `Multiple lockfiles found (${found.join(', ')}); using ${chosen}.`
+}
+
+/** Returns the install command for a package manager. */
+export function packageManagerInstallCommand(manager: PackageManager): string {
+  switch (manager) {
+    case 'pnpm':
+      return 'pnpm install'
+    case 'yarn':
+      return 'yarn install'
+    case 'bun':
+      return 'bun install'
+    default:
+      return 'npm install'
+  }
+}
+
+/** Alias kept for callers that expect a shorter name. */
+export const installCommand = packageManagerInstallCommand
+/** Alias kept for callers that expect the manager-first naming. */
+export const installCommandFor = packageManagerInstallCommand
 
 export interface SshProfile {
   name: string

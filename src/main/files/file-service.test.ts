@@ -105,6 +105,13 @@ describe('readFile', () => {
     await expect(files.readFile('leak.txt')).rejects.toThrow('outside the open folder')
   })
 
+  it('rejects a symlink loop', async () => {
+    await symlink(join(projectDir, 'loop-b'), join(projectDir, 'loop-a'))
+    await symlink(join(projectDir, 'loop-a'), join(projectDir, 'loop-b'))
+    await expect(files.readFile('loop-a')).rejects.toThrow('outside the open folder')
+    await expect(files.list('loop-a', false)).rejects.toThrow('outside the open folder')
+  })
+
   it('rejects a folder', async () => {
     await expect(files.readFile('src')).rejects.toThrow('folder, not a file')
   })

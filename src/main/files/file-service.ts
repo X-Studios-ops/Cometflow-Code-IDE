@@ -112,8 +112,14 @@ export class ProjectFiles {
     return this.root
   }
 
-  /** Resolves a relative path to an absolute path inside the open folder. */
-  private resolveInside(relativePath: string, allowRoot: boolean): string {
+  /**
+   * Resolves a relative path to an absolute path inside the open folder.
+   * This is the single helper used by every file operation: it checks the
+   * lexical path and the real path (including symlinks and junctions) before
+   * anything is read or written. A path that resolves outside the open folder,
+   * or a symlink/junction loop, is refused.
+   */
+  private async resolveInside(relativePath: string, allowRoot: boolean): Promise<string> {
     const root = this.requireRoot()
     if (relativePath.includes('\0') || isAbsolute(relativePath) || /^[a-zA-Z]:/.test(relativePath)) {
       throw new Error('That path is not allowed.')
@@ -125,23 +131,35 @@ export class ProjectFiles {
       throw new Error('That path is outside the open folder.')
     }
     if (rel === '' && !allowRoot) throw new Error('Choose a file or folder first.')
-    return target
-  }
 
-  /** Rejects symlinks that point outside the open folder. */
-  private async assertRealInside(target: string): Promise<void> {
-    const root = this.requireRoot()
+    // Resolve the real path before the check so symlinks, junctions and loops
+    // cannot escape the open folder. Walk up to the nearest existing ancestor
+    // so that a missing leaf file can still be checked against its parent.
+    let current = target
     let real: string
-    try {
-      real = await realpath(target)
-    } catch (error) {
-      rethrow(error, basename(target))
+    while (true) {
+      try {
+        real = await realpath(current)
+        break
+      } catch (error) {
+        if (isFsError(error) && error.code === 'ENOENT') {
+          const parent = dirname(current)
+          if (parent === current) {
+            real = current
+            break
+          }
+          current = parent
+          continue
+        }
+        // Symlink/junction loops and other resolution failures are refused.
+        throw new Error('That path is outside the open folder.', { cause: error })
+      }
     }
-
-    const rel = relative(root, real)
-    if (rel !== '' && (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))) {
+    const realRel = relative(root, real)
+    if (realRel !== '' && (realRel === '..' || realRel.startsWith(`..${sep}`) || isAbsolute(realRel))) {
       throw new Error('That path is outside the open folder.')
     }
+    return target
   }
 
   private toRelative(target: string): string {
@@ -155,10 +173,9 @@ export class ProjectFiles {
 
   /** Lists one folder, folders first, then files, both sorted by name. */
   async list(relativePath: string, includeIgnored: boolean): Promise<ProjectEntry[]> {
-    const dir = this.resolveInside(relativePath, true)
+    const dir = await this.resolveInside(relativePath, true)
 
     try {
-      await this.assertRealInside(dir)
       const dirents = await readdir(dir, { withFileTypes: true })
       const entries: ProjectEntry[] = []
 
@@ -195,11 +212,10 @@ export class ProjectFiles {
 
   /** Reads a text file, with guards for large files, binaries, and non-UTF-8 text. */
   async readFile(relativePath: string): Promise<OpenedFile> {
-    const target = this.resolveInside(relativePath, false)
+    const target = await this.resolveInside(relativePath, false)
     const name = this.displayName(relativePath)
 
     try {
-      await this.assertRealInside(target)
       const info = await stat(target)
       if (!info.isFile()) throw new Error('That is a folder, not a file.')
 
@@ -234,14 +250,13 @@ export class ProjectFiles {
 
   /** Writes editor text to an existing file and returns its new size on disk. */
   async writeFile(relativePath: string, content: string): Promise<SavedFile> {
-    const target = this.resolveInside(relativePath, false)
+    const target = await this.resolveInside(relativePath, false)
     const name = this.displayName(relativePath)
     if (content.length > MAX_SAVE_LENGTH) {
       throw new Error('The file is too large to save from the editor.')
     }
 
     try {
-      await this.assertRealInside(target)
       const info = await stat(target)
       if (!info.isFile()) throw new Error('That is a folder, not a file.')
 
@@ -259,7 +274,7 @@ export class ProjectFiles {
    * folder already exists inside the open folder.
    */
   async previewWrite(relativePath: string, content: string): Promise<ApplyPreview> {
-    const target = this.resolveInside(relativePath, false)
+    const target = await this.resolveInside(relativePath, false)
     const name = this.displayName(relativePath)
     const normalized = this.toRelative(target)
     if (content.length > MAX_SAVE_LENGTH) {
@@ -273,7 +288,6 @@ export class ProjectFiles {
       const info = await lstat(target)
       exists = true
       if (!info.isFile() && !info.isSymbolicLink()) throw new Error('That is a folder, not a file.')
-      await this.assertRealInside(target)
       const real = await stat(target)
       if (!real.isFile()) throw new Error('That is a folder, not a file.')
       if (!isEditableFileSize(real.size)) {
@@ -298,15 +312,13 @@ export class ProjectFiles {
 
     if (missing) {
       const parent = dirname(target)
-      const parentName = this.displayName(dirname(relativePath) === '.' ? '' : dirname(relativePath)) || 'folder'
+      const parentRelative = dirname(relativePath) === '.' ? '' : dirname(relativePath)
+      const parentName = this.displayName(parentRelative) || 'folder'
       try {
-        await this.assertRealInside(parent)
+        await this.resolveInside(parentRelative, true)
         const parentInfo = await stat(parent)
         if (!parentInfo.isDirectory()) throw new Error(`"${parentName}" is not a folder.`)
       } catch (error) {
-        if (isFsError(error) && error.code === 'ENOENT') {
-          throw new Error(`The folder for "${name}" does not exist. Create it in the explorer first.`, { cause: error })
-        }
         rethrow(error, parentName)
       }
     }
@@ -324,7 +336,7 @@ export class ProjectFiles {
 
   /** Writes AI-supplied text to an existing file or creates a new file inside the open folder. */
   async applyWrite(relativePath: string, content: string): Promise<SavedFile> {
-    const target = this.resolveInside(relativePath, false)
+    const target = await this.resolveInside(relativePath, false)
     const name = this.displayName(relativePath)
     if (content.length > MAX_SAVE_LENGTH) {
       throw new Error('The code is too large to write from the chat.')
@@ -332,23 +344,20 @@ export class ProjectFiles {
 
     try {
       if (await pathExists(target)) {
-        await this.assertRealInside(target)
         const info = await stat(target)
         if (!info.isFile()) throw new Error('That is a folder, not a file.')
         await writeFile(target, content, 'utf8')
       } else {
         const parent = dirname(target)
-        const parentName = this.displayName(dirname(relativePath) === '.' ? '' : dirname(relativePath)) || 'folder'
+        const parentRelative = dirname(relativePath) === '.' ? '' : dirname(relativePath)
+        const parentName = this.displayName(parentRelative) || 'folder'
         try {
-          await this.assertRealInside(parent)
+          await this.resolveInside(parentRelative, true)
+          const parentInfo = await stat(parent)
+          if (!parentInfo.isDirectory()) throw new Error(`"${parentName}" is not a folder.`)
         } catch (error) {
-          if (isFsError(error) && error.code === 'ENOENT') {
-            throw new Error(`The folder for "${name}" does not exist. Create it in the explorer first.`, { cause: error })
-          }
           rethrow(error, parentName)
         }
-        const parentInfo = await stat(parent)
-        if (!parentInfo.isDirectory()) throw new Error(`"${parentName}" is not a folder.`)
         await writeFile(target, content, { encoding: 'utf8', flag: 'wx' })
       }
       const saved = await stat(target)
@@ -364,9 +373,8 @@ export class ProjectFiles {
     if (nameError) throw new Error(nameError)
     const name = rawName.trim()
 
-    const parent = this.resolveInside(parentRelative, true)
+    const parent = await this.resolveInside(parentRelative, true)
     try {
-      await this.assertRealInside(parent)
       const info = await stat(parent)
       if (!info.isDirectory()) throw new Error('You can only create files inside a folder.')
 
@@ -387,9 +395,8 @@ export class ProjectFiles {
     if (nameError) throw new Error(nameError)
     const name = rawName.trim()
 
-    const parent = this.resolveInside(parentRelative, true)
+    const parent = await this.resolveInside(parentRelative, true)
     try {
-      await this.assertRealInside(parent)
       const info = await stat(parent)
       if (!info.isDirectory()) throw new Error('You can only create folders inside a folder.')
 
@@ -410,10 +417,9 @@ export class ProjectFiles {
     if (nameError) throw new Error(nameError)
     const newName = rawName.trim()
 
-    const target = this.resolveInside(relativePath, false)
+    const target = await this.resolveInside(relativePath, false)
     const currentName = basename(target)
     try {
-      await this.assertRealInside(target)
       if (!(await pathExists(target))) {
         throw new Error(`"${currentName}" no longer exists. Refresh the explorer and try again.`)
       }
@@ -434,11 +440,10 @@ export class ProjectFiles {
 
   /** Deletes a file, or a folder and everything inside it. */
   async remove(relativePath: string): Promise<void> {
-    const target = this.resolveInside(relativePath, false)
+    const target = await this.resolveInside(relativePath, false)
     const name = this.displayName(relativePath)
 
     try {
-      await this.assertRealInside(target)
       await rm(target, { recursive: true, force: false })
     } catch (error) {
       rethrow(error, name)

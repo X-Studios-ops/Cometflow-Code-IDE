@@ -57,7 +57,7 @@ export class SecurityService {
     let command = 'npm audit --json'
     if (hasLockfile('pnpm-lock.yaml')) command = 'pnpm audit --json'
     else if (hasLockfile('yarn.lock')) command = 'yarn audit --json'
-    else if (hasLockfile('bun.lockb')) command = 'bun audit'
+    else if (hasLockfile('bun.lockb') || hasLockfile('bun.lock')) command = 'bun audit'
     try {
       const output = execSync(command, { cwd: root, encoding: 'utf8', timeout: 60000, windowsHide: true })
       return { command, output }
