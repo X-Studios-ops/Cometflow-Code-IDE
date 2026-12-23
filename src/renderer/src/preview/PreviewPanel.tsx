@@ -491,6 +491,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
               <iframe
                 ref={webviewRef}
                 src={url}
+                title="Preview"
                 className={`preview-panel__frame ${widthClass}`}
               />
             )

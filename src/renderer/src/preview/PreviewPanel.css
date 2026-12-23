@@ -92,6 +92,7 @@
   align-items: stretch;
   justify-content: center;
   background: var(--surface-muted);
+  background: var(--surface-muted);
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
@@ -206,6 +207,7 @@
 }
 
 .preview-panel__markdown {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;

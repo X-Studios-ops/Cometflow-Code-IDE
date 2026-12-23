@@ -18,6 +18,11 @@ describe('PreviewPanel', () => {
     expect(html).toContain('Hello')
   })
 
+  it('renders Markdown inside the preview frame wrapper', () => {
+    const html = renderToStaticMarkup(<PreviewPanel markdownContent={'# Hello'} />)
+    expect(html).toContain('<div class="preview-panel__frame-wrap"><div class="preview-panel__markdown">')
+  })
+
   it('renders the reopen affordance only when a saved target is present via state is not testable; panel renders empty state', () => {
     const html = renderToStaticMarkup(<PreviewPanel />)
     expect(html).toContain('No preview yet')
