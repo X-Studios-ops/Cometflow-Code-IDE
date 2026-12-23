@@ -1,0 +1,35 @@
+name: Regenerate lockfile (temporary)
+
+on:
+  push:
+    branches:
+      - fix/audit-2a-lockfile
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/audit-2a-lockfile
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Regenerate package-lock.json
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Commit the lockfile
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "Regenerate package-lock.json from package.json"
+          git push
