@@ -1,7 +1,7 @@
 import { constants, type Stats } from 'node:fs'
-import { access, readFile, stat, writeFile } from 'node:fs/promises'
+import { access, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type {
   GitBranch,
   GitChange,
@@ -38,6 +38,7 @@ import {
 } from '@shared/git'
 import { AskpassHelper } from './askpass'
 import { GitMissingError, GitRunner, GitTimeoutError, type GitRunResult } from './git-runner'
+import { isContainedPath, normalizeRealPath } from '../security/path-containment'
 
 export const GIT_MISSING_MESSAGE = `Git is not installed or not found on PATH. Install Git from ${GIT_DOWNLOAD_URL}, then try again.`
 
@@ -194,16 +195,57 @@ export class GitService {
     }
   }
 
+  /**
+   * Resolves a repo-relative path and refuses symlinks/junctions that leave the
+   * repository. A missing leaf is checked against its nearest existing parent.
+   * Returns the real path when the leaf exists, or the resolved target otherwise.
+   */
+  private async safeRepoPath(root: string, relativePath: string): Promise<string> {
+    const target = resolve(root, relativePath)
+    const rel = relative(root, target)
+    if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+      throw new Error('The file path is not valid.')
+    }
+    let realRoot: string
+    try {
+      realRoot = normalizeRealPath(await realpath(root))
+    } catch {
+      throw new Error('The repository folder no longer exists.')
+    }
+    let current = target
+    let real: string | null = null
+    while (true) {
+      try {
+        real = normalizeRealPath(await realpath(current))
+        break
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          const parent = dirname(current)
+          if (parent === current) break
+          current = parent
+          continue
+        }
+        throw new Error('The file path is outside the open folder.', { cause: error })
+      }
+    }
+    if (real === null || !isContainedPath(realRoot, real)) {
+      throw new Error('The file path is outside the open folder.')
+    }
+    return current === target ? real : target
+  }
+
   private async readWorkingFile(root: string, relativePath: string): Promise<string> {
     try {
-      return await readFile(join(root, relativePath), 'utf8')
+      const target = await this.safeRepoPath(root, relativePath)
+      return await readFile(target, 'utf8')
     } catch {
       return ''
     }
   }
 
   private async writeWorkingFile(root: string, relativePath: string, content: string): Promise<void> {
-    await writeFile(join(root, relativePath), content, 'utf8')
+    const target = await this.safeRepoPath(root, relativePath)
+    await writeFile(target, content, 'utf8')
   }
 
   private async requireRepo(folderPath: string | null): Promise<string> {
@@ -407,11 +449,7 @@ export class GitService {
   }
 
   private async previewUntracked(root: string, path: string): Promise<GitDiffPreview> {
-    const absolute = resolve(root, path)
-    const rel = relative(root, absolute)
-    if (rel.length === 0 || rel.startsWith('..') || isAbsolute(rel)) {
-      throw new Error('The file path is not valid.')
-    }
+    const absolute = await this.safeRepoPath(root, path)
 
     const info = await stat(absolute)
     if (!info.isFile()) throw new Error('That is not a file.')
