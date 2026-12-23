@@ -8,7 +8,8 @@ const expected = [
   'command-palette.png',
   'agent-panel.png',
   'source-control.png',
-  'settings-models.png'
+  'settings-models.png',
+  'preview-markdown.png'
 ]
 
 describe('screenshot script', () => {
