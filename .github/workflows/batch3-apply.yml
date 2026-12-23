@@ -1,0 +1,24 @@
+name: Batch 3 apply patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/audit-3-windows-lsp
+      - name: Apply batch 3 renderer patch
+        run: |
+          printf '%s' 'H4sIAAAAAAAAA5VW60/bOhT/3r/iXGlaHDVNKJfx6AZsg6I7aQzEYPvAppEmTuvdxI5sh4dY//d7bOdV2HZZhYhzfJ6/80rKsgxGoznTEEdKJpGkPKWSSvtCU6aFjI4FjxMxtS+hVrcwezLrgCHPLdB488XWWhqGyWx7NqMUxmtrmxsbg9Fo9Ad2B8Ph8E9sv34No/WtYLwOQ3xsAb7T21JIDYxrKrM4oeDY/4l5mlO4H8ByAANgheW6B0mVyK/pm0qLRBRlTjU9FinNA5hVLE/79AOBOm91AIfTozcX78+/vbk4Pzk4OT59Pz2ffjucvj25+HAw/Xb8EZaQSVGA91otYknTKO5p8QajwSireKKZ4JCr8kKyc3Ea6wWpJJuA0pLxud8c0OMRAMvA3IZKx1KrzwyZvYzldBJFkef7GIWuJIeUJuj7xdm7AzQmOOXaSeUsoWTbDyUtc4SERF+iaB4AUXmsFgGILFMU47qO84r6sLsHxJFgD9bg+XN3cVnTRjD+Cru7u+BNPB/2wSqBiXv6/v+4+1Rvt5ymmhXpg9FyMGzTZrQZzM7Fe4tgAN8F45+F/FeVGKG5Clpwj2rmALRoWc5oHmt2bS8eJQwlPVMmXZ5iPq/iOT1CNpurEv/1kuXpu5KqRLJSe/ADvPJOLwQ3R17luSk7h0r0JSRa/cDa/fFd4d+t/ywKNVXaKuyw6euzVb6zE2zCcGcjGK/1qrz1r98ZxFpLBFcajNa3d4jCGc1gFyqFcWeE0xs4jstXzv2gDmOPIOat5DWjNx91jL79VrSwhkPXoCGmMqXOi0+NfI3BqnYE+FSKWU6LFfWvnGx9dfl1j1x+9QfDRkoKoQ36Kx41RMuHtGmW0UQTYgv53hChLxgmlcTZolFBQzU8S9/kuzG0sNNCroZuYQUQ/ACv5zSweRlvv8C5MxxvbwTbT0mM0fHYSavYma64qmYm8zOKpm9wuoqbEIcH1VmOJwQuFPyQxXMulGaJIoReYzi1ohH0VJnko46VGWOZQ+wn3yHT8DYN1eNv2uaXMrX+XzQV+Rno+/vgeUFrzXeRNwqLuCxpOoEHVYA2nAtpF3aIvIR0hD6QnUKmaYHSHRvECqeHQnWS6bv9CZZmMaPyJRRUKezv/aanX4I0ScZ3ZDdjzJ5yxmlPKMFpESe4aFoaTpKl2TCrbjT20BXjUdi94xgd4wz1qJRCejhFH9+vm/ubWHL0ynB4jGfCDYX1sS0+93jSVDA/LKWFSM3Mwm12KJKqQGyjlKUnJeVe0LCVGFuhJn1Q+wKTrtrMz+6uq3rIP7tHVOoy6C2dL2bpeLgClldBU0mtbGG2rimyUIuPNgXEDzrT0I7gd+h6c15hQMwURj2B8QrZON2on1P9yewy4lv8Ntd2DH7m8aTmNb9MSCAurTqe4e40D+V3MLk7esuw3nB/7zrTytgmyBqW/bo3O+GvhtfvQ1pPA8msBjtksStDs6cIlmSyoAXFHBrEsaHcOrpC5BsTyysz04ar6tBTkVe66fSmQ7HCHq3Ptn0DaL3G6mvODzU/chTLR1HycE+Tvge+/7BRLFSdnnqrJJLG9WeZRTAxH2JcO8faUgA7oFqFNeqqh3rgiD2mdj1avgfF18XtimVj3RbLxt9Pb7alG/guz84jtzxSHyPOc9wBzRok9ntnGcClqacAug4KHrK6lfhz1i5rj4V+t3xWEUc0zk2BEUe25w8xvmtzwrz9B3qq7CBWDAAA' | base64 -d | gunzip > /tmp/batch3c.patch
+          git apply --whitespace=nowarn /tmp/batch3c.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Batch 3: use encoded workspace file URIs in the editor (#3)"
+          git push
