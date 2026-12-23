@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { capHistory, classifySql, detectDevServerCommand, detectPreviewUrl, formatWebSocketFrame, maskSecret, parseApiCollections, parseRequestHistory, serializeApiCollections, serializeRequestHistory, substituteVariables, validateJson, validateYaml } from './web-tools'
+import { describe, expect, it, vi } from 'vitest'
+import { capHistory, classifySql, createReloadScheduler, detectDevServerCommand, detectPreviewUrl, formatWebSocketFrame, maskSecret, parseApiCollections, parseRequestHistory, serializeApiCollections, serializeRequestHistory, substituteVariables, validateJson, validateYaml } from './web-tools'
 
 describe('web tools', () => {
   it('validates json', () => {
@@ -40,5 +40,17 @@ describe('web tools', () => {
     const collections = [{ name: 'c', folders: [{ name: 'f', requests: history }] }]
     const parsedCollections = parseApiCollections(serializeApiCollections(collections))
     expect(parsedCollections).toHaveLength(1)
+  })
+  it('debounces reloads', () => {
+    vi.useFakeTimers()
+    const reload = vi.fn()
+    const scheduler = createReloadScheduler(reload, 50)
+    scheduler.schedule()
+    scheduler.schedule()
+    expect(reload).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(50)
+    expect(reload).toHaveBeenCalledOnce()
+    scheduler.cancel()
+    vi.useRealTimers()
   })
 })
