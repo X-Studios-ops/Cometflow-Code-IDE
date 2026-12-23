@@ -229,4 +229,73 @@ export function PreviewPanel() {
             Mobile
           </button>
         </div>
-   
+      </div>
+
+      {command && (
+        <div className="preview-panel__toolbar">
+          <span className="preview-panel__status">Command: {command}</span>
+          {hasIndex && <span className="preview-panel__status">index.html found</span>}
+        </div>
+      )}
+
+      {status === 'idle' && !url && (
+        <div className="preview-panel__empty">
+          <div className="empty-state-panel">
+            <p className="empty-state-panel__title">No preview yet</p>
+            <p className="empty-state-panel__copy">
+              Open a folder with a dev server script (npm run dev / start / preview / serve) and Preview starts it for you. Or open a folder with an index.html and Preview serves it on a local port with no terminal and no npm.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {(status !== 'idle' || url) && (
+        <div className="preview-panel__frame-wrap">
+          {url ? (
+            <webview
+              ref={webviewRef}
+              src={url}
+              className={`preview-panel__frame ${widthClass}`}
+            />
+          ) : (
+            <div className="preview-panel__status">Starting…</div>
+          )}
+        </div>
+      )}
+
+      {output && <pre className="preview-panel__output">{output}</pre>}
+
+      {screenshotPath && <p className="preview-panel__status">Screenshot saved: {screenshotPath}</p>}
+
+      <div className="preview-panel__console">
+        <div
+          className="preview-panel__console-header"
+          role="button"
+          tabIndex={0}
+          onClick={() => setConsoleOpen((value) => !value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') setConsoleOpen((value) => !value)
+          }}
+        >
+          <span>Console ({consoleEntries.length})</span>
+          <span>Errors: {errorCount}</span>
+        </div>
+        {consoleOpen && (
+          <div className="preview-panel__console-body">
+            <button type="button" className="preview-panel__button" onClick={() => setConsoleEntries([])}>
+              Clear
+            </button>
+            {consoleEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className={`preview-panel__console-line ${entry.level >= 2 ? 'preview-panel__console-line--error' : ''}`}
+              >
+                {entry.message}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
