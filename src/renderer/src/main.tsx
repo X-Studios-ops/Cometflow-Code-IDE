@@ -4,6 +4,7 @@ import '@fontsource-variable/jetbrains-mono'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@renderer/app-shell/app.css'
+import '@renderer/ui/design-system.css'
 import { App } from '@renderer/app-shell/App'
 
 const container = document.getElementById('root')
