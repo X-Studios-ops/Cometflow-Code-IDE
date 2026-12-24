@@ -2,6 +2,17 @@ import { app, BrowserWindow, clipboard, Menu, type MenuItemConstructorOptions } 
 import { join } from 'node:path'
 import { isSafeExternalUrl, openExternalSafe } from './external-links'
 
+/**
+ * Windows uses the ICO file for the taskbar and Alt-Tab. Packaged builds read
+ * it from extraResources; development reads it from the repository.
+ */
+function resolveWindowIcon(): string | undefined {
+  if (process.platform !== 'win32') return undefined
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icon.ico')
+    : join(app.getAppPath(), 'build', 'icon.ico')
+}
+
 function isDevServerUrl(url: string, devServerUrl: string | undefined): boolean {
   if (!devServerUrl) return false
   try {
@@ -88,6 +99,7 @@ function wireContextMenu(window: BrowserWindow): void {
 /** Creates the main Cometflow IDE window. */
 export function createMainWindow(): BrowserWindow {
   const isWindows = process.platform === 'win32'
+  const windowIcon = resolveWindowIcon()
 
   const window = new BrowserWindow({
     width: 1360,
@@ -97,6 +109,7 @@ export function createMainWindow(): BrowserWindow {
     show: false,
     backgroundColor: '#F3F5F7',
     title: 'Cometflow IDE',
+    ...(windowIcon ? { icon: windowIcon } : {}),
     ...(isWindows
       ? {
           titleBarStyle: 'hidden' as const,

@@ -19,8 +19,12 @@ asarUnpack:
   - "node_modules/typescript-language-server/**"
   - "node_modules/basedpyright/**"
 
+extraResources:
+  - from: build/icon.ico
+    to: icon.ico
+
 win:
-  icon: build/icon.png
+  icon: build/icon.ico
   executableName: Cometflow IDE
   target:
     - target: nsis
