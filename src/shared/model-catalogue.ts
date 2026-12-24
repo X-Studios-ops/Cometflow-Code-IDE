@@ -32,6 +32,9 @@ export const MODEL_CATALOGUE: readonly CatalogueModel[] = [
   { tag: 'codegemma:2b', label: 'CodeGemma 2B', description: 'Google code model, small footprint.', sizeBytes: 1.6 * GB, ramBytes: 4 * GB, tier: 'light', underrated: false, category: 'coding' },
   { tag: 'yi-coder:1.5b', label: 'Yi-Coder 1.5B', description: 'Underrated: strong code completion for its size.', sizeBytes: 0.9 * GB, ramBytes: 4 * GB, tier: 'light', underrated: true, category: 'underrated' },
   { tag: 'granite-code:3b', label: 'Granite Code 3B', description: 'Underrated: IBM code model, solid on small hardware.', sizeBytes: 2.0 * GB, ramBytes: 4 * GB, tier: 'light', underrated: true, category: 'underrated' },
+  { tag: 'qwen2.5-coder:0.5b', label: 'Qwen 2.5 Coder 0.5B', description: 'Tiny and very fast; good for quick edits on low-end laptops.', sizeBytes: 0.4 * GB, ramBytes: 4 * GB, tier: 'light', underrated: false, category: 'coding' },
+  { tag: 'llama3.2:3b', label: 'Llama 3.2 3B', description: 'Small general model from Meta; fast on modest hardware.', sizeBytes: 2.0 * GB, ramBytes: 4 * GB, tier: 'light', underrated: false, category: 'coding' },
+  { tag: 'starcoder2:3b', label: 'StarCoder 2 3B', description: 'Underrated: code completion and fill-in model for small machines.', sizeBytes: 1.7 * GB, ramBytes: 4 * GB, tier: 'light', underrated: true, category: 'underrated' },
 
   // Medium: 8-16 GB RAM
   { tag: 'qwen2.5-coder:7b', label: 'Qwen 2.5 Coder 7B', description: 'Strong general coding model for 8-16 GB machines.', sizeBytes: 4.7 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
@@ -40,6 +43,9 @@ export const MODEL_CATALOGUE: readonly CatalogueModel[] = [
   { tag: 'codegemma:7b', label: 'CodeGemma 7B', description: 'Google code model at medium size.', sizeBytes: 5.0 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
   { tag: 'qwen3:8b', label: 'Qwen 3 8B', description: 'General model with strong coding and reasoning.', sizeBytes: 5.2 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
   { tag: 'glm4:9b', label: 'GLM-4 9B', description: 'Underrated: strong multilingual code model.', sizeBytes: 5.5 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: true, category: 'underrated' },
+  { tag: 'gemma3:4b', label: 'Gemma 3 4B', description: 'Google small model with strong general reasoning.', sizeBytes: 3.4 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
+  { tag: 'qwen3:4b', label: 'Qwen 3 4B', description: 'Compact reasoning model with good coding skills.', sizeBytes: 2.5 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
+  { tag: 'phi4-mini', label: 'Phi-4 Mini', description: 'Underrated: tiny model with strong reasoning and tool calling.', sizeBytes: 2.5 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: true, category: 'underrated' },
 
   // Heavy: 16 GB+ RAM
   { tag: 'qwen2.5-coder:14b', label: 'Qwen 2.5 Coder 14B', description: 'High quality local coding on 16 GB+ machines.', sizeBytes: 9.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
@@ -48,7 +54,11 @@ export const MODEL_CATALOGUE: readonly CatalogueModel[] = [
   { tag: 'devstral:24b', label: 'Devstral 24B', description: 'Underrated: Mistral coding agent model.', sizeBytes: 14.0 * GB, ramBytes: 24 * GB, tier: 'heavy', underrated: true, category: 'underrated' },
   { tag: 'codestral:22b', label: 'Codestral 22B', description: 'Mistral code completion model.', sizeBytes: 13.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
   { tag: 'granite-code:20b', label: 'Granite Code 20B', description: 'IBM code model at larger size.', sizeBytes: 12.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
-  { tag: 'starcoder2:7b', label: 'StarCoder 2 7B', description: 'BigCode model, useful for infill.', sizeBytes: 4.0 * GB, ramBytes: 8 * GB, tier: 'heavy', underrated: false, category: 'coding' }
+  { tag: 'starcoder2:7b', label: 'StarCoder 2 7B', description: 'BigCode model, useful for infill.', sizeBytes: 4.0 * GB, ramBytes: 8 * GB, tier: 'heavy', underrated: false, category: 'coding' },
+  { tag: 'qwen3-coder:30b', label: 'Qwen3 Coder 30B', description: 'Alibaba agentic coding model with a 256K context window.', sizeBytes: 19.0 * GB, ramBytes: 32 * GB, tier: 'heavy', underrated: false, category: 'coding' },
+  { tag: 'gpt-oss:20b', label: 'GPT-OSS 20B', description: 'OpenAI open-weight model with strong reasoning for 16 GB+ machines.', sizeBytes: 14.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
+  { tag: 'glm-4.7-flash:q4_K_M', label: 'GLM-4.7 Flash', description: 'Underrated: fast 30B mixture-of-experts model with a 198K context window.', sizeBytes: 19.0 * GB, ramBytes: 32 * GB, tier: 'heavy', underrated: true, category: 'underrated' },
+  { tag: 'mistral-small:24b', label: 'Mistral Small 24B', description: 'Mistral model for everyday coding and chat.', sizeBytes: 14.0 * GB, ramBytes: 24 * GB, tier: 'heavy', underrated: false, category: 'coding' }
 ]
 
 export function groupCatalogueByTier(entries: readonly CatalogueModel[]): Record<RamTier, CatalogueModel[]> {
