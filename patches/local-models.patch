@@ -1,0 +1,684 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 26b6f62..cd29f24 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,16 @@
+ 
+ All notable changes to Cometflow IDE are listed here.
+ 
++## 2.2.0 - 2026-12-24
++
++- Added 10 verified Ollama local coding models to the curated catalogue (28 total).
++- New "Best for your device" card in the Models panel with a ranked, unit-tested model advisor.
++- The advisor scores RAM fit, GPU memory bonus, free disk with a 1 GB margin, and CPU cores as a tie-breaker.
++- Handles unknown hardware values safely and shows an empty state when no model fits.
++- Added unit tests for the scoring function and the card logic.
++- Added the `best-model-card.png` screenshot and README documentation.
++- Version bump to 2.2.0. No dependency changes.
++
+ ## 2.0.3 - 2026-12-22
+ 
+ - Security and release hardening: symlink-safe security scan, lockfile-aware audit, lint and test gates in the Windows build.
+diff --git a/README.md b/README.md
+index 353d551..f633902 100644
+--- a/README.md
++++ b/README.md
+@@ -71,6 +71,9 @@ Security view scanning the workspace.
+ ![Models panel](docs/screenshots/settings-models.png)
+ Models panel with installed models, selected model, and hardware badges.
+ 
++![Best model card](docs/screenshots/best-model-card.png)
++The "Best for your device" card with a one-line reason and a use button.
++
+ ![Source control panel](docs/screenshots/source-control.png)
+ Source control panel with changes and branches.
+ 
+@@ -173,7 +176,8 @@ Open **Models** (the chip icon) in the activity bar. Ollama is not bundled; Come
+ 
+ - **Detection:** shows whether Ollama is running, whether the `ollama` command is on PATH, the server version, and the server address. When it is missing or offline, the panel shows the download link (https://ollama.com/download) and a **Retry** button.
+ - **Installed models:** name, size, parameter size, family, and modified time. Actions: **Use** (makes it the chat model, keeping chat context on switch), **Details**, and **Delete** (with confirm).
+-- **Curated catalogue:** 17 free coding models grouped by RAM need (Light 4-8 GB, Medium 8-16 GB, Heavy 16 GB+). Filter by All, Coding, Underrated, or Installed, and search by name. A few picks are marked **Underrated**.
++- **Curated catalogue:** 28 free coding models grouped by RAM need (Light 4-8 GB, Medium 8-16 GB, Heavy 16 GB+). Filter by All, Coding, Underrated, or Installed, and search by name. A few picks are marked **Underrated**.
++- **Best for your device:** a card at the top of the Models panel reads your RAM, GPU memory, free disk, and CPU cores, then picks the best catalogue model that fits. It shows the model label, download size, RAM tier, a one-line plain-English reason, and a **Use this model** button. The button selects an installed model, or pulls it with the normal install flow. If no model fits, the card shows a short empty-state message.
+ - **One-click pull:** streams real progress (status, bytes, percent), supports cancel, and reports disk-full or network errors honestly. A free-text field lets you pull any tag not in the catalogue.
+ - **Hardware hint:** shows total system RAM and which tier fits.
+ - Pulling runs in the main process and never blocks the editor UI.
+diff --git a/docs/releases/v2.2.0.md b/docs/releases/v2.2.0.md
+new file mode 100644
+index 0000000..ca5634a
+--- /dev/null
++++ b/docs/releases/v2.2.0.md
+@@ -0,0 +1,19 @@
++Cometflow IDE v2.2.0
++
++Changes since v2.1.2:
++
++Local models:
++- Added 10 verified Ollama coding models to the curated catalogue:
++  qwen2.5-coder:0.5b, llama3.2:3b, starcoder2:3b, gemma3:4b, qwen3:4b,
++  phi4-mini, qwen3-coder:30b, gpt-oss:20b, glm-4.7-flash:q4_K_M and
++  mistral-small:24b. Sizes match the Ollama library.
++- The catalogue now has 28 free coding models.
++- New "Best for your device" card in the Models panel. It reads total RAM,
++  GPU memory, free disk space and CPU cores, then ranks every catalogue model.
++  The card shows the top pick that fits, its download size, RAM tier, a short
++  plain-English reason, and a "Use this model" button that selects an installed
++  model or starts the normal Ollama pull.
++- If no model fits, the card shows an empty-state message.
++- Unknown hardware values are handled safely and never cause an error.
++
++Version bump to 2.2.0. No dependency changes.
+diff --git a/package-lock.json b/package-lock.json
+index 4df8b7a..03c6427 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "cometflow-ide",
+-  "version": "2.1.1",
++  "version": "2.2.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "cometflow-ide",
+-      "version": "2.1.1",
++      "version": "2.2.0",
+       "license": "MIT",
+       "dependencies": {
+         "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+diff --git a/package.json b/package.json
+index ae078f5..b6d831d 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "cometflow-ide",
+   "productName": "Cometflow IDE",
+-  "version": "2.1.2",
++  "version": "2.2.0",
+   "description": "An open-source, local-first AI development workspace for Windows.",
+   "main": "./out/main/index.js",
+   "author": "X Studios Ops",
+diff --git a/scripts/mock-bridge.js b/scripts/mock-bridge.js
+index cf42a9e..3ce4719 100644
+--- a/scripts/mock-bridge.js
++++ b/scripts/mock-bridge.js
+@@ -108,7 +108,7 @@ const modelsFixture = {
+ }
+ window.cometflow = {
+   platform: 'linux',
+-  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '2.1.2', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
++  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '2.2.0', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
+   clipboard: { writeText: async () => undefined },
+   settings: { get: async () => ({ appTheme: 'light', editorTheme: 'light', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true, snippets: [], keybindings: {}, aiAutoContext: true, chatCompression: true, lowMemoryMode: false, taskModels: {}, projectProfiles: {}, deployProviders: [] }), save: async (s) => s },
+   workspace: { load: async () => ({ threads: [], activeThreadId: null }), save: async () => undefined },
+diff --git a/scripts/screenshots.mjs b/scripts/screenshots.mjs
+index 825acaf..3437e05 100644
+--- a/scripts/screenshots.mjs
++++ b/scripts/screenshots.mjs
+@@ -195,6 +195,15 @@ await shoot('settings-models.png', async (page) => {
+   }
+ }, 'light', ['.models-view', '.models-row--selected', '.models-card'])
+ 
++// 6b. best-model-card.png (light theme)
++await shoot('best-model-card.png', async (page) => {
++  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
++  await page.waitForSelector('.models-best__card', { timeout: 10000 })
++  const text = await page.locator('.models-best__card').innerText()
++  if (!/best for your device/i.test(text)) throw new Error('best-model-card: heading is missing')
++  if (!/use this model/i.test(text)) throw new Error('best-model-card: Use this model button is missing')
++}, 'light', ['.models-best', '.models-best__card'], '.models-best')
++
+ // 7. tools.png (light theme)
+ await shoot('tools.png', async (page) => {
+   await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()
+diff --git a/src/main/ipc/register-ipc.updates.test.ts b/src/main/ipc/register-ipc.updates.test.ts
+index da1dded..0e6c004 100644
+--- a/src/main/ipc/register-ipc.updates.test.ts
++++ b/src/main/ipc/register-ipc.updates.test.ts
+@@ -4,7 +4,7 @@ const { handlers, electron } = vi.hoisted(() => {
+   const handlers = new Map<string, (...args: unknown[]) => unknown>()
+   const electron = {
+     ipcMain: { handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) => handlers.set(channel, handler)) },
+-    app: { getVersion: () => '2.1.2', getPath: () => '/tmp' },
++    app: { getVersion: () => '2.2.0', getPath: () => '/tmp' },
+     shell: { openPath: vi.fn(), openExternal: vi.fn() },
+     clipboard: { writeText: vi.fn() },
+     dialog: { showOpenDialog: vi.fn() },
+diff --git a/src/renderer/src/models/ModelsPanel.tsx b/src/renderer/src/models/ModelsPanel.tsx
+index b2793fe..5b36482 100644
+--- a/src/renderer/src/models/ModelsPanel.tsx
++++ b/src/renderer/src/models/ModelsPanel.tsx
+@@ -12,6 +12,7 @@ import {
+ } from 'lucide-react'
+ import type { AppSettings, LocalModel } from '@shared/contracts'
+ import { MODEL_CATALOGUE, filterCatalogue, groupCatalogueByTier, type CatalogueFilter } from '@shared/model-catalogue'
++import { bestModelPick } from '@shared/model-recommend'
+ import { formatBytes } from '@shared/models'
+ import { formatRam, ramTier, ramTierLabel } from '@shared/ram'
+ import { estimateFit } from '@shared/providers'
+@@ -52,7 +53,12 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
+   const [pullName, setPullName] = useState('')
+   const [details, setDetails] = useState<LocalModel | null>(null)
+   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+-  const [hardware, setHardware] = useState<{ totalRamBytes: number | null; vramBytes: number | null } | null>(null)
++  const [hardware, setHardware] = useState<{
++    totalRamBytes: number | null
++    vramBytes: number | null
++    freeDiskBytes: number | null
++    cpuCores: number | null
++  } | null>(null)
+ 
+   useEffect(() => {
+     void window.cometflow.hardware.detect().then(setHardware)
+@@ -67,6 +73,18 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
+   const totalRam = catalog?.totalRamBytes ?? 0
+   const tier = ramTier(totalRam)
+   const installedCatalogue = filterCatalogue(MODEL_CATALOGUE, installedNames, { filter, query })
++  const bestPick = hardware
++    ? bestModelPick(
++        MODEL_CATALOGUE,
++        {
++          totalRamBytes: hardware.totalRamBytes,
++          vramBytes: hardware.vramBytes,
++          freeDiskBytes: hardware.freeDiskBytes,
++          cpuCores: hardware.cpuCores
++        },
++        installedNames
++      )
++    : null
+ 
+   const grouped = useMemoGroups(installedNames, filter, query)
+ 
+@@ -230,6 +248,51 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
+           </section>
+         )}
+ 
++        <section className="models-best" aria-label="Best model for your device">
++          <h3 className="models-section__title">Best for your device</h3>
++          {bestPick ? (
++            <article className="models-best__card">
++              <div className="models-best__info">
++                <div className="models-best__title">
++                  <span className="models-best__eyebrow">Best for your device</span>
++                  <strong>{bestPick.label}</strong>
++                  <code className="models-card__tag">{bestPick.tag}</code>
++                </div>
++                <p className="models-best__reason">{bestPick.reason}</p>
++                <dl className="models-card__meta">
++                  <div>
++                    <dt>Download</dt>
++                    <dd>{formatBytes(bestPick.sizeBytes)}</dd>
++                  </div>
++                  <div>
++                    <dt>Tier</dt>
++                    <dd>{bestPick.tierLabel}</dd>
++                  </div>
++                </dl>
++              </div>
++              <button
++                type="button"
++                className="btn btn--primary btn--small"
++                disabled={
++                  models.pull?.running === true ||
++                  (bestPick.action === 'use' && bestPick.tag === selectedModel)
++                }
++                onClick={() => {
++                  if (bestPick.action === 'use') onSelectModel(bestPick.tag)
++                  else void models.pullModel(bestPick.tag)
++                }}
++              >
++                <Download size={13} aria-hidden="true" />
++                {bestPick.action === 'use' && bestPick.tag === selectedModel ? 'In use' : 'Use this model'}
++              </button>
++            </article>
++          ) : (
++            <p className="models-best__empty">
++              No catalogue model fits this computer right now. Free some disk space, or pull a smaller model below.
++            </p>
++          )}
++        </section>
++
+         <section className="models-installed" aria-label="Installed models">
+           <h3 className="models-section__title">Installed models</h3>
+           {online && (catalog?.models.length ?? 0) === 0 && (
+diff --git a/src/renderer/src/models/models.css b/src/renderer/src/models/models.css
+index bbd25b9..7083aad 100644
+--- a/src/renderer/src/models/models.css
++++ b/src/renderer/src/models/models.css
+@@ -72,6 +72,75 @@
+   background: var(--ed-bg);
+ }
+ 
++.models-best {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-2);
++}
++
++.models-best__card {
++  display: flex;
++  align-items: flex-end;
++  justify-content: space-between;
++  gap: var(--space-3);
++  padding: var(--space-3);
++  border: 1px solid var(--accent-soft);
++  border-radius: 14px;
++  background: var(--accent-tint);
++}
++
++.models-best__info {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-2);
++  min-width: 0;
++}
++
++.models-best__title {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: baseline;
++  gap: var(--space-2);
++}
++
++.models-best__title strong {
++  color: var(--ed-ink);
++  font-size: var(--text-md);
++  font-weight: 680;
++}
++
++.models-best__eyebrow {
++  padding: 1px 7px;
++  border-radius: 999px;
++  background: rgba(255, 90, 42, 0.16);
++  color: #a32f0b;
++  font-size: var(--text-2xs);
++  font-weight: 700;
++  text-transform: uppercase;
++  letter-spacing: 0.04em;
++}
++
++.editor-shell--dark .models-best__eyebrow {
++  color: #ff9a7a;
++}
++
++.models-best__reason {
++  margin: 0;
++  color: var(--ed-ink-soft);
++  font-size: var(--text-sm);
++  line-height: 1.45;
++}
++
++.models-best__empty {
++  margin: 0;
++  padding: var(--space-3);
++  border: 1px dashed var(--ed-border);
++  border-radius: 12px;
++  color: var(--ed-muted);
++  font-size: var(--text-sm);
++  line-height: 1.45;
++}
++
+ .models-status {
+   display: flex;
+   flex-direction: column;
+diff --git a/src/shared/model-catalogue.ts b/src/shared/model-catalogue.ts
+index 5f3de36..d56292d 100644
+--- a/src/shared/model-catalogue.ts
++++ b/src/shared/model-catalogue.ts
+@@ -32,6 +32,9 @@ export const MODEL_CATALOGUE: readonly CatalogueModel[] = [
+   { tag: 'codegemma:2b', label: 'CodeGemma 2B', description: 'Google code model, small footprint.', sizeBytes: 1.6 * GB, ramBytes: 4 * GB, tier: 'light', underrated: false, category: 'coding' },
+   { tag: 'yi-coder:1.5b', label: 'Yi-Coder 1.5B', description: 'Underrated: strong code completion for its size.', sizeBytes: 0.9 * GB, ramBytes: 4 * GB, tier: 'light', underrated: true, category: 'underrated' },
+   { tag: 'granite-code:3b', label: 'Granite Code 3B', description: 'Underrated: IBM code model, solid on small hardware.', sizeBytes: 2.0 * GB, ramBytes: 4 * GB, tier: 'light', underrated: true, category: 'underrated' },
++  { tag: 'qwen2.5-coder:0.5b', label: 'Qwen 2.5 Coder 0.5B', description: 'Tiny and very fast; good for quick edits on low-end laptops.', sizeBytes: 0.4 * GB, ramBytes: 4 * GB, tier: 'light', underrated: false, category: 'coding' },
++  { tag: 'llama3.2:3b', label: 'Llama 3.2 3B', description: 'Small general model from Meta; fast on modest hardware.', sizeBytes: 2.0 * GB, ramBytes: 4 * GB, tier: 'light', underrated: false, category: 'coding' },
++  { tag: 'starcoder2:3b', label: 'StarCoder 2 3B', description: 'Underrated: code completion and fill-in model for small machines.', sizeBytes: 1.7 * GB, ramBytes: 4 * GB, tier: 'light', underrated: true, category: 'underrated' },
+ 
+   // Medium: 8-16 GB RAM
+   { tag: 'qwen2.5-coder:7b', label: 'Qwen 2.5 Coder 7B', description: 'Strong general coding model for 8-16 GB machines.', sizeBytes: 4.7 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
+@@ -40,6 +43,9 @@ export const MODEL_CATALOGUE: readonly CatalogueModel[] = [
+   { tag: 'codegemma:7b', label: 'CodeGemma 7B', description: 'Google code model at medium size.', sizeBytes: 5.0 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
+   { tag: 'qwen3:8b', label: 'Qwen 3 8B', description: 'General model with strong coding and reasoning.', sizeBytes: 5.2 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
+   { tag: 'glm4:9b', label: 'GLM-4 9B', description: 'Underrated: strong multilingual code model.', sizeBytes: 5.5 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: true, category: 'underrated' },
++  { tag: 'gemma3:4b', label: 'Gemma 3 4B', description: 'Google small model with strong general reasoning.', sizeBytes: 3.4 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
++  { tag: 'qwen3:4b', label: 'Qwen 3 4B', description: 'Compact reasoning model with good coding skills.', sizeBytes: 2.5 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: false, category: 'coding' },
++  { tag: 'phi4-mini', label: 'Phi-4 Mini', description: 'Underrated: tiny model with strong reasoning and tool calling.', sizeBytes: 2.5 * GB, ramBytes: 8 * GB, tier: 'medium', underrated: true, category: 'underrated' },
+ 
+   // Heavy: 16 GB+ RAM
+   { tag: 'qwen2.5-coder:14b', label: 'Qwen 2.5 Coder 14B', description: 'High quality local coding on 16 GB+ machines.', sizeBytes: 9.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
+@@ -48,7 +54,11 @@ export const MODEL_CATALOGUE: readonly CatalogueModel[] = [
+   { tag: 'devstral:24b', label: 'Devstral 24B', description: 'Underrated: Mistral coding agent model.', sizeBytes: 14.0 * GB, ramBytes: 24 * GB, tier: 'heavy', underrated: true, category: 'underrated' },
+   { tag: 'codestral:22b', label: 'Codestral 22B', description: 'Mistral code completion model.', sizeBytes: 13.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
+   { tag: 'granite-code:20b', label: 'Granite Code 20B', description: 'IBM code model at larger size.', sizeBytes: 12.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
+-  { tag: 'starcoder2:7b', label: 'StarCoder 2 7B', description: 'BigCode model, useful for infill.', sizeBytes: 4.0 * GB, ramBytes: 8 * GB, tier: 'heavy', underrated: false, category: 'coding' }
++  { tag: 'starcoder2:7b', label: 'StarCoder 2 7B', description: 'BigCode model, useful for infill.', sizeBytes: 4.0 * GB, ramBytes: 8 * GB, tier: 'heavy', underrated: false, category: 'coding' },
++  { tag: 'qwen3-coder:30b', label: 'Qwen3 Coder 30B', description: 'Alibaba agentic coding model with a 256K context window.', sizeBytes: 19.0 * GB, ramBytes: 32 * GB, tier: 'heavy', underrated: false, category: 'coding' },
++  { tag: 'gpt-oss:20b', label: 'GPT-OSS 20B', description: 'OpenAI open-weight model with strong reasoning for 16 GB+ machines.', sizeBytes: 14.0 * GB, ramBytes: 16 * GB, tier: 'heavy', underrated: false, category: 'coding' },
++  { tag: 'glm-4.7-flash:q4_K_M', label: 'GLM-4.7 Flash', description: 'Underrated: fast 30B mixture-of-experts model with a 198K context window.', sizeBytes: 19.0 * GB, ramBytes: 32 * GB, tier: 'heavy', underrated: true, category: 'underrated' },
++  { tag: 'mistral-small:24b', label: 'Mistral Small 24B', description: 'Mistral model for everyday coding and chat.', sizeBytes: 14.0 * GB, ramBytes: 24 * GB, tier: 'heavy', underrated: false, category: 'coding' }
+ ]
+ 
+ export function groupCatalogueByTier(entries: readonly CatalogueModel[]): Record<RamTier, CatalogueModel[]> {
+diff --git a/src/shared/model-recommend.test.ts b/src/shared/model-recommend.test.ts
+new file mode 100644
+index 0000000..00302b7
+--- /dev/null
++++ b/src/shared/model-recommend.test.ts
+@@ -0,0 +1,155 @@
++import { describe, expect, it } from 'vitest'
++import { MODEL_CATALOGUE, type CatalogueModel } from './model-catalogue'
++import {
++  DISK_MARGIN_BYTES,
++  bestModelPick,
++  recommendModels,
++  type DeviceProfile
++} from './model-recommend'
++
++const GB = 1024 * 1024 * 1024
++
++function customModel(overrides: Partial<CatalogueModel>): CatalogueModel {
++  return {
++    tag: 'test:1b',
++    label: 'Test 1B',
++    description: 'Test model.',
++    sizeBytes: 2 * GB,
++    ramBytes: 4 * GB,
++    tier: 'light',
++    underrated: false,
++    category: 'coding',
++    ...overrides
++  }
++}
++
++const device: DeviceProfile = {
++  totalRamBytes: 16 * GB,
++  vramBytes: 8 * GB,
++  freeDiskBytes: 200 * GB,
++  cpuCores: 8
++}
++
++describe('recommendModels', () => {
++  it('returns a ranked list with a reason for every catalogue model', () => {
++    const ranked = recommendModels(MODEL_CATALOGUE, device)
++    expect(ranked).toHaveLength(MODEL_CATALOGUE.length)
++    for (const item of ranked) {
++      expect(item.reason.length).toBeGreaterThan(0)
++      expect(Number.isFinite(item.score)).toBe(true)
++    }
++  })
++
++  it('sorts fitting models first, from highest score to lowest', () => {
++    const ranked = recommendModels(MODEL_CATALOGUE, device)
++    const fits = ranked.filter((item) => item.fits)
++    const tooBig = ranked.filter((item) => !item.fits)
++    expect(fits.length).toBeGreaterThan(0)
++    expect(ranked.slice(0, fits.length).every((item) => item.fits)).toBe(true)
++    expect(ranked.slice(fits.length).every((item) => !item.fits)).toBe(true)
++    for (let i = 1; i < fits.length; i++) {
++      expect(fits[i - 1]!.score).toBeGreaterThanOrEqual(fits[i]!.score)
++    }
++    expect(tooBig.length).toBeGreaterThan(0)
++  })
++
++  it('rejects a model that needs more RAM than the computer has', () => {
++    const small: DeviceProfile = { ...device, totalRamBytes: 4 * GB }
++    const result = recommendModels([customModel({ tag: 'big', ramBytes: 16 * GB })], small)[0]!
++    expect(result.fits).toBe(false)
++    expect(result.reason).toMatch(/needs 16\.0 GB RAM/i)
++  })
++
++  it('requires free disk to cover the download plus a 1 GB margin', () => {
++    const model = customModel({ sizeBytes: 2 * GB })
++    const justEnough = recommendModels(
++      [model],
++      { ...device, freeDiskBytes: 2 * GB + DISK_MARGIN_BYTES }
++    )[0]!
++    const tooSmall = recommendModels(
++      [model],
++      { ...device, freeDiskBytes: 2 * GB + DISK_MARGIN_BYTES - 1 }
++    )[0]!
++    expect(justEnough.fits).toBe(true)
++    expect(tooSmall.fits).toBe(false)
++    expect(tooSmall.reason).toMatch(/free disk/i)
++  })
++
++  it('gives a VRAM bonus when the model fits in GPU memory', () => {
++    const model = customModel({ sizeBytes: 3 * GB })
++    const withGpu = recommendModels([model], { ...device, vramBytes: 8 * GB })[0]!
++    const withoutGpu = recommendModels([model], { ...device, vramBytes: null })[0]!
++    expect(withGpu.score).toBeGreaterThan(withoutGpu.score)
++    expect(withGpu.reason).toMatch(/GPU memory/i)
++  })
++
++  it('uses CPU core count only as a small tie-breaker', () => {
++    const entries = [customModel({ tag: 'a' }), customModel({ tag: 'b' })]
++    const four = recommendModels(entries, { ...device, cpuCores: 4 })
++    const sixteen = recommendModels(entries, { ...device, cpuCores: 16 })
++    const delta = sixteen[0]!.score - four[0]!.score
++    expect(delta).toBeGreaterThan(0)
++    expect(delta).toBeLessThanOrEqual(3)
++  })
++
++  it('handles null and invalid hardware values without throwing', () => {
++    const unknown: DeviceProfile = {
++      totalRamBytes: null,
++      vramBytes: null,
++      freeDiskBytes: null,
++      cpuCores: null
++    }
++    const ranked = recommendModels(MODEL_CATALOGUE, unknown)
++    expect(ranked).toHaveLength(MODEL_CATALOGUE.length)
++    expect(ranked.every((item) => item.fits)).toBe(true)
++    expect(ranked[0]!.reason).toMatch(/RAM is unknown/i)
++    expect(() =>
++      recommendModels(MODEL_CATALOGUE, {
++        totalRamBytes: Number.NaN,
++        vramBytes: Number.POSITIVE_INFINITY,
++        freeDiskBytes: -1,
++        cpuCores: 0
++      })
++    ).not.toThrow()
++  })
++})
++
++describe('bestModelPick', () => {
++  it('returns the top fitting model with tier, size and reason', () => {
++    const pick = bestModelPick(MODEL_CATALOGUE, device, new Set())
++    expect(pick).not.toBeNull()
++    expect(pick!.label.length).toBeGreaterThan(0)
++    expect(pick!.sizeBytes).toBeGreaterThan(0)
++    expect(pick!.tierLabel.length).toBeGreaterThan(0)
++    expect(pick!.reason.length).toBeGreaterThan(0)
++    expect(pick!.action).toBe('install')
++  })
++
++  it('uses the select action when the top pick is already installed', () => {
++    const pick = bestModelPick(MODEL_CATALOGUE, device, new Set())
++    const installed = new Set([pick!.tag])
++    expect(bestModelPick(MODEL_CATALOGUE, device, installed)!.action).toBe('use')
++  })
++
++  it('returns null when no model fits', () => {
++    const tiny: DeviceProfile = {
++      totalRamBytes: 1 * GB,
++      vramBytes: null,
++      freeDiskBytes: 200 * GB,
++      cpuCores: 4
++    }
++    expect(bestModelPick(MODEL_CATALOGUE, tiny, new Set())).toBeNull()
++    const noDisk: DeviceProfile = { ...device, freeDiskBytes: 100 * 1024 * 1024 }
++    expect(bestModelPick(MODEL_CATALOGUE, noDisk, new Set())).toBeNull()
++  })
++
++  it('still returns a pick when hardware is unknown', () => {
++    const pick = bestModelPick(
++      MODEL_CATALOGUE,
++      { totalRamBytes: null, vramBytes: null, freeDiskBytes: null, cpuCores: null },
++      new Set()
++    )
++    expect(pick).not.toBeNull()
++    expect(pick!.sizeBytes).toBeLessThanOrEqual(8 * GB)
++  })
++})
+diff --git a/src/shared/model-recommend.ts b/src/shared/model-recommend.ts
+new file mode 100644
+index 0000000..a0668e0
+--- /dev/null
++++ b/src/shared/model-recommend.ts
+@@ -0,0 +1,143 @@
++import type { CatalogueModel } from './model-catalogue'
++import type { RamTier } from './ram'
++import { formatRam, ramTierLabel } from './ram'
++import { formatBytes } from './models'
++
++/** Extra disk space kept free on top of the model download. */
++export const DISK_MARGIN_BYTES = 1024 * 1024 * 1024
++
++/** Hardware values that decide which local model suits a computer. */
++export interface DeviceProfile {
++  totalRamBytes: number | null
++  vramBytes: number | null
++  freeDiskBytes: number | null
++  cpuCores: number | null
++}
++
++export interface ModelRecommendation {
++  model: CatalogueModel
++  score: number
++  /** True when the model fits the known RAM and free disk space. */
++  fits: boolean
++  /** Short plain-English reason for the score. */
++  reason: string
++}
++
++export interface BestModelPick {
++  tag: string
++  label: string
++  sizeBytes: number
++  tier: RamTier
++  tierLabel: string
++  reason: string
++  action: 'use' | 'install'
++}
++
++function positiveOrNull(value: number | null | undefined): number | null {
++  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
++}
++
++function clampRatio(value: number): number {
++  if (!Number.isFinite(value) || value <= 0) return 0
++  return value >= 1 ? 1 : value
++}
++
++function scoreModel(model: CatalogueModel, profile: DeviceProfile): ModelRecommendation {
++  const ram = positiveOrNull(profile.totalRamBytes)
++  const vram = positiveOrNull(profile.vramBytes)
++  const disk = positiveOrNull(profile.freeDiskBytes)
++  const cores = positiveOrNull(profile.cpuCores)
++
++  const ramFits = ram === null || model.ramBytes <= ram
++  const diskNeeded = model.sizeBytes + DISK_MARGIN_BYTES
++  const diskFits = disk === null || disk >= diskNeeded
++
++  if (!ramFits) {
++    return {
++      model,
++      score: 0,
++      fits: false,
++      reason: `Needs ${formatRam(model.ramBytes)} RAM; this computer has ${formatRam(ram)}.`
++    }
++  }
++  if (!diskFits) {
++    return {
++      model,
++      score: 0,
++      fits: false,
++      reason: `Needs ${formatBytes(diskNeeded)} free disk; only ${formatBytes(disk)} is free.`
++    }
++  }
++
++  // Base score for fitting. A bigger model that still fits is more capable.
++  let score = 30
++  if (ram !== null) {
++    // Small RAM usage is not penalized; the largest download that fits wins.
++    score += 25 * clampRatio(model.sizeBytes / ram)
++  } else {
++    // Unknown RAM: stay conservative and prefer models that need 8 GB or less.
++    score += 15 * clampRatio(model.sizeBytes / (8 * 1024 * 1024 * 1024))
++    if (model.ramBytes <= 8 * 1024 * 1024 * 1024) score += 10
++  }
++
++  let reason: string
++  if (ram === null) {
++    reason = 'RAM is unknown, so this is a safe pick for most computers.'
++  } else if (vram !== null && vram >= model.sizeBytes) {
++    score += 15
++    reason = `Fits your ${formatRam(ram)} RAM and GPU memory.`
++  } else if (vram !== null && vram >= model.sizeBytes * 0.5) {
++    score += 5
++    reason = `Fits your ${formatRam(ram)} RAM and uses your GPU for part of it.`
++  } else {
++    reason = `Fits your ${formatRam(ram)} RAM.`
++  }
++
++  // CPU core count is a small tie-breaker only.
++  if (cores !== null) {
++    score += Math.min(cores, 16) * 0.25
++  }
++
++  return { model, score: Math.round(score * 100) / 100, fits: true, reason }
++}
++
++/** Scores every catalogue model against the device and sorts best first. */
++export function recommendModels(
++  entries: readonly CatalogueModel[],
++  profile: DeviceProfile
++): ModelRecommendation[] {
++  const safeProfile: DeviceProfile = {
++    totalRamBytes: positiveOrNull(profile?.totalRamBytes),
++    vramBytes: positiveOrNull(profile?.vramBytes),
++    freeDiskBytes: positiveOrNull(profile?.freeDiskBytes),
++    cpuCores: positiveOrNull(profile?.cpuCores)
++  }
++  return entries
++    .map((model) => scoreModel(model, safeProfile))
++    .sort((a, b) => {
++      if (a.fits !== b.fits) return a.fits ? -1 : 1
++      if (b.score !== a.score) return b.score - a.score
++      if (b.model.sizeBytes !== a.model.sizeBytes) return b.model.sizeBytes - a.model.sizeBytes
++      return a.model.tag.localeCompare(b.model.tag)
++    })
++}
++
++/** Picks the top model that fits and decides whether to use or install it. */
++export function bestModelPick(
++  entries: readonly CatalogueModel[],
++  profile: DeviceProfile,
++  installed: ReadonlySet<string>
++): BestModelPick | null {
++  const top = recommendModels(entries, profile).find((item) => item.fits)
++  if (!top) return null
++  const model = top.model
++  return {
++    tag: model.tag,
++    label: model.label,
++    sizeBytes: model.sizeBytes,
++    tier: model.tier,
++    tierLabel: ramTierLabel(model.tier),
++    reason: top.reason,
++    action: installed.has(model.tag) ? 'use' : 'install'
++  }
++}
+diff --git a/tests/screenshot-script.test.ts b/tests/screenshot-script.test.ts
+index dcc9f27..daff3ce 100644
+--- a/tests/screenshot-script.test.ts
++++ b/tests/screenshot-script.test.ts
+@@ -9,6 +9,7 @@ const expected = [
+   'agent-panel.png',
+   'source-control.png',
+   'settings-models.png',
++  'best-model-card.png',
+   'preview-markdown.png'
+ ]
+ 
