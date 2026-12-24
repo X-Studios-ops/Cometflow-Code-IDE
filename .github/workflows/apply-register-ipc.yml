@@ -1,0 +1,20 @@
+name: apply-register-ipc
+on:
+  push:
+    branches: [fix/audit-6b-timeouts]
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/audit-6b-timeouts
+      - name: Apply patch
+        run: |
+          git apply --whitespace=nowarn register-ipc.patch
+          git rm -f register-ipc.patch .github/workflows/apply-register-ipc.yml batch6b.patch .github/workflows/apply-batch6b.yml
+          git add -A
+          git -c user.name="Freebuff" -c user.email="noreply@freebuff.com" commit -m "Batch 6b: harden update check timeout"
+          git push origin HEAD:fix/audit-6b-timeouts
