@@ -260,7 +260,7 @@ export class PreviewService {
     if (!isContainedPath(realWorkspace, realFolder)) {
       throw new Error('The screenshots folder is outside the workspace.')
     }
-    const file = join(realFolder, `screenshot-${Date.now()}.png`)
+    const file = join(folder, `screenshot-${Date.now()}.png`)
     await writeFile(file, Buffer.from(base64, 'base64'))
     return file
   }
