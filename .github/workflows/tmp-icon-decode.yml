@@ -2,6 +2,9 @@ name: Temp icon decode
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/windows-icon-2.2.1
 
 permissions:
   contents: write
