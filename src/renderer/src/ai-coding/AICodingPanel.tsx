@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Copy } from 'lucide-react'
 import type { AICodingTaskType } from '@shared/contracts'
 import type { ApplyPreview } from '@shared/code-apply'
 import { extractFencedCode, replaceSelection } from '@shared/ai-coding'
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  Notice,
+  PanelHeader,
+  Select,
+  Spinner,
+  TextArea,
+  Toolbar
+} from '@renderer/ui'
 import './ai-coding.css'
 
 const TASKS: { value: AICodingTaskType; label: string }[] = [
@@ -127,7 +139,6 @@ export function AICodingPanel({ folderPath, openFilePath }: Props) {
     }
   }, [openFilePath, output, task, selection])
 
-  // Run buildPreview after output changes? The callback uses output state captured at run time; call with latest by effect.
   useEffect(() => {
     if (!streaming && output && !preview) {
       void buildPreview()
@@ -167,78 +178,84 @@ export function AICodingPanel({ folderPath, openFilePath }: Props) {
     }
   }, [backup])
 
+  const copyOutput = useCallback(() => {
+    void window.cometflow.clipboard.writeText(output)
+  }, [output])
+
+  const isError = status.toLowerCase().includes('error') || output.toLowerCase().startsWith('error')
+
   return (
-    <div className="ai-coding-panel">
-      <h2>AI coding</h2>
-      <label>
-        Task
-        <select value={task} onChange={(event) => setTask(event.target.value as AICodingTaskType)}>
+    <div className="ds-panel">
+      <PanelHeader title="AI coding" subtitle="Run a task on the current selection with your local model." />
+      <div className="ds-field">
+        <label className="ds-field__label">Task</label>
+        <Select value={task} onChange={(event) => setTask(event.target.value as AICodingTaskType)}>
           {TASKS.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>
           ))}
-        </select>
-      </label>
-      <label>
-        Model
-        <select value={model ?? ''} onChange={(event) => setModel(event.target.value || null)}>
+        </Select>
+      </div>
+      <div className="ds-field">
+        <label className="ds-field__label">Model</label>
+        <Select value={model ?? ''} onChange={(event) => setModel(event.target.value || null)}>
           <option value="">Select model</option>
           {models.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="ai-coding-panel__checkbox">
-        <input
-          type="checkbox"
-          checked={useEverywhere}
-          onChange={(event) => setUseEverywhere(event.target.checked)}
-        />
-        Use everywhere
-      </label>
-      <label>
-        Selection
-        <textarea value={selection} onChange={(event) => setSelection(event.target.value)} rows={8} />
-      </label>
-      {task === 'explain-diagnostic' && (
-        <label>
-          Diagnostic
-          <textarea value={diagnostic} onChange={(event) => setDiagnostic(event.target.value)} rows={3} />
-        </label>
-      )}
-      <div className="ai-coding-panel__actions">
-        <button type="button" onClick={() => void run()} disabled={streaming}>
-          Run
-        </button>
-        <button type="button" onClick={cancel} disabled={!streaming}>
-          Cancel
-        </button>
-        {backup && (
-          <button type="button" onClick={() => void undo()}>
-            Undo
-          </button>
-        )}
+        </Select>
       </div>
-      <pre className="ai-coding-panel__output">{output}</pre>
-      {status && <p className="ai-coding-panel__status">{status}</p>}
+      <Checkbox label="Use everywhere" checked={useEverywhere} onChange={(event) => setUseEverywhere(event.target.checked)} />
+      <TextArea label="Selection" value={selection} onChange={(event) => setSelection(event.target.value)} rows={8} />
+      {task === 'explain-diagnostic' && (
+        <TextArea label="Diagnostic" value={diagnostic} onChange={(event) => setDiagnostic(event.target.value)} rows={3} />
+      )}
+      <Toolbar>
+        <Button onClick={() => void run()} disabled={streaming} loading={streaming}>
+          Run
+        </Button>
+        <Button variant="secondary" onClick={cancel} disabled={!streaming}>
+          Cancel
+        </Button>
+        {backup && (
+          <Button variant="ghost" onClick={() => void undo()}>
+            Undo
+          </Button>
+        )}
+      </Toolbar>
+      {isError && <Notice tone="error">{status || 'Something went wrong.'}</Notice>}
+      {status && !isError && <Notice tone="ok">{status}</Notice>}
+      {!output && !streaming && (
+        <EmptyState
+          title="No run yet"
+          hint="Pick a task and a model, then press Run to see the result here."
+        />
+      )}
+      {(output || streaming) && (
+        <div className="ds-card">
+          <Toolbar>
+            <span className="ds-field__label">Result</span>
+            <Button variant="ghost" size="sm" onClick={copyOutput} disabled={!output}>
+              <Copy size={14} /> Copy
+            </Button>
+          </Toolbar>
+          <pre className="ds-textarea--mono" style={{ margin: 0, whiteSpace: 'pre-wrap', minHeight: 96 }}>
+            {output}
+            {streaming && <Spinner />}
+          </pre>
+        </div>
+      )}
       {preview && (
-        <div className="ai-coding-panel__preview">
-          <h3>Preview: {preview.path}</h3>
-          <p>
-            +{preview.preview.additions} -{preview.preview.deletions}
-          </p>
-          <pre className="ai-coding-panel__diff">{preview.preview.diff}</pre>
-          <div className="ai-coding-panel__actions">
-            <button type="button" onClick={() => void applyPreview()}>
-              Apply
-            </button>
-            <button type="button" onClick={rejectPreview}>
-              Reject
-            </button>
-          </div>
+        <div className="ds-card">
+          <PanelHeader title={`Preview: ${preview.path}`} subtitle={`+${preview.preview.additions} -${preview.preview.deletions}`} />
+          <pre className="ds-textarea--mono" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{preview.preview.diff}</pre>
+          <Toolbar>
+            <Button onClick={() => void applyPreview()}>Apply</Button>
+            <Button variant="secondary" onClick={rejectPreview}>Reject</Button>
+          </Toolbar>
         </div>
       )}
     </div>
