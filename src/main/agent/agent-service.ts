@@ -61,7 +61,7 @@ export class AgentService {
   private recoveryState: { checkpointId: string | null; summary: string } | null = null
 
   constructor(private readonly options: AgentServiceOptions) {
-    void this.loadRecovery()
+    void this.loadRecovery().catch(() => undefined)
   }
 
   private async loadRecovery(): Promise<void> {

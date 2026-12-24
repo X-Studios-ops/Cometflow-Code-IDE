@@ -200,7 +200,9 @@ if (!hasSingleInstanceLock) {
         apiClientService
       })
       openMainWindow()
-      void extensionManager.load()
+      void extensionManager.load().catch((error: unknown) => {
+        console.error('[cometflow] Failed to load extensions:', error)
+      })
 
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) openMainWindow()

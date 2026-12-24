@@ -203,14 +203,6 @@ export class PreviewService {
     this.stopWatching()
   }
 
-  async stopStatic(): Promise<void> {
-    await this.stop()
-  }
-
-  async closeStatic(): Promise<void> {
-    await this.stop()
-  }
-
   private stopChild(child: ChildProcess): void {
     const pid = child.pid
     if (process.platform !== 'win32' && typeof pid === 'number') {
@@ -274,6 +266,6 @@ export class PreviewService {
   }
 
   dispose(): void {
-    void this.stop()
+    void this.stop().catch(() => undefined)
   }
 }
