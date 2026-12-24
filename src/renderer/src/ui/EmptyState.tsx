@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import './empty-state.css'
+import './design-system.css'
 
 export interface EmptyStateAction {
   label: string
@@ -58,6 +59,32 @@ export function PanelEmptyState({
               {secondaryActionLabel}
             </button>
           )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export interface EmptyStateProps {
+  icon?: ReactNode
+  title: string
+  hint?: string
+  actionLabel?: string
+  onAction?: () => void
+}
+
+/** Design-system empty state: icon, title, hint, optional action. */
+export function EmptyState({ icon, title, hint, actionLabel, onAction }: EmptyStateProps) {
+  return (
+    <div className="ds-empty" role="status">
+      {icon && <span className="ds-empty__icon" aria-hidden="true">{icon}</span>}
+      <p className="ds-empty__title">{title}</p>
+      {hint && <p className="ds-empty__hint">{hint}</p>}
+      {actionLabel && onAction && (
+        <div className="ds-empty__actions">
+          <button type="button" className="ds-btn ds-btn--primary ds-btn--sm" onClick={onAction}>
+            {actionLabel}
+          </button>
         </div>
       )}
     </div>

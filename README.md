@@ -116,6 +116,24 @@ Preview console drawer open with log lines and an error count.
 ![Markdown preview in the Preview panel](docs/screenshots/preview-markdown.png)
 Markdown preview rendered in the Preview panel without a dev server.
 
+![AI coding panel](docs/screenshots/ai-coding.png)
+AI coding panel with task and model pickers, prompt area, and result.
+
+![Data tools](docs/screenshots/data-tools.png)
+Data tools with JSON/YAML validation and SQLite query results.
+
+![API client](docs/screenshots/api-client.png)
+API client with HTTP request, collections, profiles, and history.
+
+![Extensions](docs/screenshots/extensions.png)
+Extensions list with enable/disable switches.
+
+![Remote tools](docs/screenshots/remote-tools.png)
+Remote tools with saved hosts and connection status.
+
+![Testing](docs/screenshots/testing.png)
+Testing panel with run all and results.
+
 ## Code editor
 
 Switch to **Code** from the activity bar. Chat keeps running in the background; open tabs and the folder stay as you left them.

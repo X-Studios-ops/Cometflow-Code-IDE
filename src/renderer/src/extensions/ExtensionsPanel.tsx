@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { FolderOpen, Puzzle, RefreshCw } from 'lucide-react'
 import type { ExtensionRecord } from '@shared/extensions'
-import './extensions.css'
+import {
+  Button,
+  EmptyState,
+  Notice,
+  PanelHeader,
+  StatusPill,
+  Switch,
+  Toolbar
+} from '@renderer/ui'
 
 export function ExtensionsPanel() {
   const [records, setRecords] = useState<ExtensionRecord[]>([])
@@ -44,59 +52,70 @@ export function ExtensionsPanel() {
   }
 
   return (
-    <section className="extensions-view" aria-label="Extensions">
-      <header className="extensions-view__head">
-        <div>
-          <h2>Extensions</h2>
-          <p className="extension-card__meta">Installed plugins from your plugins folder.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn btn--small" onClick={() => void reload()}>
-            <RefreshCw size={14} aria-hidden="true" />
-            Reload
-          </button>
-          <button type="button" className="btn btn--small" onClick={() => void window.cometflow.extensions.openFolder()}>
-            <FolderOpen size={14} aria-hidden="true" />
-            Open folder
-          </button>
-        </div>
-      </header>
-
-      {error && <p className="extension-card__error" role="alert">{error}</p>}
+    <div className="ds-panel">
+      <PanelHeader
+        title="Extensions"
+        subtitle="Installed plugins from your plugins folder."
+        actions={
+          <Toolbar>
+            <Button variant="secondary" size="sm" onClick={() => void reload()}>
+              <RefreshCw size={14} /> Refresh
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void window.cometflow.extensions.openFolder()}>
+              <FolderOpen size={14} /> Open folder
+            </Button>
+          </Toolbar>
+        }
+      />
+      {error && <Notice tone="error">{error}</Notice>}
       {loading && <p>Loading…</p>}
-
-      <div className="extensions-list">
+      {!loading && records.length === 0 && !error && (
+        <EmptyState
+          icon={<Puzzle size={20} />}
+          title="No extensions installed"
+          hint="Add a plugin to your plugins folder, then refresh."
+          actionLabel="Open folder"
+          onAction={() => void window.cometflow.extensions.openFolder()}
+        />
+      )}
+      {error && records.length === 0 && (
+        <EmptyState
+          icon={<Puzzle size={20} />}
+          title="Plugins folder missing"
+          hint={error}
+          actionLabel="Open folder"
+          onAction={() => void window.cometflow.extensions.openFolder()}
+        />
+      )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         {records.map((record) => (
-          <article key={record.id} className="extension-card">
-            <div className="extension-card__head">
-              <div>
-                <div className="extension-card__title">
-                  <Puzzle size={14} aria-hidden="true" /> {record.name}
+          <div key={record.id} className="ds-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 650 }}>
+                  <Puzzle size={14} /> {record.name}
                 </div>
-                <div className="extension-card__meta">
+                <span style={{ color: 'var(--muted)', fontSize: 'var(--text-xs)' }}>
                   {record.id} · v{record.version}
-                </div>
+                </span>
               </div>
-              <label className="extension-toggle">
-                <input
-                  type="checkbox"
-                  checked={record.enabled}
-                  onChange={() => void toggle(record)}
-                />
-                {record.enabled ? 'Enabled' : 'Disabled'}
-              </label>
+              <Switch
+                label={record.enabled ? 'Enabled' : 'Disabled'}
+                checked={record.enabled}
+                onChange={() => void toggle(record)}
+              />
             </div>
-            <p className="extension-card__desc">{record.description}</p>
+            <p style={{ margin: 0, color: 'var(--muted)', fontSize: 'var(--text-base)' }}>{record.description}</p>
             {record.commands.length > 0 && (
-              <p className="extension-card__meta">
+              <p style={{ margin: 0, color: 'var(--muted)', fontSize: 'var(--text-sm)' }}>
                 Commands: {record.commands.map((command) => command.title).join(', ')}
               </p>
             )}
-            {record.error && <p className="extension-card__error">{record.error}</p>}
-          </article>
+            {record.error && <Notice tone="error">{record.error}</Notice>}
+            <StatusPill tone={record.enabled ? 'ok' : 'idle'}>{record.enabled ? 'Enabled' : 'Disabled'}</StatusPill>
+          </div>
         ))}
-        {!loading && records.length === 0 && <p>No extensions installed.</p>}
       </div>
-    </section>
+    </div>
   )
 }

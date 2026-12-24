@@ -2,6 +2,16 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 2.3.0 - 2026-12-24
+
+- Added a small design system (tokens, Button, IconButton, TextInput, TextArea, Select, Checkbox, Switch, Card, PanelHeader, Tabs, Badge/StatusPill, EmptyState, Toolbar, Notice, Spinner) under src/renderer/src/ui/.
+- Ported the AI coding, Data tools, API client, Extensions, Remote tools and Testing panels onto the design system.
+- Added keyboard focus rings, hover and active states, and visible disabled states.
+- Sidebar activity entries now use full names in their tooltips.
+- Added Vitest tests for the new components.
+- Added screenshots for the six redesigned panels.
+- Version bump to 2.3.0. No dependency changes.
+
 ## 2.2.1 - 2026-12-24
 
 - Fixed the missing Windows app icon by replacing the corrupt build/icon.png and build/icon.ico files with valid icon files.

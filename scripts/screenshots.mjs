@@ -398,6 +398,42 @@ const previewNarrowContext = await browser.newContext({ viewport: { width: 900, 
 }
 await previewNarrowContext.close()
 
+// 15. ai-coding.png (light theme)
+await shoot('ai-coding.png', async (page) => {
+  await page.locator('.activity-bar__item[aria-label="AI Coding"]').click()
+  await page.waitForSelector('.ds-panel', { timeout: 10000 })
+}, 'light', ['.ds-panel'])
+
+// 16. data-tools.png (light theme)
+await shoot('data-tools.png', async (page) => {
+  await page.locator('.activity-bar__item[aria-label="Data Tools"]').click()
+  await page.waitForSelector('.ds-panel', { timeout: 10000 })
+}, 'light', ['.ds-panel'])
+
+// 17. api-client.png (light theme)
+await shoot('api-client.png', async (page) => {
+  await page.locator('.activity-bar__item[aria-label="API Client"]').click()
+  await page.waitForSelector('.ds-panel', { timeout: 10000 })
+}, 'light', ['.ds-panel'])
+
+// 18. extensions.png (light theme)
+await shoot('extensions.png', async (page) => {
+  await page.locator('.activity-bar__item[aria-label="Extensions"]').click()
+  await page.waitForSelector('.ds-panel', { timeout: 10000 })
+}, 'light', ['.ds-panel'])
+
+// 19. remote-tools.png (light theme)
+await shoot('remote-tools.png', async (page) => {
+  await page.locator('.activity-bar__item[aria-label="Remote Tools"]').click()
+  await page.waitForSelector('.ds-panel', { timeout: 10000 })
+}, 'light', ['.ds-panel'])
+
+// 20. testing.png (light theme)
+await shoot('testing.png', async (page) => {
+  await page.locator('.activity-bar__item[aria-label="Testing"]').click()
+  await page.waitForSelector('.ds-panel', { timeout: 10000 })
+}, 'light', ['.ds-panel'])
+
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
 if (unique.size !== buffers.length) throw new Error('Screenshots are not distinct')

@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { userMessageFromError } from '@shared/errors'
 import { capHistory, detectLiteralToken, formatWebSocketFrame, maskSecret, parseApiCollections, substituteVariables } from '@shared/web-tools'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Notice,
+  PanelHeader,
+  Select,
+  StatusPill,
+  Tabs,
+  TextArea,
+  TextInput,
+  Toolbar
+} from '@renderer/ui'
 
 interface ApiRequest {
   id: string
@@ -43,6 +56,7 @@ export function ApiPanel() {
   const [wsUrl, setWsUrl] = useState('')
   const [wsFrames, setWsFrames] = useState<string[]>([])
   const [wsSocketId, setWsSocketId] = useState<string | null>(null)
+  const [wsMessage, setWsMessage] = useState('')
 
   const profileVars = (): Record<string, string> => {
     const profile = profiles.find((item) => item.name === activeProfile)
@@ -243,109 +257,142 @@ export function ApiPanel() {
     }
   }
 
-  return (
-    <section className="panel">
-      <h2>API client</h2>
-      <div className="panel__toolbar">
-        <button type="button" onClick={() => setTab('http')}>HTTP</button>
-        <button type="button" onClick={() => setTab('websocket')}>WebSocket</button>
-      </div>
+  const statusTone = status.toLowerCase().startsWith('error') ? 'error' : status ? 'ok' : 'idle'
 
-      {tab === 'http' ? (
-        <>
-          <div className="panel__toolbar">
-            <select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)}>
-              <option value="">No profile</option>
-              {profiles.map((profile) => <option key={profile.name} value={profile.name}>{profile.name}</option>)}
-            </select>
-            <button type="button" onClick={() => void addProfile()}>Add profile</button>
-            <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="Variable" />
-            <input value={newValue} onChange={(e) => setNewValue(e.target.value)} placeholder="Value" />
-            <label><input type="checkbox" checked={newSecret} onChange={(e) => setNewSecret(e.target.checked)} /> Secret</label>
-            <button type="button" onClick={() => {
-              if (!activeProfile || !newKey) return
-              void setProfileValue(activeProfile, newKey, newValue, newSecret)
-              setNewKey('')
-              setNewValue('')
-              setNewSecret(false)
-            }}>Add variable</button>
-            <button type="button" onClick={() => void saveRequest()}>Save request</button>
-          </div>
-          <div className="panel__toolbar">
-            <select value={method} onChange={(e) => setMethod(e.target.value)}>
-              {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.example.com/{{path}}" />
-            <button type="button" onClick={() => void send()}>Send</button>
-          </div>
-          <textarea value={headers} onChange={(e) => setHeaders(e.target.value)} placeholder="Header: value" />
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder='{"key":"value"}' />
-          <p>Status: {status} {time !== null ? `(${time} ms)` : ''}</p>
-          <pre className="test-output">{response}</pre>
-
-          <h3>Collections</h3>
+  const httpContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <Toolbar>
+        <Select value={activeProfile} onChange={(e) => setActiveProfile(e.target.value)} style={{ width: 160 }}>
+          <option value="">No profile</option>
+          {profiles.map((profile) => <option key={profile.name} value={profile.name}>{profile.name}</option>)}
+        </Select>
+        <Button variant="secondary" size="sm" onClick={() => void addProfile()}>Add profile</Button>
+        <TextInput value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="Variable" style={{ width: 120 }} />
+        <TextInput value={newValue} onChange={(e) => setNewValue(e.target.value)} placeholder="Value" style={{ width: 120 }} />
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <input type="checkbox" checked={newSecret} onChange={(e) => setNewSecret(e.target.checked)} /> Secret
+        </label>
+        <Button variant="secondary" size="sm" onClick={() => {
+          if (!activeProfile || !newKey) return
+          void setProfileValue(activeProfile, newKey, newValue, newSecret)
+          setNewKey('')
+          setNewValue('')
+          setNewSecret(false)
+        }}>Add variable</Button>
+        <Button variant="secondary" size="sm" onClick={() => void saveRequest()}>Save request</Button>
+      </Toolbar>
+      <Toolbar>
+        <Select value={method} onChange={(e) => setMethod(e.target.value)} style={{ width: 100 }}>
+          {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((item) => <option key={item} value={item}>{item}</option>)}
+        </Select>
+        <TextInput value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.example.com/{{path}}" style={{ flex: 1 }} />
+        <Button onClick={() => void send()}>Send</Button>
+      </Toolbar>
+      <TextArea value={headers} onChange={(e) => setHeaders(e.target.value)} rows={4} placeholder="Header: value" />
+      <TextArea value={body} onChange={(e) => setBody(e.target.value)} rows={4} placeholder='{"key":"value"}' />
+      {(status || time !== null) && (
+        <Toolbar>
+          {status && <StatusPill tone={statusTone === 'error' ? 'error' : 'ok'}>{status}</StatusPill>}
+          {time !== null && <Badge tone="idle">{time} ms</Badge>}
+        </Toolbar>
+      )}
+      <TextArea value={response} onChange={(e) => setResponse(e.target.value)} rows={8} mono readOnly />
+      <PanelHeader title="Collections" subtitle={`${collections.reduce((a, c) => a + c.folders.reduce((b, f) => b + f.requests.length, 0), 0)} saved`} />
+      {collections.length === 0 ? (
+        <EmptyState title="No collections" hint="Save a request to build a collection." />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {collections.map((collection, ci) => (
-            <div key={ci}>
+            <div key={ci} className="ds-card">
               <strong>{collection.name}</strong>
               {collection.folders.map((folder, fi) => (
                 <div key={fi}>
-                  <em>{folder.name}</em>
+                  <em style={{ color: 'var(--muted)' }}>{folder.name}</em>
                   {folder.requests.map((request, ri) => (
-                    <div key={request.id} className="panel__toolbar">
-                      <button type="button" onClick={() => loadRequest(request)}>{request.method} {request.url}</button>
-                      <button type="button" onClick={() => void deleteRequest(ci, fi, ri)}>Delete</button>
-                    </div>
+                    <Toolbar key={request.id}>
+                      <Button variant="ghost" size="sm" onClick={() => loadRequest(request)}>
+                        {request.method} {request.url}
+                      </Button>
+                      <Button variant="danger" size="sm" onClick={() => void deleteRequest(ci, fi, ri)}>Delete</Button>
+                    </Toolbar>
                   ))}
                 </div>
               ))}
             </div>
           ))}
-
-          <h3>Profiles</h3>
+        </div>
+      )}
+      <PanelHeader title="Profiles" subtitle={`${profiles.length} configured`} />
+      {profiles.length === 0 ? (
+        <EmptyState title="No profiles" hint="Add a profile to store variables and secrets." actionLabel="Add profile" onAction={() => void addProfile()} />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {profiles.map((profile) => (
-            <div key={profile.name}>
+            <div key={profile.name} className="ds-card">
               <strong>{profile.name}</strong>
-              {Object.entries(profile.values).map(([key, value]) => (
-                <span key={key}> {key}={profile.secrets.includes(key) ? maskSecret(value) : value}</span>
-              ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                {Object.entries(profile.values).map(([key, value]) => (
+                  <Badge key={key} tone={profile.secrets.includes(key) ? 'warn' : 'idle'}>
+                    {key}={profile.secrets.includes(key) ? maskSecret(value) : value}
+                  </Badge>
+                ))}
+              </div>
             </div>
           ))}
-
-          <h3>History</h3>
+        </div>
+      )}
+      <PanelHeader title="History" subtitle={`${history.length} entries`} />
+      {history.length === 0 ? (
+        <EmptyState title="No history" hint="Send a request to record history." />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {history.map((entry, index) => (
-            <button key={index} type="button" onClick={() => { setMethod(entry.method); setUrl(entry.url) }}>
+            <Button key={index} variant="ghost" size="sm" onClick={() => { setMethod(entry.method); setUrl(entry.url) }}>
               {entry.method} {entry.url} - {entry.status} ({entry.time} ms)
-            </button>
+            </Button>
           ))}
-          <button type="button" onClick={async () => {
+          <Button variant="secondary" size="sm" onClick={async () => {
             const settings = await window.cometflow.settings.get()
             await window.cometflow.settings.save({ ...settings, apiHistory: [] })
             setHistory([])
-          }}>Clear history</button>
-        </>
-      ) : (
-        <>
-          <div className="panel__toolbar">
-            <input value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} placeholder="wss://example.com/socket" />
-            <button type="button" onClick={() => void connectWs()} disabled={wsSocketId !== null}>Connect</button>
-            <button type="button" onClick={() => void disconnectWs()}>Disconnect</button>
-          </div>
-          <WsSender onSend={(message) => void sendWs(message)} />
-          <pre className="test-output">{wsFrames.join('\n')}</pre>
-        </>
+          }}>Clear history</Button>
+        </div>
       )}
-
-      <p className="field__help">Secrets are masked and stored in local settings, not workspace files.</p>
-    </section>
+      <Notice tone="info">Secrets are masked and stored in local settings, not workspace files.</Notice>
+    </div>
   )
-}
 
-function WsSender({ onSend }: { onSend: (message: string) => void }) {
-  const [message, setMessage] = useState('')
+  const wsContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <Toolbar>
+        <TextInput value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} placeholder="wss://example.com/socket" style={{ flex: 1 }} />
+        <Button onClick={() => void connectWs()} disabled={wsSocketId !== null}>Connect</Button>
+        <Button variant="secondary" onClick={() => void disconnectWs()}>Disconnect</Button>
+        <StatusPill tone={wsSocketId ? 'ok' : 'idle'}>{wsSocketId ? 'Connected' : 'Idle'}</StatusPill>
+      </Toolbar>
+      <Toolbar>
+        <TextInput value={wsMessage} onChange={(e) => setWsMessage(e.target.value)} placeholder="Message" style={{ flex: 1 }} />
+        <Button onClick={() => { void sendWs(wsMessage); setWsMessage('') }}>Send</Button>
+      </Toolbar>
+      {wsFrames.length === 0 ? (
+        <EmptyState title="No frames" hint="Connect to a socket to see frames." />
+      ) : (
+        <pre className="ds-textarea--mono" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{wsFrames.join('\n')}</pre>
+      )}
+    </div>
+  )
+
   return (
-    <div className="panel__toolbar">
-      <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Message" />
-      <button type="button" onClick={() => { onSend(message); setMessage('') }}>Send</button>
+    <div className="ds-panel">
+      <PanelHeader title="API client" subtitle="Test HTTP and WebSocket endpoints." />
+      <Tabs
+        tabs={[
+          { id: 'http', label: 'HTTP', content: httpContent },
+          { id: 'websocket', label: 'WebSocket', content: wsContent }
+        ]}
+        active={tab}
+        onChange={(value) => setTab(value as 'http' | 'websocket')}
+      />
     </div>
   )
 }
