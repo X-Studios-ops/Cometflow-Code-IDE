@@ -2,6 +2,15 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 2.2.1 - 2026-12-24
+
+- Fixed the missing Windows app icon by replacing the corrupt build/icon.png and build/icon.ico files with valid icon files.
+- The Windows window now uses build/icon.ico (shipped as an extra resource) for the taskbar and Alt-Tab.
+- win.icon in electron-builder now points at build/icon.ico.
+- Added unit tests that validate the PNG and every ICO frame.
+- The Windows build workflow now fails early if the icon files are invalid and checks that the built EXE files contain icon resources.
+- Version bump to 2.2.1. No dependency changes.
+
 ## 2.2.0 - 2026-12-24
 
 - Added 10 verified Ollama local coding models to the curated catalogue (28 total).
