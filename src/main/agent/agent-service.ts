@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { runChildProcess } from '../util/timeout'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -40,6 +40,8 @@ interface AgentServiceOptions {
   backupDir: string
 }
 
+
+const AGENT_VERIFY_TIMEOUT_MS = 30_000
 
 const AGENT_SYSTEM_PROMPT =
   'You are a coding agent inside Cometflow IDE. Read the task and the provided files. ' +
@@ -454,12 +456,16 @@ export class AgentService {
   }
 
   private async runVerification(command: string, root: string): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      execFile('sh', ['-c', command], { cwd: root }, (error) => {
-        if (error) reject(new Error(`Verification failed: ${error.message}`))
-        else resolve()
-      })
-    })
+    const result = await runChildProcess('sh', ['-c', command], { cwd: root }, AGENT_VERIFY_TIMEOUT_MS)
+    if (result.timedOut) {
+      throw new Error(`Verification timed out after ${AGENT_VERIFY_TIMEOUT_MS} ms.`)
+    }
+    if (result.error) {
+      throw new Error(`Verification failed: ${result.error.message}`)
+    }
+    if (result.code !== 0) {
+      throw new Error(`Verification failed: ${result.stderr.trim() || `exit code ${result.code}`}.`)
+    }
   }
 
   hasUndo(): boolean {
