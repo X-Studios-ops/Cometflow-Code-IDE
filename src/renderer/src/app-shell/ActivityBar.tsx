@@ -12,7 +12,6 @@ import {
   Terminal,
   TestTube
 } from 'lucide-react'
-import { Tooltip } from '@renderer/ui'
 
 export type ActivityView =
   | 'files'
@@ -52,17 +51,17 @@ export function ActivityBar({ active, onSelect }: Props) {
       {ITEMS.map((item) => {
         const Icon = item.icon
         return (
-          <Tooltip key={item.id} label={item.label}>
-            <button
-              type="button"
-              className={`activity-bar__item${active === item.id ? ' activity-bar__item--active' : ''}`}
-              onClick={() => onSelect(item.id)}
-              aria-label={item.label}
-              aria-current={active === item.id}
-            >
-              <Icon size={18} />
-            </button>
-          </Tooltip>
+          <button
+            key={item.id}
+            type="button"
+            title={item.label}
+            className={`activity-bar__item${active === item.id ? ' activity-bar__item--active' : ''}`}
+            onClick={() => onSelect(item.id)}
+            aria-label={item.label}
+            aria-current={active === item.id}
+          >
+            <Icon size={18} />
+          </button>
         )
       })}
     </nav>
