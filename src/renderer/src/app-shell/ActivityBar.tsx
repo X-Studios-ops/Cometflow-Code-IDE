@@ -1,300 +1,70 @@
-import { Bot, Bug, Clock, Cpu, Database, Files, GitBranch, Globe, Monitor, MessageSquare, Network, Package, Puzzle, Rocket, Shield, Table, TestTube, Wand2, Wrench } from 'lucide-react'
-import { CometMark } from './Brand'
-import './app.css'
+import {
+  BookOpen,
+  Brain,
+  Bug,
+  Code2,
+  Database,
+  GitBranch,
+  Globe,
+  Package,
+  Plug,
+  Settings,
+  Terminal,
+  TestTube
+} from 'lucide-react'
+import { Tooltip } from '@renderer/ui'
 
-export type WorkspaceMode = 'chat' | 'code' | 'git' | 'github' | 'packages' | 'models' | 'agent' | 'extensions' | 'deploy' | 'ai' | 'codebase' | 'debug' | 'testing' | 'preview' | 'api' | 'data' | 'tools' | 'security' | 'timemachine' | 'visualizer' | 'workflow' | 'multiagent' | 'remotetools'
+export type ActivityView =
+  | 'files'
+  | 'search'
+  | 'git'
+  | 'ai'
+  | 'terminal'
+  | 'data'
+  | 'api'
+  | 'extensions'
+  | 'remote'
+  | 'testing'
+  | 'settings'
 
-interface ActivityBarProps {
-  mode: WorkspaceMode
-  onChange: (mode: WorkspaceMode) => void
+const ITEMS: { id: ActivityView; label: string; icon: typeof Code2 }[] = [
+  { id: 'files', label: 'File Explorer', icon: Code2 },
+  { id: 'search', label: 'Search', icon: BookOpen },
+  { id: 'git', label: 'Source Control', icon: GitBranch },
+  { id: 'ai', label: 'AI Coding', icon: Brain },
+  { id: 'terminal', label: 'Terminal', icon: Terminal },
+  { id: 'data', label: 'Data Tools', icon: Database },
+  { id: 'api', label: 'API Client', icon: Globe },
+  { id: 'extensions', label: 'Extensions', icon: Plug },
+  { id: 'remote', label: 'Remote Tools', icon: Package },
+  { id: 'testing', label: 'Testing', icon: TestTube },
+  { id: 'settings', label: 'Settings', icon: Settings }
+]
+
+interface Props {
+  active: ActivityView
+  onSelect: (view: ActivityView) => void
 }
 
-/** The far-left rail: app mark and the switch between Code, Source, and Chat. */
-export function ActivityBar({ mode, onChange }: ActivityBarProps) {
-  const itemClass = (target: WorkspaceMode): string =>
-    `activity-bar__item${mode === target ? ' activity-bar__item--active' : ''}`
-
+export function ActivityBar({ active, onSelect }: Props) {
   return (
-    <nav className="activity-bar" aria-label="Workspace views">
-      <div className="activity-bar__brand">
-        <CometMark size={32} />
-      </div>
-
-      <button
-        type="button"
-        className={itemClass('code')}
-        onClick={() => onChange('code')}
-        aria-current={mode === 'code' ? 'page' : undefined}
-        title="Code"
-        aria-label="Code"
-      >
-        <Files size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Code</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('git')}
-        onClick={() => onChange('git')}
-        aria-current={mode === 'git' ? 'page' : undefined}
-        title="Source"
-        aria-label="Source"
-      >
-        <GitBranch size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Source</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('github')}
-        onClick={() => onChange('github')}
-        aria-current={mode === 'github' ? 'page' : undefined}
-        title="GitHub"
-        aria-label="GitHub"
-      >
-        <GitBranch size={20} aria-hidden="true" />
-        <span className="activity-bar__label">GitHub</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('packages')}
-        onClick={() => onChange('packages')}
-        aria-current={mode === 'packages' ? 'page' : undefined}
-        title="Packages"
-        aria-label="Packages"
-      >
-        <Package size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Packages</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('models')}
-        onClick={() => onChange('models')}
-        aria-current={mode === 'models' ? 'page' : undefined}
-        title="Models"
-        aria-label="Models"
-      >
-        <Cpu size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Models</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('chat')}
-        onClick={() => onChange('chat')}
-        aria-current={mode === 'chat' ? 'page' : undefined}
-        title="Chat"
-        aria-label="Chat"
-      >
-        <MessageSquare size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Chat</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('agent')}
-        onClick={() => onChange('agent')}
-        aria-current={mode === 'agent' ? 'page' : undefined}
-        title="Agent"
-        aria-label="Agent"
-      >
-        <Bot size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Agent</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('deploy')}
-        onClick={() => onChange('deploy')}
-        aria-current={mode === 'deploy' ? 'page' : undefined}
-        title="Deploy"
-        aria-label="Deploy"
-      >
-        <Rocket size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Deploy</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('ai')}
-        onClick={() => onChange('ai')}
-        aria-current={mode === 'ai' ? 'page' : undefined}
-        title="AI"
-        aria-label="AI"
-      >
-        <Wand2 size={20} aria-hidden="true" />
-        <span className="activity-bar__label">AI</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('debug')}
-        onClick={() => onChange('debug')}
-        aria-current={mode === 'debug' ? 'page' : undefined}
-        title="Debug"
-        aria-label="Debug"
-      >
-        <Bug size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Debug</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('testing')}
-        onClick={() => onChange('testing')}
-        aria-current={mode === 'testing' ? 'page' : undefined}
-        title="Test"
-        aria-label="Test"
-      >
-        <TestTube size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Test</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('preview')}
-        onClick={() => onChange('preview')}
-        aria-current={mode === 'preview' ? 'page' : undefined}
-        title="Preview"
-        aria-label="Preview"
-      >
-        <Monitor size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Preview</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('api')}
-        onClick={() => onChange('api')}
-        aria-current={mode === 'api' ? 'page' : undefined}
-        title="API"
-        aria-label="API"
-      >
-        <Globe size={20} aria-hidden="true" />
-        <span className="activity-bar__label">API</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('data')}
-        onClick={() => onChange('data')}
-        aria-current={mode === 'data' ? 'page' : undefined}
-        title="Data"
-        aria-label="Data"
-      >
-        <Table size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Data</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('security')}
-        onClick={() => onChange('security')}
-        aria-current={mode === 'security' ? 'page' : undefined}
-        title="Sec"
-        aria-label="Sec"
-      >
-        <Shield size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Sec</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('tools')}
-        onClick={() => onChange('tools')}
-        aria-current={mode === 'tools' ? 'page' : undefined}
-        title="Tools"
-        aria-label="Tools"
-      >
-        <Wrench size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Tools</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('codebase')}
-        onClick={() => onChange('codebase')}
-        aria-current={mode === 'codebase' ? 'page' : undefined}
-        title="Index"
-        aria-label="Index"
-      >
-        <Database size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Index</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('timemachine')}
-        onClick={() => onChange('timemachine')}
-        aria-current={mode === 'timemachine' ? 'page' : undefined}
-        title="Time"
-        aria-label="Time"
-      >
-        <Clock size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Time</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('visualizer')}
-        onClick={() => onChange('visualizer')}
-        aria-current={mode === 'visualizer' ? 'page' : undefined}
-        title="Graph"
-        aria-label="Graph"
-      >
-        <Network size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Graph</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('workflow')}
-        onClick={() => onChange('workflow')}
-        aria-current={mode === 'workflow' ? 'page' : undefined}
-        title="Flow"
-        aria-label="Flow"
-      >
-        <GitBranch size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Flow</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('multiagent')}
-        onClick={() => onChange('multiagent')}
-        aria-current={mode === 'multiagent' ? 'page' : undefined}
-        title="Multi"
-        aria-label="Multi"
-      >
-        <Bot size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Multi</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('remotetools')}
-        onClick={() => onChange('remotetools')}
-        aria-current={mode === 'remotetools' ? 'page' : undefined}
-        title="Remote"
-        aria-label="Remote"
-      >
-        <Globe size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Remote</span>
-      </button>
-
-      <button
-        type="button"
-        className={itemClass('extensions')}
-        onClick={() => onChange('extensions')}
-        aria-current={mode === 'extensions' ? 'page' : undefined}
-        title="Exts"
-        aria-label="Exts"
-      >
-        <Puzzle size={20} aria-hidden="true" />
-        <span className="activity-bar__label">Exts</span>
-      </button>
+    <nav className="activity-bar" aria-label="Activity bar">
+      {ITEMS.map((item) => {
+        const Icon = item.icon
+        return (
+          <Tooltip key={item.id} label={item.label}>
+            <button
+              type="button"
+              className={`activity-bar__item${active === item.id ? ' activity-bar__item--active' : ''}`}
+              onClick={() => onSelect(item.id)}
+              aria-label={item.label}
+              aria-current={active === item.id}
+            >
+              <Icon size={18} />
+            </button>
+          </Tooltip>
+        )
+      })}
     </nav>
   )
 }
