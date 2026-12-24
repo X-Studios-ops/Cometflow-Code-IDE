@@ -15,17 +15,16 @@ jobs:
         with:
           ref: fix/windows-icon-2.2.1
 
-      - name: Apply text patch and decode icons
+      - name: Apply changes and decode icons
         run: |
           set -euo pipefail
-          cat .icon-tmp/patch-*.txt > /tmp/windows-icon.patch
-          git apply /tmp/windows-icon.patch
+          node tmp-edits.mjs
           cat .icon-tmp/png-*.b64 | base64 -d > build/icon.png
           cat .icon-tmp/ico-*.b64 | base64 -d > build/icon.ico
           test "$(wc -c < build/icon.png)" -eq 29773
           test "$(wc -c < build/icon.ico)" -eq 21366
           rm -rf .icon-tmp
-          rm -f .github/workflows/tmp-icon-decode.yml
+          rm -f .github/workflows/tmp-icon-decode.yml tmp-edits.mjs
 
       - name: Commit the result
         run: |
