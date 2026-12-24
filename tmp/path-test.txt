@@ -1,0 +1,1 @@
+@/workspace/chats/16e00e05e947b760b4aa171e/src/main/ipc/register-ipc.ts
