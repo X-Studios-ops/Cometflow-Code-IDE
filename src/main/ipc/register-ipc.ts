@@ -1306,14 +1306,42 @@ export function registerIpc({
 
   ipcMain.handle(IPC.hardwareDetect, async () => hardwareService.detect())
   ipcMain.handle(IPC.toolsDetect, async () => toolsService.detect())
-  ipcMain.handle(IPC.securityScan, async (_event, root: unknown) => securityService.scanWorkspace(String(root ?? '')))
-  ipcMain.handle(IPC.securityAudit, async (_event, root: unknown) => securityService.audit(String(root ?? '')))
-  ipcMain.handle(IPC.securityLicenses, async (_event, root: unknown) => securityService.licenses(String(root ?? '')))
+  ipcMain.handle(IPC.securityScan, async () => {
+    const root = projectFiles.rootPath
+    if (!root) throw new Error('Open a folder first.')
+    return securityService.scanWorkspace(root)
+  })
+  ipcMain.handle(IPC.securityAudit, async () => {
+    const root = projectFiles.rootPath
+    if (!root) throw new Error('Open a folder first.')
+    return securityService.audit(root)
+  })
+  ipcMain.handle(IPC.securityLicenses, async () => {
+    const root = projectFiles.rootPath
+    if (!root) throw new Error('Open a folder first.')
+    return securityService.licenses(root)
+  })
   ipcMain.handle(IPC.processMetrics, async () => ({ ramBytes: process.memoryUsage().rss, cpuPercent: process.cpuUsage().user / 1000000 }))
-  ipcMain.handle(IPC.checkpointList, async (_event, workspace: unknown) => checkpointService.list(String(workspace ?? '')))
-  ipcMain.handle(IPC.checkpointCreate, async (_event, workspace: unknown, label: unknown, files: unknown) => checkpointService.create(String(workspace ?? ''), String(label ?? ''), Array.isArray(files) ? files.map(String) : []))
-  ipcMain.handle(IPC.checkpointRestore, async (_event, workspace: unknown, checkpointId: unknown, files: unknown) => checkpointService.restore(String(workspace ?? ''), String(checkpointId ?? ''), Array.isArray(files) ? files.map(String) : []))
-  ipcMain.handle(IPC.checkpointRead, async (_event, workspace: unknown, checkpointId: unknown, file: unknown) => checkpointService.read(String(workspace ?? ''), String(checkpointId ?? ''), String(file ?? '')))
+  ipcMain.handle(IPC.checkpointList, async () => {
+    const workspace = projectFiles.rootPath
+    if (!workspace) throw new Error('Open a folder first.')
+    return checkpointService.list(workspace)
+  })
+  ipcMain.handle(IPC.checkpointCreate, async (_event, _workspace: unknown, label: unknown, files: unknown) => {
+    const workspace = projectFiles.rootPath
+    if (!workspace) throw new Error('Open a folder first.')
+    return checkpointService.create(workspace, String(label ?? ''), Array.isArray(files) ? files.map(String) : [])
+  })
+  ipcMain.handle(IPC.checkpointRestore, async (_event, _workspace: unknown, checkpointId: unknown, files: unknown) => {
+    const workspace = projectFiles.rootPath
+    if (!workspace) throw new Error('Open a folder first.')
+    return checkpointService.restore(workspace, String(checkpointId ?? ''), Array.isArray(files) ? files.map(String) : [])
+  })
+  ipcMain.handle(IPC.checkpointRead, async (_event, _workspace: unknown, checkpointId: unknown, file: unknown) => {
+    const workspace = projectFiles.rootPath
+    if (!workspace) throw new Error('Open a folder first.')
+    return checkpointService.read(workspace, String(checkpointId ?? ''), String(file ?? ''))
+  })
 
   ipcMain.handle(IPC.previewStart, async (event, rawCommand: unknown, rawCwd: unknown) => {
     if (typeof rawCommand !== 'string') throw new Error('The preview command is not valid.')
