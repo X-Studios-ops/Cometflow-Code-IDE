@@ -30,7 +30,7 @@ jobs:
         run: npm run build
 
       - name: Build the unpacked Windows app
-        run: npx electron-builder --win --dir --publish never --config.win.signAndEditExecutable=false
+        run: npx electron-builder --win --dir --publish never
 
       - name: Smoke test the packaged app
         shell: pwsh

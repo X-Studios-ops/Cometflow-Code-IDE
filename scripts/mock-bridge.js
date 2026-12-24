@@ -108,7 +108,7 @@ const modelsFixture = {
 }
 window.cometflow = {
   platform: 'linux',
-  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '2.1.0', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
+  app: { getInfo: async () => ({ name: 'Cometflow IDE', version: '2.1.2', dataPath: '/tmp/cometflow' }), openExternal: async () => undefined, logError: async () => undefined },
   clipboard: { writeText: async () => undefined },
   settings: { get: async () => ({ appTheme: 'light', editorTheme: 'light', editorFontSize: 14, editorTabSize: 2, editorWordWrap: false, editorMinimap: true, temperature: 0.7, systemPrompt: '', ollamaUrl: 'http://127.0.0.1:11434', showIgnoredFolders: false, autocompleteEnabled: true, autocompleteModel: null, autocompleteMaxChars: 4096, selectedModel: 'qwen2.5-coder:7b', githubClientId: null, sendOnEnter: true, formatOnSave: true, snippets: [], keybindings: {}, aiAutoContext: true, chatCompression: true, lowMemoryMode: false, taskModels: {}, projectProfiles: {}, deployProviders: [] }), save: async (s) => s },
   workspace: { load: async () => ({ threads: [], activeThreadId: null }), save: async () => undefined },
