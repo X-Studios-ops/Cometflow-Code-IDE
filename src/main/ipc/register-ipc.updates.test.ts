@@ -4,7 +4,7 @@ const { handlers, electron } = vi.hoisted(() => {
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
   const electron = {
     ipcMain: { handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) => handlers.set(channel, handler)) },
-    app: { getVersion: () => '2.1.2', getPath: () => '/tmp' },
+    app: { getVersion: () => '2.2.0', getPath: () => '/tmp' },
     shell: { openPath: vi.fn(), openExternal: vi.fn() },
     clipboard: { writeText: vi.fn() },
     dialog: { showOpenDialog: vi.fn() },

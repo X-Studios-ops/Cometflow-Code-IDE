@@ -195,6 +195,15 @@ await shoot('settings-models.png', async (page) => {
   }
 }, 'light', ['.models-view', '.models-row--selected', '.models-card'])
 
+// 6b. best-model-card.png (light theme)
+await shoot('best-model-card.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
+  await page.waitForSelector('.models-best__card', { timeout: 10000 })
+  const text = await page.locator('.models-best__card').innerText()
+  if (!/best for your device/i.test(text)) throw new Error('best-model-card: heading is missing')
+  if (!/use this model/i.test(text)) throw new Error('best-model-card: Use this model button is missing')
+}, 'light', ['.models-best', '.models-best__card'], '.models-best')
+
 // 7. tools.png (light theme)
 await shoot('tools.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Tools' }).click()

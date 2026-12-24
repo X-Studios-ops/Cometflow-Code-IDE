@@ -71,6 +71,9 @@ Security view scanning the workspace.
 ![Models panel](docs/screenshots/settings-models.png)
 Models panel with installed models, selected model, and hardware badges.
 
+![Best model card](docs/screenshots/best-model-card.png)
+The "Best for your device" card with a one-line reason and a use button.
+
 ![Source control panel](docs/screenshots/source-control.png)
 Source control panel with changes and branches.
 
@@ -173,7 +176,8 @@ Open **Models** (the chip icon) in the activity bar. Ollama is not bundled; Come
 
 - **Detection:** shows whether Ollama is running, whether the `ollama` command is on PATH, the server version, and the server address. When it is missing or offline, the panel shows the download link (https://ollama.com/download) and a **Retry** button.
 - **Installed models:** name, size, parameter size, family, and modified time. Actions: **Use** (makes it the chat model, keeping chat context on switch), **Details**, and **Delete** (with confirm).
-- **Curated catalogue:** 17 free coding models grouped by RAM need (Light 4-8 GB, Medium 8-16 GB, Heavy 16 GB+). Filter by All, Coding, Underrated, or Installed, and search by name. A few picks are marked **Underrated**.
+- **Curated catalogue:** 28 free coding models grouped by RAM need (Light 4-8 GB, Medium 8-16 GB, Heavy 16 GB+). Filter by All, Coding, Underrated, or Installed, and search by name. A few picks are marked **Underrated**.
+- **Best for your device:** a card at the top of the Models panel reads your RAM, GPU memory, free disk, and CPU cores, then picks the best catalogue model that fits. It shows the model label, download size, RAM tier, a one-line plain-English reason, and a **Use this model** button. The button selects an installed model, or pulls it with the normal install flow. If no model fits, the card shows a short empty-state message.
 - **One-click pull:** streams real progress (status, bytes, percent), supports cancel, and reports disk-full or network errors honestly. A free-text field lets you pull any tag not in the catalogue.
 - **Hardware hint:** shows total system RAM and which tier fits.
 - Pulling runs in the main process and never blocks the editor UI.

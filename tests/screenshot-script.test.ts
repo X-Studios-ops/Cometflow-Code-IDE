@@ -9,6 +9,7 @@ const expected = [
   'agent-panel.png',
   'source-control.png',
   'settings-models.png',
+  'best-model-card.png',
   'preview-markdown.png'
 ]
 

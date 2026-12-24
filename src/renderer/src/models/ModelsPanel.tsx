@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import type { AppSettings, LocalModel } from '@shared/contracts'
 import { MODEL_CATALOGUE, filterCatalogue, groupCatalogueByTier, type CatalogueFilter } from '@shared/model-catalogue'
+import { bestModelPick } from '@shared/model-recommend'
 import { formatBytes } from '@shared/models'
 import { formatRam, ramTier, ramTierLabel } from '@shared/ram'
 import { estimateFit } from '@shared/providers'
@@ -52,7 +53,12 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
   const [pullName, setPullName] = useState('')
   const [details, setDetails] = useState<LocalModel | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
-  const [hardware, setHardware] = useState<{ totalRamBytes: number | null; vramBytes: number | null } | null>(null)
+  const [hardware, setHardware] = useState<{
+    totalRamBytes: number | null
+    vramBytes: number | null
+    freeDiskBytes: number | null
+    cpuCores: number | null
+  } | null>(null)
 
   useEffect(() => {
     void window.cometflow.hardware.detect().then(setHardware)
@@ -67,6 +73,18 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
   const totalRam = catalog?.totalRamBytes ?? 0
   const tier = ramTier(totalRam)
   const installedCatalogue = filterCatalogue(MODEL_CATALOGUE, installedNames, { filter, query })
+  const bestPick = hardware
+    ? bestModelPick(
+        MODEL_CATALOGUE,
+        {
+          totalRamBytes: hardware.totalRamBytes,
+          vramBytes: hardware.vramBytes,
+          freeDiskBytes: hardware.freeDiskBytes,
+          cpuCores: hardware.cpuCores
+        },
+        installedNames
+      )
+    : null
 
   const grouped = useMemoGroups(installedNames, filter, query)
 
@@ -229,6 +247,51 @@ export function ModelsPanel({ settings, selectedModel, onSelectModel }: ModelsPa
             )}
           </section>
         )}
+
+        <section className="models-best" aria-label="Best model for your device">
+          <h3 className="models-section__title">Best for your device</h3>
+          {bestPick ? (
+            <article className="models-best__card">
+              <div className="models-best__info">
+                <div className="models-best__title">
+                  <span className="models-best__eyebrow">Best for your device</span>
+                  <strong>{bestPick.label}</strong>
+                  <code className="models-card__tag">{bestPick.tag}</code>
+                </div>
+                <p className="models-best__reason">{bestPick.reason}</p>
+                <dl className="models-card__meta">
+                  <div>
+                    <dt>Download</dt>
+                    <dd>{formatBytes(bestPick.sizeBytes)}</dd>
+                  </div>
+                  <div>
+                    <dt>Tier</dt>
+                    <dd>{bestPick.tierLabel}</dd>
+                  </div>
+                </dl>
+              </div>
+              <button
+                type="button"
+                className="btn btn--primary btn--small"
+                disabled={
+                  models.pull?.running === true ||
+                  (bestPick.action === 'use' && bestPick.tag === selectedModel)
+                }
+                onClick={() => {
+                  if (bestPick.action === 'use') onSelectModel(bestPick.tag)
+                  else void models.pullModel(bestPick.tag)
+                }}
+              >
+                <Download size={13} aria-hidden="true" />
+                {bestPick.action === 'use' && bestPick.tag === selectedModel ? 'In use' : 'Use this model'}
+              </button>
+            </article>
+          ) : (
+            <p className="models-best__empty">
+              No catalogue model fits this computer right now. Free some disk space, or pull a smaller model below.
+            </p>
+          )}
+        </section>
 
         <section className="models-installed" aria-label="Installed models">
           <h3 className="models-section__title">Installed models</h3>

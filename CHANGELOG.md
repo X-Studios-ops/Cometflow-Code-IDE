@@ -2,6 +2,16 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 2.2.0 - 2026-12-24
+
+- Added 10 verified Ollama local coding models to the curated catalogue (28 total).
+- New "Best for your device" card in the Models panel with a ranked, unit-tested model advisor.
+- The advisor scores RAM fit, GPU memory bonus, free disk with a 1 GB margin, and CPU cores as a tie-breaker.
+- Handles unknown hardware values safely and shows an empty state when no model fits.
+- Added unit tests for the scoring function and the card logic.
+- Added the `best-model-card.png` screenshot and README documentation.
+- Version bump to 2.2.0. No dependency changes.
+
 ## 2.0.3 - 2026-12-22
 
 - Security and release hardening: symlink-safe security scan, lockfile-aware audit, lint and test gates in the Windows build.
