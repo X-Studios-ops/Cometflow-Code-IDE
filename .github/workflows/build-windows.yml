@@ -37,7 +37,20 @@ jobs:
         run: npm test
 
       - name: Build the Windows installer and portable EXE
-        run: npm run build && npx electron-builder --win --publish never --config.win.signAndEditExecutable=false
+        run: npm run dist:win
+
+      - name: Build the unpacked Windows app for smoke test
+        run: npx electron-builder --win --dir --publish never
+
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: .\scripts\smoke.ps1
+
+      - name: Log what the smoke test checked
+        shell: pwsh
+        run: |
+          Write-Host "Smoke check: unpacked app at release/win-unpacked/Cometflow IDE.exe"
+          Write-Host "Checked: main process starts, no early exit, main window handle opens within 60s, no missing resources."
 
       - name: Upload the EXE files
         uses: actions/upload-artifact@v4
