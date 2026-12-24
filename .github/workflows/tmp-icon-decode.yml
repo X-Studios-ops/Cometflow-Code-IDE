@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   decode:
+    if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Fix Windows app icon files')
     runs-on: ubuntu-latest
     steps:
       - name: Check out the branch
@@ -27,7 +28,8 @@ jobs:
           test "$(wc -c < build/icon.png)" -eq 29773
           test "$(wc -c < build/icon.ico)" -eq 21366
           rm -rf .icon-tmp
-          rm -f .github/workflows/tmp-icon-decode.yml tmp-edits.mjs
+          rm -f tmp-edits.mjs
+          git checkout HEAD -- .github/workflows
 
       - name: Commit the result
         run: |

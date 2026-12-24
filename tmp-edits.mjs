@@ -12,15 +12,6 @@ writeFileSync('package-lock.json', lock.replace('"version": "2.2.0"', '"version"
 replace('scripts/mock-bridge.js', "version: '2.2.0'", "version: '2.2.1'")
 replace('src/main/ipc/register-ipc.updates.test.ts', "getVersion: () => '2.2.0'", "getVersion: () => '2.2.1'")
 replace('electron-builder.yml', 'win:\n  icon: build/icon.png', 'extraResources:\n  - from: build/icon.ico\n    to: icon.ico\n\nwin:\n  icon: build/icon.ico')
-replace('.github/workflows/build-windows.yml', '      - name: Lint\n', '      - name: Check icon files\n        run: npx vitest run tests/icon-assets.test.ts\n\n      - name: Lint\n')
-replace('.github/workflows/build-windows.yml', '      - name: Smoke test the packaged app\n', String.raw`      - name: Check that the built EXE files carry an icon resource
-        shell: pwsh
-        run: |
-          $exes = @((Get-Item 'release\win-unpacked\Cometflow IDE.exe').FullName) + @(Get-ChildItem 'release\*.exe' | ForEach-Object { $_.FullName })
-          node scripts/check-exe-icon.mjs @exes
-
-      - name: Smoke test the packaged app
-`)
 replace('CHANGELOG.md', '## 2.2.0 - 2026-12-24', String.raw`## 2.2.1 - 2026-12-24
 
 - Fixed the missing Windows app icon by replacing the corrupt build/icon.png and build/icon.ico files with valid icon files.
