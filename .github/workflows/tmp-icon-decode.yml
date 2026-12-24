@@ -1,0 +1,36 @@
+name: Temp icon decode
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/windows-icon-2.2.1
+
+      - name: Apply text patch and decode icons
+        run: |
+          set -euo pipefail
+          cat .icon-tmp/patch-*.txt > /tmp/windows-icon.patch
+          git apply /tmp/windows-icon.patch
+          cat .icon-tmp/png-*.b64 | base64 -d > build/icon.png
+          cat .icon-tmp/ico-*.b64 | base64 -d > build/icon.ico
+          test "$(wc -c < build/icon.png)" -eq 29773
+          test "$(wc -c < build/icon.ico)" -eq 21366
+          rm -rf .icon-tmp
+          rm -f .github/workflows/tmp-icon-decode.yml
+
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix Windows app icon files and release 2.2.1"
+          git push origin HEAD:fix/windows-icon-2.2.1
