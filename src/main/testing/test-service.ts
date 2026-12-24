@@ -1,9 +1,10 @@
-import { spawn } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
+import { runChildProcess } from '../util/timeout'
 import { join, relative } from 'node:path'
 import { discoverTests, parseCoverageSummary, parseJestOutput, parsePytestOutput, parseVitestOutput, type TestResult } from '@shared/test-runner'
 
 const MAX_OUTPUT_CHARS = 200_000
+const TEST_TIMEOUT_MS = 60_000
 
 export class TestService {
   constructor(private readonly options: { getRoot: () => string | null }) {}
@@ -81,27 +82,21 @@ export class TestService {
     return this.runCommand('npm', ['test'], root, (text) => discovery.framework === 'jest' ? parseJestOutput(text) : parseVitestOutput(text))
   }
 
-  private runCommand(command: string, args: string[], cwd: string, parse: (text: string) => TestResult[]): Promise<{ ok: boolean; output: string; results: TestResult[] }> {
-    return new Promise((resolve) => {
-      const child = spawn(command, args, { cwd, shell: false })
-      let output = ''
-      let settled = false
-      const append = (chunk: unknown): void => {
-        if (output.length >= MAX_OUTPUT_CHARS) return
-        output += String(chunk).slice(0, MAX_OUTPUT_CHARS - output.length)
-      }
-      const finish = (ok: boolean): void => {
-        if (settled) return
-        settled = true
-        resolve({ ok, output, results: parse(output) })
-      }
-      child.stdout?.on('data', append)
-      child.stderr?.on('data', append)
-      child.on('error', (error) => {
-        append(`\n${error.message}`)
-        finish(false)
-      })
-      child.on('close', (code) => finish(code === 0))
-    })
+  private async runCommand(command: string, args: string[], cwd: string, parse: (text: string) => TestResult[]): Promise<{ ok: boolean; output: string; results: TestResult[] }> {
+    let output = ''
+    const append = (chunk: string): void => {
+      if (output.length >= MAX_OUTPUT_CHARS) return
+      output += chunk.slice(0, MAX_OUTPUT_CHARS - output.length)
+    }
+    const result = await runChildProcess(command, args, { cwd, shell: false }, TEST_TIMEOUT_MS, (chunk) => append(chunk))
+    if (result.timedOut) {
+      append(`\n${command} timed out after ${TEST_TIMEOUT_MS} ms.`)
+      return { ok: false, output, results: parse(output) }
+    }
+    if (result.error) {
+      append(`\n${result.error.message}`)
+      return { ok: false, output, results: parse(output) }
+    }
+    return { ok: result.code === 0, output, results: parse(output) }
   }
 }

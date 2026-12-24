@@ -3,11 +3,13 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { join, extname } from 'node:path'
 import type { DeployProvider, DeployProgressEvent, DeployResult, DeployState } from '@shared/contracts'
+import { fetchWithTimeout } from '../util/timeout'
 import type { DeployTokenStore } from './deploy-token-store'
 
 interface DeployServiceOptions {
   tokenStore: DeployTokenStore
   fetchImpl?: typeof fetch
+  fetchTimeoutMs?: number
 }
 
 interface CollectedFile {
@@ -127,9 +129,13 @@ function contentTypeFor(pathValue: string): string {
 
 export class DeployService {
   private readonly fetchImpl: typeof fetch
+  private readonly fetchTimeoutMs: number
 
   constructor(options: DeployServiceOptions) {
-    this.fetchImpl = options.fetchImpl ?? fetch
+    const base = options.fetchImpl ?? fetch
+    this.fetchTimeoutMs = options.fetchTimeoutMs ?? 15_000
+    this.fetchImpl = ((url: string | URL | Request, init?: RequestInit) =>
+      fetchWithTimeout(base, url as string | URL, init ?? {}, this.fetchTimeoutMs)) as typeof fetch
   }
 
   async verify(provider: DeployProvider, token: string): Promise<{ valid: boolean; message: string }> {

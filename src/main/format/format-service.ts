@@ -1,6 +1,8 @@
-import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { runChildProcess } from '../util/timeout'
+
+const FORMAT_TIMEOUT_MS = 30_000
 
 export class FormatService {
   async format(language: string, filePath: string, content: string): Promise<string> {
@@ -30,29 +32,17 @@ export class FormatService {
     return 'prettier'
   }
 
-  private run(command: string, args: string[], input: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'] })
-      let stdout = ''
-      let stderr = ''
-      child.stdout.on('data', (chunk: Buffer) => {
-        stdout += chunk.toString('utf8')
-      })
-      child.stderr.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString('utf8')
-      })
-      child.on('error', (error) => {
-        reject(new Error(`${command} is not available: ${error.message}`))
-      })
-      child.on('close', (code) => {
-        if (code !== 0) {
-          reject(new Error(stderr.trim() || `${command} failed with exit code ${code}.`))
-          return
-        }
-        resolve(stdout)
-      })
-      child.stdin.write(input)
-      child.stdin.end()
-    })
+  private async run(command: string, args: string[], input: string): Promise<string> {
+    const result = await runChildProcess(command, args, { input }, FORMAT_TIMEOUT_MS)
+    if (result.timedOut) {
+      throw new Error(`${command} timed out after ${FORMAT_TIMEOUT_MS} ms.`)
+    }
+    if (result.error) {
+      throw new Error(`${command} is not available: ${result.error.message}`)
+    }
+    if (result.code !== 0) {
+      throw new Error(result.stderr.trim() || `${command} failed with exit code ${result.code}.`)
+    }
+    return result.stdout
   }
 }

@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from '../util/timeout'
 import type {
   GitHubIssue,
   GitHubPullRequest,
@@ -20,6 +21,7 @@ import {
 export interface GitHubApiOptions {
   getToken: () => Promise<string | null>
   fetchImpl?: typeof fetch
+  fetchTimeoutMs?: number
 }
 
 export class GitHubApiError extends Error {
@@ -35,16 +37,18 @@ export class GitHubApiError extends Error {
 export class GitHubApiService {
   private readonly getToken: () => Promise<string | null>
   private readonly fetchImpl: typeof fetch
+  private readonly fetchTimeoutMs: number
 
   constructor(options: GitHubApiOptions) {
     this.getToken = options.getToken
     this.fetchImpl = options.fetchImpl ?? fetch
+    this.fetchTimeoutMs = options.fetchTimeoutMs ?? 15_000
   }
 
   private async request(path: string, init: RequestInit = {}): Promise<unknown> {
     const token = await this.getToken()
     if (!token) throw new GitHubApiError('Sign in to GitHub first.', 401, null)
-    const response = await this.fetchImpl(`https://api.github.com${path}`, {
+    const response = await fetchWithTimeout(this.fetchImpl, `https://api.github.com${path}`, {
       ...init,
       headers: {
         Accept: 'application/vnd.github+json',
@@ -52,7 +56,7 @@ export class GitHubApiService {
         'User-Agent': 'Cometflow-IDE',
         ...(init.headers ?? {})
       }
-    })
+    }, this.fetchTimeoutMs)
     if (!response.ok) {
       const resetHeader = response.headers.get('x-ratelimit-reset')
       const resetAt = resetHeader ? new Date(Number(resetHeader) * 1000).toISOString() : null
@@ -165,13 +169,13 @@ export class GitHubApiService {
   async getJobLog(owner: string, repo: string, jobId: number): Promise<string> {
     const token = await this.getToken()
     if (!token) throw new GitHubApiError('Sign in to GitHub first.', 401, null)
-    const response = await this.fetchImpl(`https://api.github.com/repos/${owner}/${repo}/actions/jobs/${jobId}/logs`, {
+    const response = await fetchWithTimeout(this.fetchImpl, `https://api.github.com/repos/${owner}/${repo}/actions/jobs/${jobId}/logs`, {
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
         'User-Agent': 'Cometflow-IDE'
       }
-    })
+    }, this.fetchTimeoutMs)
     if (!response.ok) {
       const resetHeader = response.headers.get('x-ratelimit-reset')
       const resetAt = resetHeader ? new Date(Number(resetHeader) * 1000).toISOString() : null

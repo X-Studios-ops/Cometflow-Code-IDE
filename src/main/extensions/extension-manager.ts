@@ -20,6 +20,7 @@ interface ManagerOptions {
   storageDir: string
   getWorkspacePath: () => string | null
   notify: (message: string) => void
+  activationTimeoutMs?: number
 }
 
 interface ActiveExtension {
@@ -33,6 +34,7 @@ export class ExtensionManager {
   private storageDir: string
   private getWorkspacePath: () => string | null
   private notify: (message: string) => void
+  private activationTimeoutMs: number
   private records: ExtensionRecord[] = []
   private handlers = new Map<string, (args?: unknown) => Promise<void> | void>()
   private active = new Map<string, ActiveExtension>()
@@ -43,6 +45,7 @@ export class ExtensionManager {
     this.storageDir = options.storageDir
     this.getWorkspacePath = options.getWorkspacePath
     this.notify = options.notify
+    this.activationTimeoutMs = options.activationTimeoutMs ?? 5_000
   }
 
   private readState(): ExtensionState {
@@ -222,11 +225,20 @@ export class ExtensionManager {
     if (typeof exported.activate === 'function') {
       const result = exported.activate(api)
       if (result && typeof (result as Promise<void>).then === 'function') {
-        // fire and forget; errors handled by caller
-        void (result as Promise<void>).catch((error: unknown) => {
-          this.disposeExtension(record.id)
-          record.error = error instanceof Error ? error.message : String(error)
+        const activationPromise = Promise.resolve(result as Promise<void>)
+        let timer: NodeJS.Timeout | undefined
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`Extension activation timed out after ${this.activationTimeoutMs} ms.`)), this.activationTimeoutMs)
         })
+        void Promise.race([activationPromise, timeoutPromise])
+          .then(() => {
+            if (timer) clearTimeout(timer)
+          })
+          .catch((error: unknown) => {
+            if (timer) clearTimeout(timer)
+            this.disposeExtension(record.id)
+            record.error = error instanceof Error ? error.message : String(error)
+          })
       } else if (typeof result === 'function') {
         entry.disposers.push(result)
       } else if (result && typeof result.dispose === 'function') {

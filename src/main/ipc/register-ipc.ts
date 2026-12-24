@@ -484,7 +484,8 @@ export function registerIpc({
     const currentVersion = app.getVersion()
     try {
       const response = await fetch('https://api.github.com/repos/X-Studios-ops/Cometflow-Code-IDE/releases/latest', {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cometflow IDE' }
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Cometflow IDE' },
+        signal: AbortSignal.timeout(5_000)
       })
       if (!response.ok) {
         return {
@@ -508,13 +509,19 @@ export function registerIpc({
           ? `Version ${latestVersion} is available.`
           : 'You are on the latest version.'
       }
-    } catch {
+    } catch (error) {
+      const timedOut =
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { name?: unknown }).name === 'AbortError'
       return {
         currentVersion,
         latestVersion: null,
         releaseUrl: null,
         hasUpdate: false,
-        message: 'Could not check for updates. Check your internet connection and try again.'
+        message: timedOut
+          ? 'Could not check for updates. The request timed out. Try again later.'
+          : 'Could not check for updates. Check your internet connection and try again.'
       }
     }
   })
