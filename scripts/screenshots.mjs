@@ -244,7 +244,7 @@ await shoot('visualizer.png', async (page) => {
   await page.waitForTimeout(500)
   const nodes = await page.locator('.panel svg g').count()
   if (nodes < 4) throw new Error('visualizer: expected at least 4 nodes, found ' + nodes)
-}, 'light', ['.panel svg text'], '.panel')
+  }, 'light', ['.panel svg text'], '.panel')
 
 // 11. markdown-preview.png (light theme)
 await shoot('markdown-preview.png', async (page) => {
@@ -408,7 +408,7 @@ const previewNarrowContext = await browser.newContext({ viewport: { width: 900, 
   const startBtnNarrow = page.locator('.preview-panel .ds-btn', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtnNarrow.count()) await startBtnNarrow.first().click()
   await page.waitForTimeout(2500)
-  const buffer = await page.locator('.preview-panel').screenshot({ path: join(outDir, 'narrow-layout.png'), type: 'png' })
+  const buffer = await page.screenshot({ path: join(outDir, 'narrow-layout.png'), type: 'png' })
   const info = blankCheck(buffer)
   console.log('wrote', 'preview-narrow.png', 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
   buffers.push({ name: 'preview-narrow.png', buffer })
@@ -418,37 +418,37 @@ await previewNarrowContext.close()
 
 // 15. ai-coding.png (light theme)
 await shoot('ai-coding.png', async (page) => {
-  await page.locator('.activity-bar__item[aria-label="AI Coding"]').click()
+  await page.locator('.activity-bar__item', { hasText: 'AI' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
 
 // 16. data-tools.png (light theme)
 await shoot('data-tools.png', async (page) => {
-  await page.locator('.activity-bar__item[aria-label="Data Tools"]').click()
+  await page.locator('.activity-bar__item', { hasText: 'Data' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
 
 // 17. api-client.png (light theme)
 await shoot('api-client.png', async (page) => {
-  await page.locator('.activity-bar__item[aria-label="API Client"]').click()
+  await page.locator('.activity-bar__item', { hasText: 'API' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
 
 // 18. extensions.png (light theme)
 await shoot('extensions.png', async (page) => {
-  await page.locator('.activity-bar__item[aria-label="Extensions"]').click()
+  await page.locator('.activity-bar__item', { hasText: 'Exts' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
 
 // 19. remote-tools.png (light theme)
 await shoot('remote-tools.png', async (page) => {
-  await page.locator('.activity-bar__item[aria-label="Remote Tools"]').click()
+  await page.locator('.activity-bar__item', { hasText: 'Remote' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
 
 // 20. testing.png (light theme)
 await shoot('testing.png', async (page) => {
-  await page.locator('.activity-bar__item[aria-label="Testing"]').click()
+  await page.locator('.activity-bar__item', { hasText: 'Test' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
 
