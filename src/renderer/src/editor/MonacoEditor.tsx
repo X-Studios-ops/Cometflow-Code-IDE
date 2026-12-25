@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import type { EditorTab, EditorTheme } from '@shared/contracts'
 import { monaco, monacoThemeName } from './monaco'
 import './editor.css'
