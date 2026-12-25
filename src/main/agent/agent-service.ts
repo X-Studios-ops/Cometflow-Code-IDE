@@ -370,7 +370,7 @@ export class AgentService {
     this.checkpointList.push(manifest)
     await this.persistBackup(manifest)
     this.recoveryState = { checkpointId: manifest.id, summary: plan.summary }
-    await writeFile(join(this.options.backupDir, 'agent-recovery.json'), JSON.stringify(this.recovery), 'utf8').catch(() => undefined)
+    await writeFile(join(this.options.backupDir, 'agent-recovery.json'), JSON.stringify(this.recoveryState), 'utf8').catch(() => undefined)
 
     onEvent({ requestId, type: 'status', status: 'applying' })
     const verificationCommand = settings.agentVerificationCommand

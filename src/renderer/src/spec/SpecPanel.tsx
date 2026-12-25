@@ -86,8 +86,9 @@ export function SpecPanel({ folderPath, settingsModel }: SpecPanelProps) {
     try {
       const slug = slugify(task || spec.split('\n')[0] || 'spec')
       const path = `.cometflow/specs/${slug}.md`
+      await window.cometflow.project.createFolder('', '.cometflow').catch(() => undefined)
       await window.cometflow.project.createFolder('.cometflow', 'specs').catch(() => undefined)
-      await window.cometflow.project.writeFile(path, spec)
+      await window.cometflow.project.applyWrite(path, spec)
       setSavedPath(path)
       setStatus('ready')
     } catch (caught) {

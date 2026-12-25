@@ -255,4 +255,77 @@ describe('AgentService', () => {
     expect(captured).toContain('.cometflow/memory.md')
     expect(captured).toContain('remember this')
   })
+
+  it('applies a custom agent override for model and system prompt', async () => {
+    const fake = createFakeFiles({
+      '.cometflow/agents.json': JSON.stringify({
+        agents: [{ name: 'Reviewer', description: '', systemPrompt: 'REVIEW PROMPT', model: 'custom-model', allowedTools: [] }]
+      })
+    })
+    let capturedModel = ''
+    let capturedSystem = ''
+    const service = createService(fake, {
+      streamChat: async (request: { model?: string; messages?: { role: string; content: string }[] }) => {
+        capturedModel = request.model ?? ''
+        capturedSystem = request.messages?.[0]?.content ?? ''
+      }
+    })
+    const request = {
+      requestId: 'req-custom',
+      mode: 'ask' as const,
+      prompt: 'Do the task',
+      scope: 'project' as const,
+      scopePath: null,
+      openFilePath: null,
+      customAgent: 'Reviewer'
+    }
+    const events: AgentEvent[] = []
+    await service.run(request, new AbortController().signal, (event) => events.push(event))
+    expect(capturedModel).toBe('custom-model')
+    expect(capturedSystem).toBe('REVIEW PROMPT')
+    expect(events).toContainEqual({ requestId: 'req-custom', type: 'status', status: 'done' })
+  })
+
+  it('keeps the built-in prompt and model when no custom agent is selected', async () => {
+    const fake = createFakeFiles({})
+    let capturedModel = ''
+    let capturedSystem = ''
+    const service = createService(fake, {
+      streamChat: async (request: { model?: string; messages?: { role: string; content: string }[] }) => {
+        capturedModel = request.model ?? ''
+        capturedSystem = request.messages?.[0]?.content ?? ''
+      }
+    })
+    const request = {
+      requestId: 'req-builtin',
+      mode: 'ask' as const,
+      prompt: 'Do the task',
+      scope: 'project' as const,
+      scopePath: null,
+      openFilePath: null
+    }
+    await service.run(request, new AbortController().signal, () => undefined)
+    expect(capturedModel).toBe('test-model')
+    expect(capturedSystem).toContain('coding agent inside Cometflow IDE')
+  })
+
+  it('includes approved specs in agent context', async () => {
+    const fake = createFakeFiles({ '.cometflow/specs/foo.md': 'SPEC CONTENT HERE' })
+    let captured = ''
+    const service = createService(fake, {
+      streamChat: async (request: { messages?: { role: string; content: string }[] }) => {
+        captured = request.messages?.[1]?.content ?? ''
+      }
+    })
+    const request = {
+      requestId: 'req-spec',
+      mode: 'ask' as const,
+      prompt: 'Do the task',
+      scope: 'project' as const,
+      scopePath: null,
+      openFilePath: null
+    }
+    await service.run(request, new AbortController().signal, () => undefined)
+    expect(captured).toContain('SPEC CONTENT HERE')
+  })
 })
