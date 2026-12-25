@@ -1,17 +1,15 @@
-import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
+import path from 'path'
 
 export default defineConfig({
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
   resolve: {
     alias: {
-      '@shared': resolve(__dirname, 'src/shared')
-    }
+      '@renderer': path.resolve(__dirname, './src/renderer/src'),
+    },
   },
-  test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'],
-    environment: 'node',
-    // The git service tests spawn the real git program for several repositories per test.
-    testTimeout: 30_000,
-    hookTimeout: 30_000
-  }
 })
