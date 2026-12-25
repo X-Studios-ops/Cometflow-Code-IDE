@@ -175,6 +175,40 @@ describe('TerminalService', () => {
     )
   }, 30_000)
 
+  it('keeps the other session alive when one of two shells is closed', async () => {
+    const service = new TerminalService({
+      getRoot: () => root,
+      platform: process.platform,
+      env: platformShellEnv('/bin/sh')
+    })
+    const first = collect()
+    const second = collect()
+    const a = await service.create(first.emit)
+    const b = await service.create(second.emit)
+    expect(a.ok && b.ok).toBe(true)
+    const firstId = a.id ?? ''
+    const secondId = b.id ?? ''
+
+    service.write(firstId, 'echo pane-one\n')
+    service.write(secondId, 'echo pane-two\n')
+    await waitFor(() => first.output().includes('pane-one'), 'first shell output')
+    await waitFor(() => second.output().includes('pane-two'), 'second shell output')
+
+    // Closing one shell stops only that shell; the other keeps its own session and output.
+    service.kill(firstId)
+    await waitFor(() => first.events.some((event) => event.type === 'exit'), 'first shell exit')
+    expect(service.write(firstId, 'echo gone\n')).toBe(false)
+    expect(second.events.some((event) => event.type === 'exit')).toBe(false)
+
+    service.write(secondId, 'echo still-alive\n')
+    await waitFor(() => second.output().includes('still-alive'), 'second shell output after first closed')
+    expect(second.output()).not.toContain('pane-one')
+    expect(second.output()).not.toContain('still-alive\n' + 'pane-one')
+
+    service.kill(secondId)
+    await waitFor(() => second.events.some((event) => event.type === 'exit'), 'second shell exit')
+  }, 30_000)
+
   it.skipIf(process.platform === 'win32')('stops child commands that the shell started', async () => {
     const service = new TerminalService({
       getRoot: () => root,

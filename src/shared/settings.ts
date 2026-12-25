@@ -1,4 +1,5 @@
 import type { AppSettings, AppTheme, EditorTheme } from './contracts'
+import { DEFAULT_POLICIES, PERMISSION_POLICIES, type PermissionPolicies } from './permission-gate'
 import {
   DEFAULT_AUTOCOMPLETE_ENABLED,
   DEFAULT_AUTOCOMPLETE_MAX_CHARS,
@@ -55,6 +56,7 @@ export function createDefaultSettings(): AppSettings {
     chatCompression: true,
     agentRetryLimit: 2,
     agentVerificationCommand: 'npm test',
+    permissionPolicies: { ...DEFAULT_POLICIES },
     agentPermissions: {
       fileModification: true,
       terminalCommand: true,
@@ -152,6 +154,19 @@ function sanitizeAppTheme(value: unknown): AppTheme {
   return value === 'light' || value === 'dark' || value === 'system' ? value : DEFAULT_APP_THEME
 }
 
+function sanitizePermissionPolicies(value: unknown): PermissionPolicies {
+  const defaults = createDefaultSettings().permissionPolicies
+  if (!isRecord(value)) return defaults
+  const result: PermissionPolicies = { ...defaults }
+  for (const key of Object.keys(defaults) as (keyof PermissionPolicies)[]) {
+    const candidate = value[key]
+    if (typeof candidate === 'string' && (PERMISSION_POLICIES as string[]).includes(candidate)) {
+      result[key] = candidate as PermissionPolicies[typeof key]
+    }
+  }
+  return result
+}
+
 export function sanitizeSettings(input: unknown): AppSettings {
   const defaults = createDefaultSettings()
   if (!isRecord(input)) return defaults
@@ -217,6 +232,7 @@ export function sanitizeSettings(input: unknown): AppSettings {
     chatCompression: typeof input.chatCompression === 'boolean' ? input.chatCompression : defaults.chatCompression,
     agentRetryLimit: typeof input.agentRetryLimit === 'number' ? input.agentRetryLimit : defaults.agentRetryLimit,
     agentVerificationCommand: typeof input.agentVerificationCommand === 'string' || input.agentVerificationCommand === null ? input.agentVerificationCommand : defaults.agentVerificationCommand,
+    permissionPolicies: sanitizePermissionPolicies(input.permissionPolicies),
     agentPermissions: isRecord(input.agentPermissions)
       ? {
           fileModification: typeof input.agentPermissions.fileModification === 'boolean' ? input.agentPermissions.fileModification : defaults.agentPermissions.fileModification,

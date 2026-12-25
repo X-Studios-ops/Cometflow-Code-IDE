@@ -13,6 +13,8 @@ import type {
   ProjectSearchResponse
 } from './search'
 import type { RunCommand, TerminalCreateResult, TerminalEvent } from './terminal'
+import type { PermissionApprovalRequest } from './permission-gate'
+import type { McpCallToolRequest, McpServerStatus, McpToolCallResult } from './mcp'
 import type { ApiHttpRequest, ApiHttpResponse, ApiWsEvent } from './api-client'
 
 export const IPC = {
@@ -47,6 +49,11 @@ export const IPC = {
   agentRestoreCheckpoint: 'agent:restore-checkpoint',
   agentRecovery: 'agent:recovery',
   agentEvent: 'agent:event',
+  agentPermission: 'agent:permission',
+  agentPermissionResponse: 'agent:permission-response',
+  mcpList: 'mcp:list',
+  mcpRefresh: 'mcp:refresh',
+  mcpCallTool: 'mcp:call-tool',
   codebaseIndexStart: 'codebase:index-start',
   codebaseIndexCancel: 'codebase:index-cancel',
   codebaseIndexStatus: 'codebase:index-status',
@@ -304,6 +311,15 @@ export interface AppSettings {
   chatCompression: boolean
   agentRetryLimit: number
   agentVerificationCommand: string | null
+  permissionPolicies: {
+    'terminal-command': 'allow' | 'ask' | 'deny'
+    'file-edit': 'allow' | 'ask' | 'deny'
+    'network-request': 'allow' | 'ask' | 'deny'
+    'dependency-install': 'allow' | 'ask' | 'deny'
+    deploy: 'allow' | 'ask' | 'deny'
+    destructive: 'allow' | 'ask' | 'deny'
+    'mcp-tool': 'allow' | 'ask' | 'deny'
+  }
   agentPermissions: {
     fileModification: boolean
     terminalCommand: boolean
@@ -679,6 +695,13 @@ export interface CometflowBridge {
     restoreCheckpoint: (id: string) => Promise<void>
     recovery: () => Promise<{ checkpointId: string | null; summary: string } | null>
     onEvent: (listener: (event: AgentEvent) => void) => () => void
+    onPermissionRequest: (listener: (request: PermissionApprovalRequest) => void) => () => void
+    respondPermission: (id: string, allow: boolean) => Promise<void>
+  }
+  mcp: {
+    list: () => Promise<McpServerStatus[]>
+    refresh: () => Promise<McpServerStatus[]>
+    callTool: (request: McpCallToolRequest) => Promise<McpToolCallResult>
   }
   codebase: {
     start: () => Promise<{ accepted: true }>

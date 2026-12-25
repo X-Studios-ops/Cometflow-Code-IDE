@@ -11,6 +11,7 @@ import { GitHubApiService } from './github/github-api'
 import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
+import { registerMcpPermissionIpc } from './ipc/mcp-permission-ipc'
 import { AgentService } from './agent/agent-service'
 import { FormatService } from './format/format-service'
 import { EslintService } from './lint/eslint-service'
@@ -37,6 +38,7 @@ import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
 import { AppLogger } from './logging/logger'
 import { TerminalService } from './terminal/terminal-service'
+import { McpManager } from './mcp/mcp-client'
 import { WorkspaceStore } from './workspace/workspace-store'
 import { ExtensionManager } from './extensions/extension-manager'
 
@@ -86,12 +88,17 @@ const lspManager = new LspManager({
     }
   }
 })
+const mcpManager = new McpManager({
+  getRoot: () => projectFiles.rootPath,
+  projectFiles
+})
 const agentService = new AgentService({
   getRoot: () => projectFiles.rootPath,
   projectFiles,
   modelManager,
   settingsStore,
-  backupDir: join(dataDir, 'agent-backups')
+  backupDir: join(dataDir, 'agent-backups'),
+  mcpManager
 })
 
 // GitHub sign-in: the token is stored encrypted with Electron safeStorage.
@@ -140,6 +147,7 @@ const logger = new AppLogger(dataDir)
 
 let mainWindow: BrowserWindow | null = null
 let disposeIpc: (() => void) | null = null
+let disposeMcpIpc: (() => void) | null = null
 
 function openMainWindow(): void {
   mainWindow = createMainWindow()
@@ -199,6 +207,7 @@ if (!hasSingleInstanceLock) {
         checkpointService,
         apiClientService
       })
+      disposeMcpIpc = registerMcpPermissionIpc({ agentService, mcpManager })
       openMainWindow()
       void extensionManager.load().catch((error: unknown) => {
         console.error('[cometflow] Failed to load extensions:', error)
@@ -214,6 +223,8 @@ if (!hasSingleInstanceLock) {
     })
 
   app.on('before-quit', () => {
+    disposeMcpIpc?.()
+    disposeMcpIpc = null
     disposeIpc?.()
     disposeIpc = null
   })

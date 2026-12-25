@@ -7,6 +7,12 @@ import {
 } from '@shared/autocomplete'
 import { userMessageFromError } from '@shared/errors'
 import {
+  PERMISSION_ACTION_LABELS,
+  PERMISSION_POLICIES,
+  type PermissionAction,
+  type PermissionPolicy
+} from '@shared/permission-gate'
+import {
   clampEditorFontSize,
   clampEditorTabSize,
   createDefaultSettings,
@@ -1087,6 +1093,35 @@ export function SettingsDialog({
                 </div>
               ))}
               <p className="field__help">Destructive commands always ask.</p>
+              <div className="field">
+                <span className="field__label">Permission policy per category</span>
+                <p className="field__help">Allow runs the action, Ask shows a confirm dialog, Deny refuses it.</p>
+                {(Object.keys(PERMISSION_ACTION_LABELS) as PermissionAction[]).map((action) => (
+                  <div className="setting-row" key={action}>
+                    <label className="field__label" htmlFor={`settings-policy-${action}`}>
+                      {PERMISSION_ACTION_LABELS[action]}
+                    </label>
+                    <select
+                      id={`settings-policy-${action}`}
+                      className="text-input"
+                      value={draft.permissionPolicies[action]}
+                      onChange={(event) =>
+                        updateDraft('permissionPolicies', {
+                          ...draft.permissionPolicies,
+                          [action]: event.target.value as PermissionPolicy
+                        })
+                      }
+                      disabled={saving}
+                    >
+                      {PERMISSION_POLICIES.map((policy) => (
+                        <option key={policy} value={policy}>
+                          {policy === 'allow' ? 'Allow' : policy === 'ask' ? 'Ask' : 'Deny'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
             </section>
 
             <section className="settings-section" aria-labelledby="settings-editor-power-title">

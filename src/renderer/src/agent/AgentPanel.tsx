@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Check, FilePlus, RefreshCw, Undo2, X } from 'lucide-react'
 import type { AgentApplyResult, AgentBackupManifest, AgentEvent, AgentFileDiff, AgentFinding, AgentPlan, AgentRunRequest } from '@shared/agent'
+import type { PermissionApprovalRequest } from '@shared/permission-gate'
 import { userMessageFromError } from '@shared/errors'
 import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import { SpecPanel } from '@renderer/spec/SpecPanel'
@@ -37,6 +38,8 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
   const [checkpoints, setCheckpoints] = useState<AgentBackupManifest[]>([])
   const [recovery, setRecovery] = useState<{ checkpointId: string | null; summary: string } | null>(null)
   const [timeline, setTimeline] = useState<string[]>([])
+  const [permission, setPermission] = useState<PermissionApprovalRequest | null>(null)
+  const [permissionBusy, setPermissionBusy] = useState(false)
   const requestIdRef = useRef<string | null>(null)
   const promptRef = useRef<HTMLTextAreaElement>(null)
 
@@ -63,6 +66,16 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
   useEffect(() => {
     void window.cometflow.agent.checkpoints().then(setCheckpoints).catch(() => undefined)
     void window.cometflow.agent.recovery().then(setRecovery).catch(() => undefined)
+    const offPermission = window.cometflow.agent.onPermissionRequest((request) => {
+      setPermission(request)
+      setPermissionBusy(false)
+    })
+    return () => {
+      offPermission()
+    }
+  }, [])
+
+  useEffect(() => {
     return window.cometflow.agent.onEvent((event: AgentEvent) => {
       if (event.requestId !== requestIdRef.current) return
       if (event.type === 'status') {
@@ -97,6 +110,17 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
       }
     })
   }, [])
+
+  const respondPermission = async (allow: boolean): Promise<void> => {
+    if (!permission || permissionBusy) return
+    setPermissionBusy(true)
+    try {
+      await window.cometflow.agent.respondPermission(permission.id, allow)
+    } finally {
+      setPermission(null)
+      setPermissionBusy(false)
+    }
+  }
 
   const run = async (): Promise<void> => {
     if (!folderPath) {
@@ -336,6 +360,28 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
           </button>
         </div>
       </div>
+
+      {permission && (
+        <div className="agent-panel__permission" role="dialog" aria-modal="true" aria-label="Permission request">
+          <strong>Permission needed</strong>
+          <p>{permission.prompt}</p>
+          {permission.server && <p>Server: <code>{permission.server}</code></p>}
+          {permission.tool && <p>Tool: <code>{permission.tool}</code></p>}
+          {permission.arguments !== undefined && (
+            <pre className="agent-panel__permission-args" aria-label="Tool arguments">
+              {JSON.stringify(permission.arguments, null, 2)}
+            </pre>
+          )}
+          <div className="agent-panel__actions">
+            <button type="button" className="btn btn--primary btn--small" disabled={permissionBusy} onClick={() => void respondPermission(true)}>
+              <Check size={13} aria-hidden="true" /> Allow
+            </button>
+            <button type="button" className="btn btn--small" disabled={permissionBusy} onClick={() => void respondPermission(false)}>
+              <X size={13} aria-hidden="true" /> Deny
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="agent-panel__error" role="alert">

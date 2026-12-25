@@ -21,16 +21,34 @@ import {
   type AgentFinding,
   type AgentOperation,
   detectRepeatedFailure,
+  isDestructiveCommand,
   type AgentPlan,
   type AgentScope,
   type AgentRunRequest,
   type AgentApplyResult
 } from '@shared/agent'
+import {
+  DEFAULT_POLICIES,
+  decidePermission,
+  permissionPrompt,
+  type PermissionAction,
+  type PermissionApprovalRequest
+} from '@shared/permission-gate'
+import type { McpCallToolRequest, McpToolCallResult } from '@shared/mcp'
 import { createLineDiff } from '@shared/code-apply'
 import { isIgnoredFolderName } from '@shared/project'
 import type { ProjectFiles } from '../files/file-service'
 import type { ModelManager } from '../model-manager/model-manager'
 import type { SettingsStore } from '../settings/settings-store'
+
+export type ApprovalRequester = (
+  request: PermissionApprovalRequest,
+  signal: AbortSignal
+) => Promise<boolean>
+
+export interface McpToolCaller {
+  callTool: (server: string, tool: string, args: unknown) => Promise<unknown>
+}
 
 interface AgentServiceOptions {
   getRoot: () => string | null
@@ -38,6 +56,8 @@ interface AgentServiceOptions {
   modelManager: ModelManager
   settingsStore: SettingsStore
   backupDir: string
+  requestApproval?: ApprovalRequester
+  mcpManager?: McpToolCaller
 }
 
 
@@ -59,9 +79,55 @@ export class AgentService {
   private readonly resumeResolvers = new Map<string, () => void>()
   private readonly failures = new Map<string, string[]>()
   private recoveryState: { checkpointId: string | null; summary: string } | null = null
+  private approvalRequester: ApprovalRequester | undefined
+  private approvalCounter = 0
 
   constructor(private readonly options: AgentServiceOptions) {
+    this.approvalRequester = options.requestApproval
     void this.loadRecovery().catch(() => undefined)
+  }
+
+  /** The IPC layer installs the handler that shows the confirm dialog in the app window. */
+  setApprovalRequester(requester: ApprovalRequester | null): void {
+    this.approvalRequester = requester ?? undefined
+  }
+
+  /**
+   * Runs one agent action through the permission gate: allow runs it, ask waits
+   * for the user, and deny refuses with a clear message.
+   */
+  private async authorize(
+    action: PermissionAction,
+    detail: string,
+    requestId: string,
+    signal: AbortSignal,
+    extra: { server?: string; tool?: string; arguments?: unknown } = {}
+  ): Promise<void> {
+    if (signal.aborted) throw new Error('Stopped.')
+    const settings = await this.options.settingsStore.get()
+    const decision = decidePermission(settings.permissionPolicies ?? DEFAULT_POLICIES, action)
+    const prompt = permissionPrompt(action, detail)
+    if (decision.policy === 'deny') {
+      throw new Error(`Permission denied: ${prompt}`)
+    }
+    if (!decision.needsApproval) return
+    const requester = this.approvalRequester
+    if (!requester) {
+      throw new Error(`Permission denied: no confirmation dialog is available. ${prompt}`)
+    }
+    this.approvalCounter += 1
+    const request: PermissionApprovalRequest = {
+      id: `perm-${Date.now()}-${this.approvalCounter}`,
+      requestId,
+      action,
+      detail,
+      prompt,
+      ...extra
+    }
+    const allowed = await requester(request, signal)
+    if (!allowed) {
+      throw new Error(`Permission denied: the user did not allow this action. ${prompt}`)
+    }
   }
 
   private async loadRecovery(): Promise<void> {
@@ -295,6 +361,14 @@ export class AgentService {
       throw new Error('Choose at least one file to apply.')
     }
 
+    const gateSignal = new AbortController().signal
+    await this.authorize(
+      'file-edit',
+      operations.map((operation) => `${operation.action} ${operation.path}`).join(', '),
+      requestId,
+      gateSignal
+    )
+
     const settings = await this.options.settingsStore.get()
     onEvent({ requestId, type: 'status', status: 'applying' })
 
@@ -375,7 +449,7 @@ export class AgentService {
     onEvent({ requestId, type: 'status', status: 'applying' })
     const verificationCommand = settings.agentVerificationCommand
     if (verificationCommand && verificationCommand.trim().length > 0) {
-      await this.runVerification(verificationCommand, root)
+      await this.runTerminalCommand(verificationCommand, requestId, new AbortController().signal)
     }
 
     onEvent({ requestId, type: 'status', status: 'done' })
@@ -470,7 +544,50 @@ export class AgentService {
     return this.recoveryState
   }
 
-  private async runVerification(command: string, root: string): Promise<void> {
+  /** Runs a terminal command the agent asks for, after the permission gate allows it. */
+  async runTerminalCommand(
+    command: string,
+    requestId: string,
+    signal: AbortSignal
+  ): Promise<{ stdout: string; stderr: string }> {
+    const root = this.options.getRoot()
+    if (!root) throw new Error('Open a folder first.')
+    if (command.trim().length === 0) throw new Error('The terminal command is empty.')
+    const action: PermissionAction = isDestructiveCommand(command) ? 'destructive' : 'terminal-command'
+    await this.authorize(action, command, requestId, signal)
+    return this.runVerification(command, root)
+  }
+
+  /**
+   * Calls an MCP tool through the permission gate. Denied or failed calls come
+   * back as a clear error result, so the agent can tell the model what happened.
+   */
+  async callMcpTool(input: McpCallToolRequest, signal: AbortSignal): Promise<McpToolCallResult> {
+    let argumentsText: string
+    try {
+      argumentsText = JSON.stringify(input.arguments ?? {}).slice(0, 500)
+    } catch {
+      argumentsText = '[unreadable arguments]'
+    }
+    const detail = `${input.server}/${input.tool} with arguments ${argumentsText}`
+    try {
+      if (!this.options.mcpManager) {
+        throw new Error('MCP tools are not available.')
+      }
+      await this.authorize('mcp-tool', detail, input.requestId, signal, {
+        server: input.server,
+        tool: input.tool,
+        arguments: input.arguments
+      })
+      const content = await this.options.mcpManager.callTool(input.server, input.tool, input.arguments)
+      return { ok: true, content, error: null, denied: false }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The MCP tool call failed.'
+      return { ok: false, content: null, error: message, denied: message.startsWith('Permission denied') }
+    }
+  }
+
+  private async runVerification(command: string, root: string): Promise<{ stdout: string; stderr: string }> {
     const result = await runChildProcess('sh', ['-c', command], { cwd: root }, AGENT_VERIFY_TIMEOUT_MS)
     if (result.timedOut) {
       throw new Error(`Verification timed out after ${AGENT_VERIFY_TIMEOUT_MS} ms.`)
@@ -481,6 +598,7 @@ export class AgentService {
     if (result.code !== 0) {
       throw new Error(`Verification failed: ${result.stderr.trim() || `exit code ${result.code}`}.`)
     }
+    return { stdout: result.stdout, stderr: result.stderr }
   }
 
   hasUndo(): boolean {

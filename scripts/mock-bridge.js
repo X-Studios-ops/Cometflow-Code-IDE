@@ -179,6 +179,7 @@ window.cometflow = {
     signOut: async () => ({ configured: true, configSource: 'builtin', signedIn: false, user: null, encryptionAvailable: true, deviceFlowUrl: 'https://github.com/login/device' })
   },
   githubAuth: { status: async () => ({ connected: false }) },
+  mcp: { list: async () => ([{ name: 'files', transport: 'stdio', state: 'ready', error: null, tools: [{ name: 'read_file', description: 'Read a project file.', inputSchema: null }, { name: 'search', description: 'Search text in the project.', inputSchema: null }] }]), refresh: async () => ([{ name: 'files', transport: 'stdio', state: 'ready', error: null, tools: [{ name: 'read_file', description: 'Read a project file.', inputSchema: null }, { name: 'search', description: 'Search text in the project.', inputSchema: null }] }]), callTool: async () => ({ ok: true, content: null, error: null, denied: false }) },
   terminal: { list: async () => [], runCommands: async () => [], create: async () => ({ ok: false, message: 'no terminal' }), write: async () => false, kill: async () => undefined, onEvent: () => () => {} },
   search: { project: async () => [] },
   packages: { list: async () => ({ items: [] }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
@@ -188,7 +189,7 @@ window.cometflow = {
   apiKeys: { statuses: async () => ({}), save: async () => ({}), remove: async () => ({}) },
   deploy: { get: async () => ([{ provider: 'vercel', status: 'not_set', masked: null, verified: false }, { provider: 'cloudflare', status: 'not_set', masked: null, verified: false }]), save: async (p, t) => ({ provider: p, status: 'saved', masked: '••••' + String(t).slice(-4), verified: false }), remove: async (p) => ({ provider: p, status: 'not_set', masked: null, verified: false }), verify: async (p) => ({ provider: p, status: 'valid', masked: '••••token', verified: true }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
   chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
-  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {} },
+  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {}, onPermissionRequest: () => () => {}, respondPermission: async () => undefined },
   extensions: { list: async () => [], setEnabled: async (id, enabled) => ({ id, enabled, name: id, version: '1.0.0', description: '', commands: [], main: 'index.js', folderPath: '/tmp', error: null }), reload: async () => [], openFolder: async () => undefined, runCommand: async () => undefined, getCommands: async () => [] },
   cloudModels: { list: async () => [] },
   autocomplete: { complete: async () => ({ text: '', requestId: 'a1' }), cancel: async () => undefined },
