@@ -31,7 +31,7 @@ jobs:
         run: |
           git config user.name "Buffy"
           git config user.email "buffy@freebuff.com"
-          git add docs/brand/social-preview.jpg docs/brand/social-preview.png README.md
+          git add -A docs/brand README.md
           git status
           git commit -m "Add real social preview JPEG" || echo "nothing to commit"
-          git push origin chore/social-preview-jpg
+          git push origin HEAD:chore/social-preview-jpg
