@@ -7,6 +7,7 @@ export type PermissionAction =
   | 'dependency-install'
   | 'deploy'
   | 'destructive'
+  | 'mcp-tool'
 
 export interface PermissionDecision {
   action: PermissionAction
@@ -22,6 +23,19 @@ export interface PermissionPolicies {
   'dependency-install': PermissionPolicy
   deploy: PermissionPolicy
   destructive: PermissionPolicy
+  'mcp-tool': PermissionPolicy
+}
+
+export const PERMISSION_POLICIES: PermissionPolicy[] = ['allow', 'ask', 'deny']
+
+export const PERMISSION_ACTION_LABELS: Record<PermissionAction, string> = {
+  'terminal-command': 'Terminal commands',
+  'file-edit': 'File edits',
+  'network-request': 'Network requests',
+  'dependency-install': 'Dependency installs',
+  deploy: 'Deploys',
+  destructive: 'Destructive commands',
+  'mcp-tool': 'MCP tool calls'
 }
 
 export const DEFAULT_POLICIES: PermissionPolicies = {
@@ -30,7 +44,8 @@ export const DEFAULT_POLICIES: PermissionPolicies = {
   'network-request': 'deny',
   'dependency-install': 'ask',
   deploy: 'ask',
-  destructive: 'ask'
+  destructive: 'ask',
+  'mcp-tool': 'ask'
 }
 
 export function decidePermission(
@@ -60,5 +75,18 @@ export function permissionPrompt(action: PermissionAction, detail: string): stri
       return `The agent wants to deploy: ${detail}. Allow?`
     case 'destructive':
       return `The agent wants to perform a destructive action: ${detail}. Allow?`
+    case 'mcp-tool':
+      return `The agent wants to call an MCP tool: ${detail}. Allow?`
   }
+}
+
+export interface PermissionApprovalRequest {
+  id: string
+  requestId: string
+  action: PermissionAction
+  detail: string
+  prompt: string
+  server?: string
+  tool?: string
+  arguments?: unknown
 }
