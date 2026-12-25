@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DeployProgressEvent, DeployProvider, DeployTokenView } from '@shared/contracts'
 import { userMessageFromError } from '@shared/errors'
+import { Button, PanelHeader, Select, TextInput } from '@renderer/ui'
 import './deploy.css'
 
 interface DeployPanelProps {
@@ -111,31 +112,20 @@ export function DeployPanel({ folderPath }: DeployPanelProps) {
   const ready = progress?.state === 'ready'
 
   return (
-    <div className="deploy-panel">
-      <header className="deploy-panel__header">
-        <h2 className="deploy-panel__title">Deploy</h2>
-        <p className="deploy-panel__copy">
-          Publish a folder to Vercel or Cloudflare Pages with your own token.
-        </p>
-      </header>
+    <div className="ds-panel deploy-panel">
+      <PanelHeader title="Deploy" subtitle="Publish a folder to Vercel or Cloudflare Pages with your own token." />
 
       <div className="deploy-panel__field">
         <label className="deploy-panel__label" htmlFor="deploy-provider">
           Provider
         </label>
-        <select
+        <Select
           id="deploy-provider"
-          className="text-input"
           value={provider}
           onChange={(event) => setProvider(event.target.value as DeployProvider)}
           disabled={busy}
-        >
-          {PROVIDERS.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+          options={PROVIDERS}
+        />
         <p className="deploy-panel__help">
           {tokenStatus?.masked
             ? `Token saved: ${tokenStatus.masked}`
@@ -148,9 +138,8 @@ export function DeployPanel({ folderPath }: DeployPanelProps) {
           Folder to deploy
         </label>
         <div className="deploy-panel__row">
-          <input
+          <TextInput
             id="deploy-folder"
-            className="text-input"
             type="text"
             value={selectedFolder ?? ''}
             onChange={(event) => setSelectedFolder(event.target.value)}
@@ -158,22 +147,12 @@ export function DeployPanel({ folderPath }: DeployPanelProps) {
             disabled={busy}
             spellCheck={false}
           />
-          <button
-            type="button"
-            className="btn btn--ghost btn--small"
-            onClick={() => void handleChooseFolder()}
-            disabled={busy}
-          >
+          <Button variant="ghost" size="sm" onClick={() => void handleChooseFolder()} disabled={busy}>
             Choose
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost btn--small"
-            onClick={() => setSelectedFolder(folderPath)}
-            disabled={busy || !folderPath}
-          >
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setSelectedFolder(folderPath)} disabled={busy || !folderPath}>
             Use open folder
-          </button>
+          </Button>
         </div>
         <p className="deploy-panel__help">
           If the folder contains dist, build, or out, that output folder is uploaded. Otherwise the
@@ -185,9 +164,8 @@ export function DeployPanel({ folderPath }: DeployPanelProps) {
         <label className="deploy-panel__label" htmlFor="deploy-project">
           Project name
         </label>
-        <input
+        <TextInput
           id="deploy-project"
-          className="text-input"
           type="text"
           value={projectName}
           onChange={(event) => setProjectName(event.target.value)}
@@ -198,23 +176,13 @@ export function DeployPanel({ folderPath }: DeployPanelProps) {
       </div>
 
       <div className="deploy-panel__actions">
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => void handleDeploy()}
-          disabled={busy}
-        >
+        <Button variant="primary" onClick={() => void handleDeploy()} disabled={busy}>
           {busy ? 'Deploying…' : 'Deploy'}
-        </button>
+        </Button>
         {(failed || ready) && (
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => void handleDeploy()}
-            disabled={busy}
-          >
+          <Button variant="ghost" onClick={() => void handleDeploy()} disabled={busy}>
             Retry
-          </button>
+          </Button>
         )}
       </div>
 
@@ -231,17 +199,13 @@ export function DeployPanel({ folderPath }: DeployPanelProps) {
       {liveUrl && (
         <p className="deploy-panel__help">
           Live URL:{' '}
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => void window.cometflow.app.openExternal(liveUrl)}
-          >
+          <Button variant="ghost" size="sm" onClick={() => void window.cometflow.app.openExternal(liveUrl)}>
             {liveUrl}
-          </button>
+          </Button>
         </p>
       )}
 
-      {error && <p className="settings-error" role="alert">{error}</p>}
+      {error && <p className="ds-notice ds-notice--error" role="alert">{error}</p>}
 
       <p className="deploy-panel__help">
         Nothing is deployed until you press Deploy. No auto-deploy on save.

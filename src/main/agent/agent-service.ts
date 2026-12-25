@@ -479,6 +479,25 @@ export class AgentService {
     const files = new Map<string, string>()
     let totalChars = 0
 
+    // Project memory and rules are always part of the agent's context.
+    for (const memoryPath of ['AGENTS.md', '.cometflow/memory.md']) {
+      const normalized = memoryPath.replace(/\\/g, '/').trim()
+      if (files.has(normalized) || files.size >= AGENT_MAX_CONTEXT_FILES) continue
+      try {
+        const opened = await this.options.projectFiles.readFile(normalized)
+        let content = opened.content
+        if (content.length > AGENT_MAX_FILE_CONTEXT_CHARS) {
+          content = content.slice(0, AGENT_MAX_FILE_CONTEXT_CHARS)
+        }
+        if (totalChars + content.length <= AGENT_MAX_CONTEXT_CHARS) {
+          files.set(normalized, content)
+          totalChars += content.length
+        }
+      } catch {
+        // Missing memory files are optional.
+      }
+    }
+
     const tryAdd = async (relativePath: string): Promise<void> => {
       if (signal.aborted) throw new Error('Stopped.')
       const normalized = relativePath.replace(/\\/g, '/').trim()

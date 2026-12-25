@@ -247,7 +247,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
           {running && (
             <button type="button" className="btn btn--small" onClick={() => void cancel()}>
               <X size={13} aria-hidden="true" />
-              Cancel
+              Stop
             </button>
           )}
           {running && (

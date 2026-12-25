@@ -56,17 +56,19 @@ afterEach(async () => {
 
 function createService(
   fake: FakeFiles,
-  options: { streamChat?: () => Promise<void> } = {}
+  options: { streamChat?: (request: { messages: { role: string; content: string }[] }) => Promise<void> } = {}
 ): AgentService {
   const settings = { ...createDefaultSettings(), selectedModel: 'test-model', agentVerificationCommand: null }
   const settingsStore = { get: async () => settings } as unknown as SettingsStore
-  const modelManager = {
+      const modelManager = {
     prepareChat: async () => ({
       provider: {
         id: 'test',
         label: 'Test',
         baseUrl: 'http://127.0.0.1:11434',
-        streamChat: options.streamChat ?? (async () => undefined)
+        streamChat: async (request: { messages: { role: string; content: string }[] }, _signal: unknown, _onDelta: (delta: string) => void) => {
+          if (options.streamChat) await options.streamChat(request)
+        }
       },
       settings
     })
@@ -228,5 +230,29 @@ describe('AgentService', () => {
     expect(await run()).toMatchObject({ message: 'model is down', retryable: false })
     service.clearRequest('req-fail')
     expect(await run()).toMatchObject({ message: 'model is down', retryable: true })
+  })
+
+  it('includes project memory and rules in agent context', async () => {
+    const fake = createFakeFiles({ 'AGENTS.md': 'rule one', '.cometflow/memory.md': 'remember this' })
+    let captured = ''
+    const service = createService(fake, {
+      streamChat: async (request) => {
+        captured = request.messages[1]?.content ?? ''
+      }
+    })
+    const request = {
+      requestId: 'req-memory',
+      mode: 'ask' as const,
+      prompt: 'Do the task',
+      scope: 'project' as const,
+      scopePath: null,
+      openFilePath: null
+    }
+    const events: AgentEvent[] = []
+    await service.run(request, new AbortController().signal, (event) => events.push(event))
+    expect(captured).toContain('AGENTS.md')
+    expect(captured).toContain('rule one')
+    expect(captured).toContain('.cometflow/memory.md')
+    expect(captured).toContain('remember this')
   })
 })
