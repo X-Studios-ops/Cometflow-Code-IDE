@@ -14,14 +14,14 @@ Cometflow runs as a desktop app and uses local models on your own machine throug
 - Settings dialog for the Ollama address, system prompt, temperature, Enter-to-send, and editor options. Settings are saved locally.
 - Code mode with a real Monaco editor, a real folder tree opened from disk, tabs, quick open, find, a command palette, word wrap, font size, and a problems panel.
 - A GitHub Source Control & Sync panel: GitHub device-flow sign-in, repository detection, clone and init, changes with diffs and staging, commits, push, pull, sync, branches, and history.
-- An integrated terminal: a real shell in the open folder with tabs, run actions for common project commands, clear, kill, and scrollback.
+- An integrated terminal: a real shell in the open folder with tabs, run actions for common project commands, clear, kill, scrollback, and a resizable split pane with a second independent shell.
 - A Packages panel for Python (pip) and Node (`package.json` / npm) packages with search, install, upgrade, and uninstall.
 - A Models panel: detects Ollama, lists installed models, and offers a curated free catalogue with one-click pull, delete, and a hardware hint.
 - Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 - Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
 - Spec mode: draft a Markdown spec (goal, requirements, files, steps) before code is written; save it to `.cometflow/specs/` and include it in agent context.
-- MCP tools: configure stdio or HTTP MCP servers, list and call their tools through the agent permission gate.
+- MCP tools: a real MCP client for stdio and HTTP (streamable HTTP / SSE) servers. It connects, shows each server's state and tools, reconnects on demand, calls tools through the agent permission gate, uses a 30-second request timeout, and stops stdio child processes when the app quits.
 - Custom agents: define name, prompt, model, and tools in `.cometflow/agents.json` and pick them in the agent panel.
 - Inline edit: select code and press Ctrl+K to ask the AI for a change and accept or reject the result.
 - Deploy: one-click publish of a folder to Vercel or Cloudflare Pages with your own token, real progress states, and the live URL. Nothing deploys until you press Deploy.
@@ -187,9 +187,19 @@ Open the terminal with the **Terminal** button in the status bar, the command pa
 
 - **Shells:** PowerShell on Windows, and `$SHELL` (or `bash`/`zsh`) on macOS and Linux. If the shell cannot start, the panel says so with the real error and a link to the shell's download page instead of showing a dead prompt.
 - **Tabs:** create as many terminal instances as you need, switch between them, clear the scrollback with **Clear**, and stop the running shell with **Kill**; the tab then shows the exit message.
+- **Split terminal:** click **Split** to open a second pane with its own shell, its own tabs, its own output, and its own input. Drag the divider between the panes to resize them. Closing one tab or one pane stops only that shell; the other pane keeps running. Both shells stay open until the panel or the folder closes.
 - **Run actions:** the toolbar offers one-click commands detected from the open folder: `npm run dev` (when `package.json` has a `dev` script), `npm start` (when `package.json` has a `start` script), `npm test` (when `package.json` has a `test` script), and `python main.py` (when `main.py` exists).
 - **Input and output:** the panel is a scrollback view with a line-based input row. Type a command, press Enter, and its output streams into the scrollback. The terminal is not a full TTY emulator; interactive full-screen programs are not supported.
 - Terminals are tied to the open folder's working directory and close when the folder closes or changes. You can resize the panel by dragging its top edge, and the scrollback reflows to the new size.
+
+## MCP tools and agent permissions
+
+In **Agent → MCP**, add a stdio server (command and arguments) or an HTTP server (URL). The config is saved in `.cometflow/mcp.json`. On connect, Cometflow runs the MCP `initialize` handshake, then lists tools with `tools/list`. Each server shows its state: **Connecting…**, **Ready**, or **Error** with the real message. Tools appear under the server with their names and descriptions. **Refresh / Reconnect** restarts every server and lists tools again.
+
+- **Transports:** stdio servers start as a child process and use newline-delimited JSON-RPC on stdin/stdout. HTTP servers use streamable HTTP POST requests and accept JSON or SSE event-stream replies. A session id from the server is sent on later requests.
+- **Errors and timeouts:** every request has a 30-second timeout. Bad JSON, an HTTP error, a JSON-RPC error, a server crash, or a command that cannot start shows a clear message in the panel instead of failing silently.
+- **Cleanup:** stdio child processes are stopped when the app quits or when their server is removed.
+- **Permission gate:** every MCP tool call and every file edit or terminal command the agent asks for goes through the policy set in **Settings → Agent → Permission policy per category**. **Allow** runs the action. **Ask** shows a confirm dialog with the action details; for MCP tools the dialog shows the server, the tool, and the arguments. **Deny** refuses the action and sends a clear "Permission denied" message back to the model. The default is Allow for nothing, Ask for file edits, terminal commands, dependency installs, deploys, destructive commands, and MCP tools, and Deny for network requests.
 
 ## Packages
 
