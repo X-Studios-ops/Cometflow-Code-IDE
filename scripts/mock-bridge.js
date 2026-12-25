@@ -6,6 +6,10 @@ const toolFixture = (window.__screenshotFixtures && window.__screenshotFixtures.
   { name: 'SSH', available: false, version: null, installHint: 'Install OpenSSH client.' },
   { name: 'SFTP', available: false, version: null, installHint: 'Install OpenSSH client.' }
 ]
+const fixtureFiles = (window.__screenshotFixtures && window.__screenshotFixtures.files) || {}
+const specDraftFixture = (window.__screenshotFixtures && window.__screenshotFixtures.specDraft) || '# Goal\n\nDraft a change.\n\n## Steps\n\n1. Do the work.'
+const inlineEditFixture = (window.__screenshotFixtures && window.__screenshotFixtures.inlineEditResult) || '+const answer = 42'
+const terminalOutputsFixture = (window.__screenshotFixtures && window.__screenshotFixtures.terminalOutputs) || {}
 const readmeFixture = [
   '# Cometflow Sample Project',
   '',
@@ -131,6 +135,10 @@ window.cometflow = {
       return []
     },
     readFile: async (p) => {
+      if (Object.prototype.hasOwnProperty.call(fixtureFiles, p)) {
+        const content = fixtureFiles[p]
+        return { path: p, content, size: content.length }
+      }
       if (p === '.cometflow/workflows/canvas.json') {
         const c = '{"steps":[{"id":"step-1","x":60,"y":60,"kind":"task","summary":"Build"},{"id":"step-2","x":280,"y":60,"kind":"test","summary":"npm test"},{"id":"step-3","x":500,"y":60,"kind":"git-commit","summary":"Batch 47"}],"edges":[{"from":"step-1","to":"step-2"},{"from":"step-2","to":"step-3"}]}'
         return { path: p, content: c, size: c.length }
@@ -180,7 +188,32 @@ window.cometflow = {
   },
   githubAuth: { status: async () => ({ connected: false }) },
   mcp: { list: async () => ([{ name: 'files', transport: 'stdio', state: 'ready', error: null, tools: [{ name: 'read_file', description: 'Read a project file.', inputSchema: null }, { name: 'search', description: 'Search text in the project.', inputSchema: null }] }]), refresh: async () => ([{ name: 'files', transport: 'stdio', state: 'ready', error: null, tools: [{ name: 'read_file', description: 'Read a project file.', inputSchema: null }, { name: 'search', description: 'Search text in the project.', inputSchema: null }] }]), callTool: async () => ({ ok: true, content: null, error: null, denied: false }) },
-  terminal: { list: async () => [], runCommands: async () => [], create: async () => ({ ok: false, message: 'no terminal' }), write: async () => false, kill: async () => undefined, onEvent: () => () => {} },
+  terminal: (function () {
+    const listeners = new Set()
+    const emit = (event) => { for (const listener of Array.from(listeners)) { try { listener(event) } catch { /* ignore */ } } }
+    let nextId = 0
+    return {
+      list: async () => [],
+      runCommands: async () => ([
+        { id: 'npm-test', label: 'npm test', command: 'npm test', description: 'Run the test script from package.json' },
+        { id: 'npm-dev', label: 'npm run dev', command: 'npm run dev', description: 'Start the development script from package.json' }
+      ]),
+      create: async () => {
+        nextId += 1
+        const id = 'term-' + nextId
+        setTimeout(() => emit({ id, type: 'data', text: 'Shell started in /tmp/sample-workspace\n' }), 20)
+        return { ok: true, id, shellLabel: 'bash' }
+      },
+      write: async (id, data) => {
+        const command = String(data).trim()
+        const output = terminalOutputsFixture[command] || ('$ ' + command + '\n')
+        setTimeout(() => emit({ id, type: 'data', text: '\n$ ' + command + '\n' + output + '\n' }), 20)
+        return true
+      },
+      kill: async (id) => { emit({ id, type: 'exit', exitCode: 0, message: 'Shell exited.' }) },
+      onEvent: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+    }
+  })(),
   search: { project: async () => [] },
   packages: { list: async () => ({ items: [] }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
   format: { document: async (r) => ({ content: r.content }) },
@@ -189,7 +222,33 @@ window.cometflow = {
   apiKeys: { statuses: async () => ({}), save: async () => ({}), remove: async () => ({}) },
   deploy: { get: async () => ([{ provider: 'vercel', status: 'not_set', masked: null, verified: false }, { provider: 'cloudflare', status: 'not_set', masked: null, verified: false }]), save: async (p, t) => ({ provider: p, status: 'saved', masked: '••••' + String(t).slice(-4), verified: false }), remove: async (p) => ({ provider: p, status: 'not_set', masked: null, verified: false }), verify: async (p) => ({ provider: p, status: 'valid', masked: '••••token', verified: true }), run: async () => ({ jobId: '1' }), onEvent: () => () => {} },
   chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
-  agent: { run: async () => ({}), cancel: async () => undefined, apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }), undo: async () => undefined, onEvent: () => () => {}, onPermissionRequest: () => () => {}, respondPermission: async () => undefined },
+  agent: (function () {
+    const listeners = new Set()
+    const emit = (event) => { for (const listener of Array.from(listeners)) { try { listener(event) } catch { /* ignore */ } } }
+    return {
+      run: async (request) => {
+        const prompt = request && typeof request.prompt === 'string' ? request.prompt : ''
+        let content = null
+        if (prompt.includes('Draft a Markdown spec')) content = specDraftFixture
+        else if (prompt.includes('Edit the following code per instruction')) content = inlineEditFixture
+        if (content && request && request.requestId) {
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          emit({ requestId: request.requestId, type: 'answer', content })
+        }
+        return {}
+      },
+      cancel: async () => undefined,
+      apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }),
+      undo: async () => undefined,
+      checkpoints: async () => [],
+      recovery: async () => null,
+      pause: async () => undefined,
+      resume: async () => undefined,
+      onEvent: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+      onPermissionRequest: () => () => {},
+      respondPermission: async () => undefined
+    }
+  })(),
   extensions: { list: async () => [], setEnabled: async (id, enabled) => ({ id, enabled, name: id, version: '1.0.0', description: '', commands: [], main: 'index.js', folderPath: '/tmp', error: null }), reload: async () => [], openFolder: async () => undefined, runCommand: async () => undefined, getCommands: async () => [] },
   cloudModels: { list: async () => [] },
   autocomplete: { complete: async () => ({ text: '', requestId: 'a1' }), cancel: async () => undefined },

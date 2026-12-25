@@ -31,7 +31,69 @@ function detectMachineTools() {
   ]
 }
 
-const fixture = { tools: detectMachineTools() }
+const fixture = {
+  tools: detectMachineTools(),
+  files: {
+    '.cometflow/mcp.json': JSON.stringify({
+      servers: [
+        {
+          name: 'files',
+          transport: 'stdio',
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-filesystem', '.']
+        }
+      ]
+    }, null, 2),
+    '.cometflow/agents.json': JSON.stringify({
+      agents: [
+        {
+          name: 'Code Reviewer',
+          description: 'Reviews changes for bugs and missing tests.',
+          systemPrompt: 'Review the change, list risks first, and suggest a fix for each one.',
+          model: 'qwen2.5-coder:7b',
+          allowedTools: ['read_file', 'search']
+        }
+      ]
+    }, null, 2)
+  },
+  specDraft: [
+    '# Goal',
+    'Add a dark mode toggle to settings.',
+    '',
+    '## Steps',
+    '1. Add a theme field to settings.',
+    '2. Show a toggle in the dialog.',
+    '3. Apply the theme on startup.',
+    '4. Add tests for the setting.'
+  ].join('\n'),
+  inlineEditResult: [
+    '-const value: number = \'wrong\'',
+    '+const value: number = 0',
+    '',
+    '-  return `Hello ${name}`',
+    '+  return `Welcome, ${name}`'
+  ].join('\n'),
+  terminalOutputs: {
+    'npm test': [
+      'PASS  src/utils.test.ts',
+      '  ✓ formats a greeting (4 ms)',
+      '  ✓ handles empty input (2 ms)',
+      '',
+      'Test Suites: 1 passed, 1 total',
+      'Tests:       2 passed, 2 total',
+      'Time:        0.812 s'
+    ].join('\n'),
+    'git status': [
+      'On branch main',
+      "Your branch is ahead of 'origin/main' by 1 commit.",
+      '',
+      'Changes not staged for commit:',
+      '  modified:   src/index.ts',
+      '',
+      'no changes added to commit'
+    ].join('\n')
+  }
+}
 console.log(
   'Machine tools for tools.png:',
   fixture.tools.map((tool) => `${tool.name}=${tool.available ? tool.version : 'missing'}`).join('; ')
@@ -109,6 +171,13 @@ async function shoot(name, fn, theme, landmarks, shootSelector, extraInit) {
   console.log('wrote', name, 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
   buffers.push({ name, buffer })
   await page.close()
+}
+
+async function openCodeFolder(page) {
+  await page.locator('.activity-bar__item', { hasText: 'Code' }).click()
+  const openFolder = page.locator('button', { hasText: 'Open Folder' })
+  if (await openFolder.count()) await openFolder.first().click().catch(() => undefined)
+  await page.waitForSelector('text=package.json', { timeout: 10000 })
 }
 
 // 1. welcome-empty.png (light theme)
@@ -451,6 +520,100 @@ await shoot('testing.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Test' }).click()
   await page.waitForSelector('.ds-panel', { timeout: 10000 })
 }, 'light', ['.ds-panel'])
+
+// 21. spec-panel.png (light theme)
+await shoot('spec-panel.png', async (page) => {
+  await openCodeFolder(page)
+  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
+  await page.waitForSelector('.agent-panel', { timeout: 10000 })
+  await page.getByRole('button', { name: 'Spec', exact: true }).click()
+  await page.waitForSelector('[aria-label="Spec mode"]', { timeout: 10000 })
+  await page.locator('#spec-task').fill('Add a dark mode toggle to the settings dialog')
+  await page.locator('[aria-label="Spec mode"] button', { hasText: 'Draft spec' }).click()
+  await page.waitForFunction(() => {
+    const el = document.querySelector('textarea[aria-label="Spec markdown"]')
+    return Boolean(el && el.value.includes('# Goal') && el.value.includes('\n1.'))
+  }, { timeout: 10000 })
+}, 'light', ['.agent-panel', '[aria-label="Spec mode"]', 'textarea[aria-label="Spec markdown"]'])
+
+// 22. mcp-tools.png (light theme)
+await shoot('mcp-tools.png', async (page) => {
+  await openCodeFolder(page)
+  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
+  await page.waitForSelector('.agent-panel', { timeout: 10000 })
+  await page.getByRole('button', { name: 'MCP', exact: true }).click()
+  await page.waitForSelector('[aria-label="MCP tools"]', { timeout: 10000 })
+  await page.waitForSelector('.mcp-server__state--ready', { timeout: 10000 })
+  await page.waitForFunction(() => document.querySelectorAll('.mcp-tools__item').length >= 2, { timeout: 10000 })
+  const server = await page.locator('.mcp-server').first().innerText()
+  if (!server.includes('files')) throw new Error('mcp-tools: configured server is missing')
+}, 'light', ['.agent-panel', '[aria-label="MCP tools"]', '.mcp-tools__item'])
+
+// 23. custom-agents.png (light theme)
+await shoot('custom-agents.png', async (page) => {
+  await openCodeFolder(page)
+  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
+  await page.waitForSelector('.agent-panel', { timeout: 10000 })
+  await page.getByRole('button', { name: 'Agents', exact: true }).click()
+  await page.waitForSelector('[aria-label="Custom agents"]', { timeout: 10000 })
+  await page.waitForSelector('[aria-label="Custom agents"] .ds-list__item', { timeout: 10000 })
+  const panel = await page.locator('[aria-label="Custom agents"]').innerText()
+  if (!panel.includes('Code Reviewer')) throw new Error('custom-agents: custom agent is missing')
+}, 'light', ['.agent-panel', '[aria-label="Custom agents"]', '[aria-label="Custom agents"] .ds-list__item'])
+
+// 24. inline-edit.png (light theme)
+await shoot('inline-edit.png', async (page) => {
+  await openCodeFolder(page)
+  const srcDir = page.getByText('src', { exact: true })
+  if (await srcDir.count()) await srcDir.first().click()
+  await page.waitForSelector('text=index.ts', { timeout: 10000 })
+  const fileEntry = page.getByText('index.ts', { exact: false })
+  if (await fileEntry.count()) await fileEntry.first().click()
+  await page.waitForSelector('.monaco-editor .view-lines', { timeout: 10000 })
+  await page.waitForTimeout(800)
+  await page.locator('.monaco-editor .view-lines').first().click()
+  await page.keyboard.press('Control+A')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Control+K')
+  await page.waitForSelector('[aria-label="Inline edit"]', { timeout: 10000 })
+  await page.locator('input[aria-label="Inline edit instruction"]').fill('Use a template literal and add a welcome prefix')
+  await page.locator('[aria-label="Inline edit"] button', { hasText: 'Apply' }).click()
+  await page.waitForSelector('[aria-label="Inline edit"] pre', { timeout: 10000 })
+  const result = await page.locator('[aria-label="Inline edit"] pre').first().innerText()
+  if (!result.includes('Welcome')) throw new Error('inline-edit: model result is missing')
+}, 'light', ['.monaco-editor', '[aria-label="Inline edit"]', '[aria-label="Inline edit"] pre'])
+
+// 25. terminal-split.png (light theme)
+await shoot('terminal-split.png', async (page) => {
+  await openCodeFolder(page)
+  await page.keyboard.press('Control+Shift+P')
+  await page.waitForSelector('.quick-pick', { timeout: 10000 })
+  await page.keyboard.type('Toggle Terminal')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.terminal-panel', { timeout: 10000 })
+  await page.waitForSelector('input[aria-label="Terminal command"]', { timeout: 10000 })
+  await page.locator('input[aria-label="Terminal command"]').fill('npm test')
+  await page.locator('input[aria-label="Terminal command"]').press('Enter')
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.terminal-pane .terminal-output')
+    return Boolean(el && el.textContent && el.textContent.includes('Test Suites: 1 passed'))
+  }, { timeout: 10000 })
+  await page.locator('button[aria-label="Split terminal"]').click()
+  await page.waitForSelector('.terminal-split--on .terminal-pane--secondary', { timeout: 10000 })
+  const splitInput = page.locator('input[aria-label="Terminal command (split)"]')
+  await splitInput.fill('git status')
+  await splitInput.press('Enter')
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.terminal-pane--secondary .terminal-output')
+    return Boolean(el && el.textContent && el.textContent.includes('On branch main'))
+  }, { timeout: 10000 })
+  const primary = await page.locator('.terminal-pane').first().innerText()
+  const secondary = await page.locator('.terminal-pane--secondary').innerText()
+  if (!primary.includes('Test Suites: 1 passed')) throw new Error('terminal-split: primary pane output is missing')
+  if (!secondary.includes('On branch main')) throw new Error('terminal-split: secondary pane output is missing')
+  if (primary === secondary) throw new Error('terminal-split: the two panes show the same output')
+}, 'light', ['.terminal-panel', '.terminal-split--on', '.terminal-pane--secondary'])
 
 // Distinctness check
 const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))

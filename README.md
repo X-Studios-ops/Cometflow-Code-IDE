@@ -57,6 +57,21 @@ These images are captured from the real app components and styles with sample da
 ![Agent panel](docs/screenshots/agent-panel.png)
 Agent panel proposing multi-file changes.
 
+![Spec mode](docs/screenshots/spec-panel.png)
+Spec mode with a drafted spec: a goal line and numbered steps.
+
+![MCP tools](docs/screenshots/mcp-tools.png)
+MCP tools panel with a configured server and its tool list.
+
+![Custom agents](docs/screenshots/custom-agents.png)
+Custom agents panel with a custom agent defined in `.cometflow/agents.json`.
+
+![Inline edit](docs/screenshots/inline-edit.png)
+Inline edit open from Ctrl+K with a prompt field and a proposed change.
+
+![Split terminal](docs/screenshots/terminal-split.png)
+Split terminal with two panes running different commands.
+
 ![Command palette](docs/screenshots/command-palette.png)
 Command palette over the editor.
 
@@ -192,6 +207,8 @@ Open the terminal with the **Terminal** button in the status bar, the command pa
 - **Input and output:** the panel is a scrollback view with a line-based input row. Type a command, press Enter, and its output streams into the scrollback. The terminal is not a full TTY emulator; interactive full-screen programs are not supported.
 - Terminals are tied to the open folder's working directory and close when the folder closes or changes. You can resize the panel by dragging its top edge, and the scrollback reflows to the new size.
 
+See [split terminal](docs/screenshots/terminal-split.png) for two panes with different command output.
+
 ## MCP tools and agent permissions
 
 In **Agent → MCP**, add a stdio server (command and arguments) or an HTTP server (URL). The config is saved in `.cometflow/mcp.json`. On connect, Cometflow runs the MCP `initialize` handshake, then lists tools with `tools/list`. Each server shows its state: **Connecting…**, **Ready**, or **Error** with the real message. Tools appear under the server with their names and descriptions. **Refresh / Reconnect** restarts every server and lists tools again.
@@ -200,6 +217,8 @@ In **Agent → MCP**, add a stdio server (command and arguments) or an HTTP serv
 - **Errors and timeouts:** every request has a 30-second timeout. Bad JSON, an HTTP error, a JSON-RPC error, a server crash, or a command that cannot start shows a clear message in the panel instead of failing silently.
 - **Cleanup:** stdio child processes are stopped when the app quits or when their server is removed.
 - **Permission gate:** every MCP tool call and every file edit or terminal command the agent asks for goes through the policy set in **Settings → Agent → Permission policy per category**. **Allow** runs the action. **Ask** shows a confirm dialog with the action details; for MCP tools the dialog shows the server, the tool, and the arguments. **Deny** refuses the action and sends a clear "Permission denied" message back to the model. The default is Allow for nothing, Ask for file edits, terminal commands, dependency installs, deploys, destructive commands, and MCP tools, and Deny for network requests.
+
+See [MCP tools](docs/screenshots/mcp-tools.png) for a configured server and its tool list.
 
 ## Packages
 
@@ -242,6 +261,24 @@ When a chat reply contains a fenced code block whose info string names a file, t
 4. After applying, the file on disk is written and an open, clean tab for it reloads. A tab with unsaved changes is not overwritten; you are told to save or discard it first.
 
 The button appears only when a folder is open in Code mode and the reply has finished streaming. Absolute paths, `..`, and URL-like targets are rejected by the shared parser and by the main process.
+
+## Spec mode
+
+In **Agent → Spec**, describe the task and click **Draft spec**. Cometflow drafts a Markdown spec with a goal, requirements, files likely touched, and steps. You can edit it, then **Approve and save** it to `.cometflow/specs/`. Saved specs are included in agent context.
+
+See [Spec mode](docs/screenshots/spec-panel.png) for a drafted spec with a goal line and numbered steps.
+
+## Custom agents
+
+Define custom agents in `.cometflow/agents.json` with a name, description, system prompt, model, and allowed tools. In **Agent → Agents**, add or remove custom agents. They appear in the agent panel's **Custom agent** picker next to the built-in agent.
+
+See [Custom agents](docs/screenshots/custom-agents.png) for a custom agent listed in the Custom agents panel.
+
+## Inline edit
+
+Select code in the editor and press `Ctrl+K`. Describe the change, click **Apply**, and review the model result. **Accept** replaces the selected text with the result; **Reject** closes the result without changing the file.
+
+See [Inline edit](docs/screenshots/inline-edit.png) for the prompt field and the proposed change.
 
 ## GitHub Source Control
 
