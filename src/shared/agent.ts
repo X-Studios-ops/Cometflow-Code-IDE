@@ -320,7 +320,7 @@ export function extractImportSpecifiers(content: string): string[] {
     /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g
   ]
   for (const pattern of patterns) {
-    for (const match of content.matchAll(pattern)) {
+    for (const match of pattern) {
       const value = match[1]
       if (value) specifiers.add(value)
     }
@@ -344,6 +344,8 @@ export interface AgentRunRequest {
   scope: AgentScope
   scopePath: string | null
   openFilePath: string | null
+  customAgent?: string | null
+  specPath?: string | null
 }
 
 export interface AgentApplyRequest {
