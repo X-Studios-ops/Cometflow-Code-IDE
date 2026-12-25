@@ -113,7 +113,7 @@ By Pratyush Ranjan Roul
 
 ## 1.1.0 - 2026-12-21
 
-- Bring Your Own Key (BYOK) cloud models for Google Gemini, OpenAI, Anthropic, and Anthropic, and OpenRouter.
+- Bring Your Own Key (BYOK) cloud models for Google Gemini, OpenAI, Anthropic, and OpenRouter.
 - Encrypted API key storage with per-provider verify, save, and remove.
 - Cloud models in the model picker, plus custom model ids.
 - Streaming chat support for cloud providers.
