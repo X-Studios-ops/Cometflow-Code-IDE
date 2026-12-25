@@ -97,6 +97,19 @@ export function SpecPanel({ folderPath, settingsModel }: SpecPanelProps) {
     }
   }
 
+  if (!folderPath) {
+    return (
+      <div className="ds-panel" aria-label="Spec mode">
+        <PanelHeader title="Spec mode" subtitle="Draft a spec before writing code." />
+        <PanelEmptyState
+          title="No folder open"
+          description="Open a folder to draft and save a spec."
+          icon={<FileText size={18} aria-hidden="true" />}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="ds-panel" aria-label="Spec mode">
       <PanelHeader title="Spec mode" subtitle="Draft a spec before writing code." />
