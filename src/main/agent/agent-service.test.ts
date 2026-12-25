@@ -496,7 +496,6 @@ describe('AgentService permission gate', () => {
       policies: { 'terminal-command': 'ask' },
       requestApproval: async (request) => {
         requests.push(request)
-        allow = true
         return allow
       }
     })
