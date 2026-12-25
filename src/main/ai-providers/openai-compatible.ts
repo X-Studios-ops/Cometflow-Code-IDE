@@ -159,7 +159,8 @@ export class OpenAiCompatibleProvider implements CloudProvider {
   async streamChat(
     request: ProviderChatRequest,
     signal: AbortSignal,
-    onDelta: (content: string) => void
+    onDelta: (content: string) => void,
+    _onToolCall?: (toolCall: { id: string; name: string; arguments: unknown }) => void
   ): Promise<void> {
     const built = OpenAiCompatibleProvider.chatRequest(
       this.baseUrl,

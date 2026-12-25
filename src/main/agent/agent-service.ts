@@ -403,17 +403,20 @@ export class AgentService {
     }
 
     let availableToolsText = ''
+    let pickedTools: unknown[]
     try {
       const statuses =
         this.options.mcpManager && typeof (this.options.mcpManager as unknown as { list?: () => unknown }).list === 'function'
           ? await (this.options.mcpManager as unknown as { list: () => unknown }).list()
           : []
       const picked = await this.pickMcpTools(request.prompt, statuses)
+      pickedTools = picked
       if (picked.length > 0) {
         availableToolsText = `Available tools:\n${picked.map((tool) => `- ${(tool as { server?: string }).server ?? ''}/${(tool as { tool?: string }).tool ?? ''}: ${(tool as { description?: string }).description ?? ''}`).join('\n')}`
       }
     } catch {
       availableToolsText = ''
+      pickedTools = []
     }
 
     const userPrompt = [
@@ -433,15 +436,41 @@ export class AgentService {
       { role: 'user' as const, content: userPrompt }
     ]
 
+    const agentTools = this.buildAgentTools(pickedTools)
+    const loopMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [...messages]
     let output = ''
+    const MAX_TOOL_CALLS = 8
+    let toolCallCount = 0
     try {
-      await providerContext.provider.streamChat(
-        { model, messages, temperature: Math.min(settings.temperature, 0.4) },
-        signal,
-        (delta) => {
-          output += delta
+      while (toolCallCount < MAX_TOOL_CALLS && !signal.aborted) {
+        output = ''
+        const streamedToolCalls: { id: string; name: string; arguments: unknown }[] = []
+        await providerContext.provider.streamChat(
+          {
+            model,
+            messages: loopMessages,
+            temperature: Math.min(settings.temperature, 0.4),
+            tools: agentTools.length > 0 ? agentTools : undefined,
+            toolChoice: agentTools.length > 0 ? 'auto' : undefined
+          },
+          signal,
+          (delta) => {
+            output += delta
+          },
+          (toolCall) => {
+            streamedToolCalls.push(toolCall)
+          }
+        )
+        if (signal.aborted) break
+        if (streamedToolCalls.length === 0) break
+        for (const toolCall of streamedToolCalls) {
+          if (toolCallCount >= MAX_TOOL_CALLS) break
+          toolCallCount += 1
+          const result = await this.executeAgentTool(toolCall, signal, request.requestId)
+          loopMessages.push({ role: 'assistant', content: output })
+          loopMessages.push({ role: 'user', content: `Tool result for ${toolCall.name} (${toolCall.id}): ${result}` })
         }
-      )
+      }
     } catch (error) {
       if (signal.aborted) {
         onEvent({ requestId: request.requestId, type: 'error', message: 'Stopped.' })
@@ -764,6 +793,66 @@ export class AgentService {
     const action: PermissionAction = isDestructiveCommand(command) ? 'destructive' : 'terminal-command'
     await this.authorize(action, command, requestId, signal)
     return this.runVerification(command, root)
+  }
+
+  /** Builds the shared tool schema list sent to the model as real function definitions. */
+  private buildAgentTools(picked: unknown[]): { name: string; description: string; parameters: unknown }[] {
+    const tools: { name: string; description: string; parameters: unknown }[] = []
+    tools.push({
+      name: 'web_search',
+      description: 'Search the web (DuckDuckGo Instant Answer) and return results.',
+      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }
+    })
+    tools.push({
+      name: 'diagnostics',
+      description: 'Read the IDE Problems panel diagnostics.',
+      parameters: { type: 'object', properties: {} }
+    })
+    for (const item of picked) {
+      const tool = item as { server?: string; tool?: string; description?: string; inputSchema?: unknown }
+      const server = tool.server ?? ''
+      const name = tool.tool ?? ''
+      if (!server || !name) continue
+      tools.push({
+        name: `mcp__${server}__${name}`,
+        description: tool.description ?? '',
+        parameters: tool.inputSchema ?? { type: 'object', properties: {} }
+      })
+    }
+    return tools
+  }
+
+  /** Executes one model-requested tool call and returns a short result string. */
+  private async executeAgentTool(
+    toolCall: { id: string; name: string; arguments: unknown },
+    signal: AbortSignal,
+    requestId: string
+  ): Promise<string> {
+    try {
+      if (toolCall.name === 'web_search') {
+        const args = (toolCall.arguments ?? {}) as { query?: unknown }
+        const result = await this.webSearch(String(args.query ?? ''), signal)
+        return JSON.stringify(result)
+      }
+      if (toolCall.name === 'diagnostics') {
+        const result = this.callDiagnostics()
+        return JSON.stringify(result)
+      }
+      if (toolCall.name.startsWith('mcp__')) {
+        const parts = toolCall.name.split('__')
+        const server = parts[1] ?? ''
+        const tool = parts.slice(2).join('__')
+        const result = await this.callMcpTool(
+          { requestId, server, tool, arguments: toolCall.arguments },
+          signal
+        )
+        return JSON.stringify(result)
+      }
+      return JSON.stringify({ error: `Unknown tool: ${toolCall.name}` })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return JSON.stringify({ error: message, denied: message.startsWith('Permission denied') })
+    }
   }
 
   /**

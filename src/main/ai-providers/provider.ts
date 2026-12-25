@@ -12,11 +12,27 @@ export interface ProviderMessage {
   content: string
 }
 
+export interface ProviderTool {
+  name: string
+  description: string
+  parameters: unknown
+}
+
+export interface ProviderToolCall {
+  id: string
+  name: string
+  arguments: unknown
+}
+
 export interface ProviderChatRequest {
   model: string
   messages: ProviderMessage[]
   temperature: number
+  tools?: ProviderTool[]
+  toolChoice?: 'auto' | 'none'
 }
+
+export type ProviderToolCallHandler = (toolCall: ProviderToolCall) => void
 
 /**
  * The contract every local model provider must follow. Ollama is the first
@@ -32,6 +48,7 @@ export interface AiProvider {
   streamChat(
     request: ProviderChatRequest,
     signal: AbortSignal,
-    onDelta: (content: string) => void
+    onDelta: (content: string) => void,
+    onToolCall?: ProviderToolCallHandler
   ): Promise<void>
 }
