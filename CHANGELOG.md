@@ -2,6 +2,14 @@
 
 All notable changes to Cometflow IDE are listed here.
 
+## 2.4.1 - 2026-12-25
+
+- Fixed slow startup on slower Windows laptops: the main window now shows after a short fallback timer and on page load, without waiting for the first paint. The old wait made the app look like it never opened, and the window appeared late.
+- The app now logs page load failures and renderer crashes in the console, and still shows the window so the problem is visible.
+- 701 tests in 115 files.
+
+By Pratyush Ranjan Roul
+
 ## 2.4.0 - 2026-12-25
 
 - Added spec mode: the Spec panel drafts, edits, and saves Markdown specs to `.cometflow/specs/`, and an approved spec is added to the agent context.
