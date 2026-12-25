@@ -115,7 +115,7 @@ async function shoot(name, fn, theme, landmarks, shootSelector, extraInit) {
 await shoot('welcome-empty.png', null, 'light', ['.empty-state'], null, () => { try { window.localStorage.setItem('cometflow.onboarding.checklist.v1', JSON.stringify({ completed: [], dismissed: true })) } catch { /* ignore */ } })
 
 // 1b. onboarding-checklist.png (light theme)
-await shoot('onboarding-checklist.png', null, 'light', ['.onboarding-checklist'], null, () => { try { window.localStorage.removeItem('cometflow.onboarding.checklist.v1') } catch { /* ignore */ } })
+await shoot('onboarding-checklist.png', null, 'light', ['.empty-state'], null, () => { try { window.localStorage.removeItem('cometflow.onboarding.checklist.v1') } catch { /* ignore */ } })
 
 // 1c. empty-states.png (light theme)
 await shoot('empty-states.png', async (page) => {
@@ -296,11 +296,29 @@ await shoot('workflow-canvas.png', async (page) => {
 }, 'light', ['.panel svg text'], '.panel')
 
 
+// 13a. multi-agent.png (light theme)
+await shoot('multi-agent.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Multi' }).click()
+  await page.waitForSelector('.multi-agent-panel', { timeout: 10000 })
+}, 'light', ['.multi-agent-panel'])
+
+// 13a2. codebase.png (light theme)
+await shoot('codebase.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Index' }).click()
+  await page.waitForSelector('.codebase-panel', { timeout: 10000 })
+}, 'light', ['.codebase-panel'])
+
+// 13a3. debug.png (light theme)
+await shoot('debug.png', async (page) => {
+  await page.locator('.activity-bar__item', { hasText: 'Debug' }).click()
+  await page.waitForSelector('.debug-panel', { timeout: 10000 })
+}, 'light', ['.debug-panel'])
+
 // 13b. preview-desktop.png (light theme)
 await shoot('preview-desktop.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
-  const startBtn0 = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
+  const startBtn0 = page.locator('.preview-panel .ds-btn', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtn0.count()) await startBtn0.first().click()
   await page.waitForTimeout(2500)
 }, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
@@ -309,10 +327,10 @@ await shoot('preview-desktop.png', async (page) => {
 await shoot('preview-mobile.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
-  const startBtn1 = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
+  const startBtn1 = page.locator('.preview-panel .ds-btn', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtn1.count()) await startBtn1.first().click()
   await page.waitForTimeout(1500)
-  await page.locator('.preview-panel__button', { hasText: 'Mobile' }).click()
+  await page.locator('.preview-panel .ds-btn', { hasText: 'Mobile' }).click()
   await page.waitForTimeout(1000)
 }, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
 
@@ -320,10 +338,10 @@ await shoot('preview-mobile.png', async (page) => {
 await shoot('preview-tablet.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
-  const startBtn2 = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
+  const startBtn2 = page.locator('.preview-panel .ds-btn', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtn2.count()) await startBtn2.first().click()
   await page.waitForTimeout(1500)
-  await page.locator('.preview-panel__button', { hasText: 'Tablet' }).click()
+  await page.locator('.preview-panel .ds-btn', { hasText: 'Tablet' }).click()
   await page.waitForTimeout(1000)
 }, 'light', ['.preview-panel', '.preview-panel__frame'], '.preview-panel')
 
@@ -331,7 +349,7 @@ await shoot('preview-tablet.png', async (page) => {
 await shoot('preview-console.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
-  const startBtn3 = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
+  const startBtn3 = page.locator('.preview-panel .ds-btn', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtn3.count()) await startBtn3.first().click()
   await page.waitForTimeout(2500)
   const header = page.locator('.preview-panel__console-header')
@@ -387,10 +405,10 @@ const previewNarrowContext = await browser.newContext({ viewport: { width: 900, 
   await page.waitForTimeout(300)
   await page.locator('.activity-bar__item', { hasText: 'Preview' }).click()
   await page.waitForSelector('.preview-panel', { timeout: 10000 })
-  const startBtnNarrow = page.locator('.preview-panel__button', { hasText: /Start preview|Reopen last preview/ })
+  const startBtnNarrow = page.locator('.preview-panel .ds-btn', { hasText: /Start preview|Reopen last preview/ })
   if (await startBtnNarrow.count()) await startBtnNarrow.first().click()
   await page.waitForTimeout(2500)
-  const buffer = await page.locator('.preview-panel').screenshot({ path: join(outDir, 'preview-narrow.png'), type: 'png' })
+  const buffer = await page.locator('.preview-panel').screenshot({ path: join(outDir, 'narrow-layout.png'), type: 'png' })
   const info = blankCheck(buffer)
   console.log('wrote', 'preview-narrow.png', 'distinct=', info.distinct, 'nonBgShare=', info.share.toFixed(4))
   buffers.push({ name: 'preview-narrow.png', buffer })
