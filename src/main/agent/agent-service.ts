@@ -619,7 +619,7 @@ export class AgentService {
       try {
         const opened = await this.options.projectFiles.readFile(normalized)
         let content = opened.content
-        if (content.length > AGENT_MAX_CONTEXT_CHARS) {
+        if (content.length > AGENT_MAX_FILE_CONTEXT_CHARS) {
           content = content.slice(0, AGENT_MAX_FILE_CONTEXT_CHARS)
         }
         if (totalChars + content.length <= AGENT_MAX_CONTEXT_CHARS) {
@@ -674,7 +674,7 @@ export class AgentService {
         return
       }
 
-      if (content.length > AGENT_MAX_CONTEXT_CHARS) {
+      if (content.length > AGENT_MAX_FILE_CONTEXT_CHARS) {
         content = content.slice(0, AGENT_MAX_FILE_CONTEXT_CHARS)
       }
       if (totalChars + content.length > AGENT_MAX_CONTEXT_CHARS) {
