@@ -588,7 +588,10 @@ export class AgentService {
   }
 
   private async runVerification(command: string, root: string): Promise<{ stdout: string; stderr: string }> {
-    const result = await runChildProcess('sh', ['-c', command], { cwd: root }, AGENT_VERIFY_TIMEOUT_MS)
+    const isWindows = process.platform === 'win32'
+    const shell = isWindows ? process.env.ComSpec || 'cmd.exe' : 'sh'
+    const shellArgs = isWindows ? ['/d', '/s', '/c', command] : ['-c', command]
+    const result = await runChildProcess(shell, shellArgs, { cwd: root }, AGENT_VERIFY_TIMEOUT_MS)
     if (result.timedOut) {
       throw new Error(`Verification timed out after ${AGENT_VERIFY_TIMEOUT_MS} ms.`)
     }
