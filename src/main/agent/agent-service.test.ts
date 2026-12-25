@@ -46,13 +46,17 @@ function createFakeFiles(initial: Record<string, string>): FakeFiles {
 }
 
 let backupDir: string
+let rootDir: string
 
 beforeEach(async () => {
   backupDir = await mkdtemp(join(tmpdir(), 'cometflow-agent-'))
+  // A real folder on every platform, so terminal commands start in an existing working directory.
+  rootDir = await mkdtemp(join(tmpdir(), 'cometflow-agent-root-'))
 })
 
 afterEach(async () => {
   await rm(backupDir, { recursive: true, force: true })
+  await rm(rootDir, { recursive: true, force: true })
 })
 
 function createService(
@@ -86,7 +90,7 @@ function createService(
     })
   } as unknown as ModelManager
   return new AgentService({
-    getRoot: () => '/workspace',
+    getRoot: () => rootDir,
     projectFiles: fake.projectFiles,
     modelManager,
     settingsStore,
