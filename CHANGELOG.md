@@ -7,6 +7,7 @@ All notable changes to Cometflow IDE are listed here.
 - Real MCP client: stdio servers and HTTP servers (streamable HTTP / SSE) connect with the `initialize` handshake, list tools with `tools/list`, and call tools with `tools/call`. Every request has a 30-second timeout. The MCP panel shows each server's state (connecting, ready, error) and its tools, with a refresh and reconnect button.
 - Permission gate enforced in the agent runtime: every MCP tool call, file write, and terminal command the agent asks for goes through allow / ask / deny. An ask shows an approve dialog with the server, tool, and arguments for MCP tools. A deny returns a clear message to the model. Settings has a default policy per category.
 - Real split terminal panes: Split opens a second pane with its own shell, its own tabs, and its own output. Drag the divider to resize. Closing one pane keeps the other shell running until the panel closes.
+- Agent terminal commands now run in the Windows command shell (cmd.exe) on Windows, so they no longer fail with `spawn sh ENOENT`.
 - 722 tests in 116 files.
 
 By Pratyush Ranjan Roul
