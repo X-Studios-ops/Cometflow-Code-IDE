@@ -80,7 +80,7 @@ export function isSafeAgentPath(path: string): boolean {
   if (typeof path !== 'string') return false
   const normalized = path.replace(/\\/g, '/').trim()
   if (normalized.length === 0 || normalized.length > 300) return false
-  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.includes('\0')) return false
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.includes('\u0000')) return false
   if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) return false
   const parts = normalized.split('/')
   if (!parts.every((part) => part.length > 0 && part !== '.' && part !== '..')) return false
@@ -320,9 +320,12 @@ export function extractImportSpecifiers(content: string): string[] {
     /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g
   ]
   for (const pattern of patterns) {
-    for (const match of pattern) {
+    const regex = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`)
+    let match: RegExpExecArray | null
+    while ((match = regex.exec(content)) !== null) {
       const value = match[1]
       if (value) specifiers.add(value)
+      if (match[0].length === 0) regex.lastIndex += 1
     }
   }
   return [...specifiers]
