@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { CodebaseIndex } from '@shared/codebase'
+import { Search } from 'lucide-react'
 import { findCycles, findUnusedExports, architectureOutline, resolveImportPath } from '@shared/codebase'
+import {
+  Button,
+  Card,
+  EmptyState,
+  Notice,
+  PanelHeader,
+  TextInput
+} from '@renderer/ui'
 import './codebase.css'
 
 export function CodebasePanel({ openFilePath }: { openFilePath: string | null }) {
@@ -30,7 +39,6 @@ export function CodebasePanel({ openFilePath }: { openFilePath: string | null })
 
   const runQa = async () => {
     const files = ranked.length > 0 ? ranked : await window.cometflow.codebase.search(question)
-    setRanked(files)
     const model = (await window.cometflow.settings.get()).selectedModel
     if (!model) {
       setAnswer('Select a model first.')
@@ -67,56 +75,67 @@ export function CodebasePanel({ openFilePath }: { openFilePath: string | null })
   }
 
   return (
-    <div className="codebase-panel">
-      <h2>Codebase intelligence</h2>
-      <p>
-        Indexed {status.indexed} of {status.total} files. {status.ready ? 'Ready.' : 'Working...'}
-      </p>
-      <button type="button" onClick={() => void window.cometflow.codebase.cancel()}>Cancel</button>
-      <button type="button" onClick={() => void window.cometflow.codebase.clear()}>Clear index</button>
-
-      <section>
-        <h3>Architecture</h3>
-        <ul>
-          {outline.map((item) => (
-            <li key={item.folder}>{item.folder}: {item.files} files, {item.symbols} symbols</li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h3>Symbol search</h3>
-        <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Search symbols or ask a question" />
-        <button type="button" onClick={() => void runSearch()}>Search</button>
-        <ul>
-          {ranked.map((path) => <li key={path}>{path}</li>)}
-        </ul>
-      </section>
-
-      <section>
-        <h3>Health</h3>
-        <p>Circular dependencies: {cycles.length}</p>
-        <ul>{cycles.map((cycle, index) => <li key={index}>{cycle.join(' -> ')}</li>)}</ul>
-        <p>Unused exports: {unused.length}</p>
-        <ul>{unused.slice(0, 20).map((item, index) => <li key={index}>{item.file}: {item.name}</li>)}</ul>
-      </section>
-
-      <section>
-        <h3>Repository Q&A</h3>
-        <button type="button" onClick={() => void runQa()}>Ask model</button>
-        <pre>{answer}</pre>
-      </section>
-
-      <section>
-        <h3>Change impact</h3>
-        {openFilePath && index && (
-          <ul>
-            {Object.entries(index.files)
-              .filter(([, file]) => file.imports.some((imp) => imp.includes(openFilePath)))
-              .map(([path]) => <li key={path}>{path}</li>)}
-          </ul>
-        )}
-      </section>
+    <div className="ds-panel codebase-panel panel">
+      <PanelHeader
+        title="Codebase intelligence"
+        subtitle={`Indexed ${status.indexed} of ${status.total} files. ${status.ready ? 'Ready.' : 'Working...'}`}
+      />
+      <div className="ds-toolbar">
+        <Button size="sm" onClick={() => void window.cometflow.codebase.cancel()}>Cancel</Button>
+        <Button size="sm" variant="secondary" onClick={() => void window.cometflow.codebase.clear()}>Clear index</Button>
+      </div>
+      {!index && (
+        <EmptyState
+          icon={<Search size={20} />}
+          title="Index not ready"
+          hint="Wait for the codebase index to build."
+        />
+      )}
+      {index && (
+        <>
+          <Notice tone="info">{status.indexed} of {status.total} files indexed. {status.ready ? 'Ready.' : 'Working...'}</Notice>
+          <Card>
+            <h3 style={{ margin: 0 }}>Architecture</h3>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {outline.map((item) => (
+                <li key={item.folder}>{item.folder}: {item.files} files, {item.symbols} symbols</li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <h3 style={{ margin: 0 }}>Symbol search</h3>
+            <div className="ds-toolbar">
+              <TextInput value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Search symbols or ask a question" aria-label="Search symbols" />
+              <Button size="sm" onClick={() => void runSearch()}>Search</Button>
+            </div>
+            <ul>{ranked.map((path) => <li key={path}>{path}</li>)}</ul>
+          </Card>
+          <Card>
+            <h3 style={{ margin: 0 }}>Health</h3>
+            <p>Circular dependencies: {cycles.length}</p>
+            <ul>{cycles.map((cycle, index) => <li key={index}>{cycle.join(' -> ')}</li>)}</ul>
+            <p>Unused exports: {unused.length}</p>
+            <ul>{unused.slice(0, 20).map((item, index) => <li key={index}>{item.file}: {item.name}</li>)}</ul>
+          </Card>
+          <Card>
+            <h3 style={{ margin: 0 }}>Repository Q&amp;A</h3>
+            <div className="ds-toolbar">
+              <Button size="sm" onClick={() => void runQa()}>Ask model</Button>
+            </div>
+            <pre className="test-output">{answer}</pre>
+          </Card>
+          <Card>
+            <h3 style={{ margin: 0 }}>Change impact</h3>
+            {openFilePath && (
+              <ul>
+                {Object.entries(index.files)
+                  .filter(([, file]) => file.imports.some((imp) => imp.includes(openFilePath)))
+                  .map(([path]) => <li key={path}>{path}</li>)}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
     </div>
   )
 }

@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import { Play, Pause, Square, StepForward } from 'lucide-react'
+import {
+  Button,
+  Notice,
+  PanelHeader
+} from '@renderer/ui'
 import { PanelEmptyState } from '@renderer/ui/EmptyState'
 
 export function DebugPanel() {
@@ -17,8 +22,11 @@ export function DebugPanel() {
   }
 
   return (
-    <section className="panel">
-      <h2>Debug</h2>
+    <div className="ds-panel debug-panel panel">
+      <PanelHeader
+        title="Debug"
+        subtitle="Start, pause, continue, or stop the debugger for Node or TypeScript."
+      />
       {status === 'idle' && (
         <PanelEmptyState
           title="Nothing is running"
@@ -27,15 +35,16 @@ export function DebugPanel() {
           onAction={() => void run()}
         />
       )}
-      <p>{message}</p>
-      <p>Status: {status}</p>
-      <div className="panel__toolbar">
-        <button type="button" onClick={() => void run()}><Play size={14} /> Start</button>
-        <button type="button" onClick={() => void window.cometflow.debug.pause().then(() => setStatus('paused'))}><Pause size={14} /> Pause</button>
-        <button type="button" onClick={() => void window.cometflow.debug.continue().then(() => setStatus('running'))}><StepForward size={14} /> Continue</button>
-        <button type="button" onClick={() => void window.cometflow.debug.stop().then(() => setStatus('idle'))}><Square size={14} /> Stop</button>
-      </div>
+      {message && <Notice tone="info">{message}</Notice>}
+      {status !== 'idle' && (
+        <div className="ds-toolbar">
+          <Button onClick={() => void run()}><Play size={14} /> Start</Button>
+          <Button variant="secondary" onClick={() => void window.cometflow.debug.pause().then(() => setStatus('paused'))}><Pause size={14} /> Pause</Button>
+          <Button variant="secondary" onClick={() => void window.cometflow.debug.continue().then(() => setStatus('running'))}><StepForward size={14} /> Continue</Button>
+          <Button variant="danger" onClick={() => void window.cometflow.debug.stop().then(() => setStatus('idle'))}><Square size={14} /> Stop</Button>
+        </div>
+      )}
       <p className="field__help">Python: python3 -m pip install debugpy. Start stays unavailable until it is installed and a backend is wired.</p>
-    </section>
+    </div>
   )
 }
