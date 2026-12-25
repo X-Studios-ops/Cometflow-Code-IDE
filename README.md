@@ -50,6 +50,12 @@ Local models run only through Ollama; other local runtimes are not supported yet
 - Multi-agent transport works only against a configured provider.
 - Some npm audit advisories could not be fixed safely without a major version bump or downgrade; see [docs/security.md](docs/security.md).
 
+## Social preview
+
+![Cometflow IDE social preview](docs/brand/social-preview.png)
+
+By Pratyush Ranjan Roul
+
 ## Screenshots
 
 These images are captured from the real app components and styles with sample data, rendered headlessly because the Electron window cannot open on a display in this environment.
@@ -186,7 +192,7 @@ Switch to **Code** from the activity bar. Chat keeps running in the background; 
 | `Ctrl+\`` | Show or hide the terminal |
 | `Ctrl+S` | Save the current file |
 | `Ctrl+Shift+S` | Save all unsaved files |
-| `Ctrl+W` | Close the current tab (asks if it has unsaved changes) |
+| `Ctrl+W` | Close the current tab (asks before dropping unsaved changes) |
 
 On macOS, use `Cmd` instead of `Ctrl`.
 
@@ -406,8 +412,6 @@ On Linux: `~/.config/Cometflow IDE/`. On macOS: `~/Library/Application Support/C
 `github-auth.json` holds the GitHub sign-in. The token inside it is encrypted with Electron `safeStorage` (the system keyring) and cannot be read on another computer. The `git` folder holds the small askpass helper script that git calls for HTTPS credentials; the script contains no token.
 
 Set `COMETFLOW_USER_DATA` to use a different folder, for example while developing or testing. The app ships with a default GitHub OAuth client ID, so sign-in works without configuration; set `COMETFLOW_GITHUB_CLIENT_ID` only to override that default.
-
-If you point the Ollama address at a server on another machine, chats go to that server. The Settings dialog warns when the address is not on this computer.
 
 ## Contributing
 
