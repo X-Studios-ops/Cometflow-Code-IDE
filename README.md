@@ -20,6 +20,10 @@ Cometflow runs as a desktop app and uses local models on your own machine throug
 - Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 - Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
+- Spec mode: draft a Markdown spec (goal, requirements, files, steps) before code is written; save it to `.cometflow/specs/` and include it in agent context.
+- MCP tools: configure stdio or HTTP MCP servers, list and call their tools through the agent permission gate.
+- Custom agents: define name, prompt, model, and tools in `.cometflow/agents.json` and pick them in the agent panel.
+- Inline edit: select code and press Ctrl+K to ask the AI for a change and accept or reject the result.
 - Deploy: one-click publish of a folder to Vercel or Cloudflare Pages with your own token, real progress states, and the live URL. Nothing deploys until you press Deploy.
 - Format on save: run Prettier for web files or black/yapf for Python, with a setting to turn it on or off.
 - Language servers: hover, completion, go to definition, find references, document symbols, rename, and diagnostics for TypeScript, JavaScript, and Python. The bundled stdio servers are `typescript-language-server` and `basedpyright`, so no separate install is needed.
