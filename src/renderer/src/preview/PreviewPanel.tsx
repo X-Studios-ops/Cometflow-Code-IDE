@@ -3,6 +3,7 @@ import { createReloadScheduler, detectDevServerCommand, formatPreviewUrl } from 
 import { clearPreviewTarget, isPreviewTargetMissing, restorePreviewTarget, savePreviewTarget } from '@shared/editor'
 import type { PreviewTarget } from '@shared/contracts'
 import { MarkdownPreview } from '../editor/MarkdownPreview'
+import { Button, Select, TextInput } from '@renderer/ui'
 import './PreviewPanel.css'
 
 const MARKDOWN_PREVIEW_MAX_BYTES = 1_000_000
@@ -360,7 +361,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
 
       <div className="preview-panel__toolbar">
         <div className="preview-panel__urlbar">
-          <input
+          <TextInput
             value={urlDraft ?? formatPreviewUrl(url)}
             title={url}
             onChange={(event) => setUrlDraft(event.target.value)}
@@ -379,32 +380,32 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
             placeholder="http://localhost:…"
             aria-label="Preview URL"
           />
-          <button type="button" className="preview-panel__button" onClick={() => void handleCopy()} disabled={!url}>
+          <Button size="sm" variant="secondary" onClick={() => void handleCopy()} disabled={!url}>
             Copy
-          </button>
-          <button type="button" className="preview-panel__button" onClick={handleReload} disabled={!url}>
+          </Button>
+          <Button size="sm" variant="secondary" onClick={handleReload} disabled={!url}>
             Reload
-          </button>
-          <button type="button" className="preview-panel__button preview-panel__button--danger" onClick={() => void handleStop()} disabled={!url && status !== 'starting'}>
+          </Button>
+          <Button size="sm" variant="danger" onClick={() => void handleStop()} disabled={!url && status !== 'starting'}>
             Stop
-          </button>
-          <button type="button" className="preview-panel__button" onClick={handleOpenExternal} disabled={!url}>
+          </Button>
+          <Button size="sm" variant="secondary" onClick={handleOpenExternal} disabled={!url}>
             Open in browser
-          </button>
-          <button type="button" className="preview-panel__button" onClick={() => void handleCapture()} disabled={!url}>
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => void handleCapture()} disabled={!url}>
             Capture screenshot
-          </button>
+          </Button>
         </div>
         <div className="preview-panel__viewport">
-          <button type="button" className="preview-panel__button" onClick={() => setViewport('desktop')}>
+          <Button size="sm" variant={viewport === 'desktop' ? 'primary' : 'secondary'} onClick={() => setViewport('desktop')}>
             Desktop
-          </button>
-          <button type="button" className="preview-panel__button" onClick={() => setViewport('tablet')}>
+          </Button>
+          <Button size="sm" variant={viewport === 'tablet' ? 'primary' : 'secondary'} onClick={() => setViewport('tablet')}>
             Tablet
-          </button>
-          <button type="button" className="preview-panel__button" onClick={() => setViewport('mobile')}>
+          </Button>
+          <Button size="sm" variant={viewport === 'mobile' ? 'primary' : 'secondary'} onClick={() => setViewport('mobile')}>
             Mobile
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -421,7 +422,7 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
             <p className="empty-state-panel__title">No preview yet</p>
             {markdownFiles.length > 0 && (
               <div className="preview-panel__markdown-picker">
-                <select
+                <Select
                   aria-label="Markdown file"
                   value={markdownSelected ?? ''}
                   onChange={(event) => {
@@ -433,26 +434,26 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
                   {markdownFiles.map((file) => (
                     <option key={file} value={file}>{file}</option>
                   ))}
-                </select>
-                <button type="button" className="preview-panel__button" onClick={() => void refreshMarkdownFiles()}>
+                </Select>
+                <Button size="sm" variant="secondary" onClick={() => void refreshMarkdownFiles()}>
                   Refresh
-                </button>
+                </Button>
               </div>
             )}
             {savedTarget && (
               <div className="preview-panel__reopen">
-                <button type="button" className="preview-panel__button" onClick={() => void handleReopen()}>
+                <Button size="sm" variant="secondary" onClick={() => void handleReopen()}>
                   Reopen last preview
-                </button>
+                </Button>
                 <span className="preview-panel__status" title={savedTarget.url}>
                   {formatPreviewUrl(savedTarget.url)}
                 </span>
               </div>
             )}
             {!savedTarget && (command || hasIndex) && (
-              <button type="button" className="preview-panel__button" onClick={() => void handleStartPreview()}>
+              <Button size="sm" onClick={() => void handleStartPreview()}>
                 Start preview
-              </button>
+              </Button>
             )}
             <p className="empty-state-panel__copy">
               Open a folder with a dev server script (npm run dev / start / preview / serve) and Preview starts it for you. Or open a folder with an index.html and Preview serves it on a local port with no terminal and no npm.
@@ -520,9 +521,9 @@ export function PreviewPanel({ folderPath = null, markdownPath = null, filePath 
         </div>
         {consoleOpen && (
           <div className="preview-panel__console-body">
-            <button type="button" className="preview-panel__button" onClick={() => setConsoleEntries([])}>
+            <Button size="sm" variant="secondary" onClick={() => setConsoleEntries([])}>
               Clear
-            </button>
+            </Button>
             {consoleEntries.map((entry) => (
               <div
                 key={entry.id}
