@@ -48,7 +48,8 @@ export function CustomAgentsPanel({ folderPath }: CustomAgentsPanelProps) {
 
   const persist = async (next: CustomAgent[]): Promise<void> => {
     if (!folderPath) return
-    await window.cometflow.project.writeFile(CONFIG_PATH, JSON.stringify({ agents: next }, null, 2))
+    await window.cometflow.project.createFolder('', '.cometflow').catch(() => undefined)
+    await window.cometflow.project.applyWrite(CONFIG_PATH, JSON.stringify({ agents: next }, null, 2))
     setAgents(next)
   }
 

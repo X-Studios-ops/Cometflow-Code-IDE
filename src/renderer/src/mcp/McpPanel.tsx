@@ -48,7 +48,8 @@ export function McpPanel({ folderPath }: McpPanelProps) {
 
   const persist = async (next: McpServer[]): Promise<void> => {
     if (!folderPath) return
-    await window.cometflow.project.writeFile(CONFIG_PATH, JSON.stringify({ servers: next }, null, 2))
+    await window.cometflow.project.createFolder('', '.cometflow').catch(() => undefined)
+    await window.cometflow.project.applyWrite(CONFIG_PATH, JSON.stringify({ servers: next }, null, 2))
     setServers(next)
   }
 
