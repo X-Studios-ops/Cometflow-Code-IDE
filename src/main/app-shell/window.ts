@@ -130,7 +130,27 @@ export function createMainWindow(): BrowserWindow {
     }
   })
 
-  window.once('ready-to-show', () => window.show())
+  // Show the window as early as possible. On slower laptops the first paint
+  // can take several seconds; the user should still see the window open.
+  let shown = false
+  const showWindow = (): void => {
+    if (shown || window.isDestroyed()) return
+    shown = true
+    window.show()
+  }
+  window.once('ready-to-show', showWindow)
+  window.once('closed', () => clearTimeout(showFallback))
+  const showFallback = setTimeout(showWindow, 1500)
+
+  window.webContents.on('did-finish-load', showWindow)
+  window.webContents.on('did-fail-load', (_event, code, description, url) => {
+    console.error(`[app-shell] Failed to load ${url} (${code}): ${description}`)
+    showWindow()
+  })
+  window.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`[app-shell] Renderer stopped: ${details.reason}`)
+    showWindow()
+  })
 
   const devServerUrl = process.env['ELECTRON_RENDERER_URL']
   if (devServerUrl) {
