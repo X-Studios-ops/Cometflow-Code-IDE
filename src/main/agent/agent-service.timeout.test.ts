@@ -32,7 +32,14 @@ afterEach(async () => { await rm(backupDir, { recursive: true, force: true }) })
 describe('AgentService verification timeout', () => {
   it('surfaces a timeout when verification hangs', async () => {
     const fake = createFakeFiles({ 'a.txt': 'old\\n' })
-    const settings = { ...createDefaultSettings(), selectedModel: 'test-model', agentVerificationCommand: 'npm test' }
+    const defaults = createDefaultSettings()
+    const settings = {
+      ...defaults,
+      selectedModel: 'test-model',
+      agentVerificationCommand: 'npm test',
+      // The permission gate is covered in agent-service.test.ts; this test targets the timeout path.
+      permissionPolicies: { ...defaults.permissionPolicies, 'file-edit': 'allow' as const, 'terminal-command': 'allow' as const }
+    }
     const settingsStore = { get: async () => settings } as unknown as SettingsStore
     const modelManager = { prepareChat: async () => ({ provider: { id: 't', label: 'T', baseUrl: '', streamChat: async () => undefined }, settings }) } as unknown as ModelManager
     const service = new AgentService({ getRoot: () => '/workspace', projectFiles: fake.projectFiles, modelManager, settingsStore, backupDir })

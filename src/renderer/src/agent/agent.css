@@ -194,6 +194,35 @@
   line-height: 1.5;
 }
 
+.agent-panel__permission {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid rgba(255, 90, 42, 0.4);
+  border-radius: 14px;
+  background: var(--ed-card);
+  box-shadow: var(--shadow-soft);
+}
+
+.agent-panel__permission p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.agent-panel__permission-args {
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  border: 1px solid var(--ed-border);
+  border-radius: 10px;
+  background: var(--ed-bg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

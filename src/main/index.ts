@@ -37,6 +37,7 @@ import { SettingsStore } from './settings/settings-store'
 import { JsonFile } from './storage/json-file'
 import { AppLogger } from './logging/logger'
 import { TerminalService } from './terminal/terminal-service'
+import { McpManager } from './mcp/mcp-client'
 import { WorkspaceStore } from './workspace/workspace-store'
 import { ExtensionManager } from './extensions/extension-manager'
 
@@ -86,12 +87,17 @@ const lspManager = new LspManager({
     }
   }
 })
+const mcpManager = new McpManager({
+  getRoot: () => projectFiles.rootPath,
+  projectFiles
+})
 const agentService = new AgentService({
   getRoot: () => projectFiles.rootPath,
   projectFiles,
   modelManager,
   settingsStore,
-  backupDir: join(dataDir, 'agent-backups')
+  backupDir: join(dataDir, 'agent-backups'),
+  mcpManager
 })
 
 // GitHub sign-in: the token is stored encrypted with Electron safeStorage.
@@ -197,7 +203,8 @@ if (!hasSingleInstanceLock) {
         toolsService,
         securityService,
         checkpointService,
-        apiClientService
+        apiClientService,
+        mcpManager
       })
       openMainWindow()
       void extensionManager.load().catch((error: unknown) => {
