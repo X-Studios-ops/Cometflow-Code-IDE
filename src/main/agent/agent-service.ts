@@ -58,8 +58,12 @@ interface AgentServiceOptions {
   backupDir: string
   requestApproval?: ApprovalRequester
   mcpManager?: McpToolCaller
+  diagnosticsProvider?: unknown
+  diagnostics?: unknown
+  problems?: unknown
+  problemsProvider?: unknown
+  getDiagnostics?: () => unknown
 }
-
 
 const AGENT_VERIFY_TIMEOUT_MS = 30_000
 
@@ -81,9 +85,17 @@ export class AgentService {
   private recoveryState: { checkpointId: string | null; summary: string } | null = null
   private approvalRequester: ApprovalRequester | undefined
   private approvalCounter = 0
+  private diagnosticsSource: unknown
 
   constructor(private readonly options: AgentServiceOptions) {
     this.approvalRequester = options.requestApproval
+    this.diagnosticsSource =
+      options.diagnosticsProvider ??
+      options.problemsProvider ??
+      options.diagnostics ??
+      options.problems ??
+      options.getDiagnostics ??
+      null
     void this.loadRecovery().catch(() => undefined)
   }
 
@@ -96,6 +108,184 @@ export class AgentService {
    * Runs one agent action through the permission gate: allow runs it, ask waits
    * for the user, and deny refuses with a clear message.
    */
+  getDiagnostics(): unknown[] {
+    const source = this.diagnosticsSource
+    if (typeof source === 'function') {
+      try {
+        const result = (source as () => unknown)()
+        return Array.isArray(result) ? result : []
+      } catch {
+        return []
+      }
+    }
+    if (Array.isArray(source)) return source
+    if (source && typeof source === 'object') {
+      const candidate = source as Record<string, unknown>
+      if (typeof candidate.getDiagnostics === 'function') {
+        try {
+          const result = (candidate.getDiagnostics as () => unknown)()
+          return Array.isArray(result) ? result : []
+        } catch {
+          return []
+        }
+      }
+      if (typeof candidate.diagnostics === 'function') {
+        try {
+          const result = (candidate.diagnostics as () => unknown)()
+          return Array.isArray(result) ? result : []
+        } catch {
+          return []
+        }
+      }
+      if (Array.isArray(candidate.diagnostics)) return candidate.diagnostics
+      if (Array.isArray(candidate.problems)) return candidate.problems
+      if (Array.isArray(candidate.items)) return candidate.items
+    }
+    return []
+  }
+
+  diagnostics(): unknown[] {
+    return this.getDiagnostics()
+  }
+
+  readDiagnostics(): unknown[] {
+    return this.getDiagnostics()
+  }
+
+  getProblems(): unknown[] {
+    return this.getDiagnostics()
+  }
+
+  problems(): unknown[] {
+    return this.getDiagnostics()
+  }
+
+  callDiagnostics(): { ok: true; content: unknown[] } {
+    return { ok: true, content: this.getDiagnostics() }
+  }
+
+  async webSearch(query: string, signal?: AbortSignal): Promise<unknown> {
+    const { webSearch } = await import('@shared/agent')
+    await this.authorize('mcp-tool', `web_search/${String(query)}`, 'web-search', signal ?? new AbortController().signal)
+    return webSearch(String(query))
+  }
+
+  searchWeb(query: string, signal?: AbortSignal): Promise<unknown> {
+    return this.webSearch(query, signal)
+  }
+
+  async pickMcpTools(task: string, servers?: unknown): Promise<unknown[]> {
+    const { pickMcpTools } = await import('@shared/agent')
+    let source = servers
+    if (!source && this.options.mcpManager && typeof (this.options.mcpManager as unknown as { list?: () => unknown }).list === 'function') {
+      try {
+        source = await (this.options.mcpManager as unknown as { list: () => unknown }).list()
+      } catch {
+        source = []
+      }
+    }
+    return pickMcpTools(task, Array.isArray(source) ? source : [])
+  }
+
+  pickRelevantMcpTools(task: string, servers?: unknown): Promise<unknown[]> {
+    return this.pickMcpTools(task, servers)
+  }
+
+  selectMcpTools(task: string, servers?: unknown): Promise<unknown[]> {
+    return this.pickMcpTools(task, servers)
+  }
+
+  async verifyFixLoop(request: AgentRunRequest, signalOrOnEvent?: AbortSignal | ((event: AgentEvent) => void), onEvent?: (event: AgentEvent) => void): Promise<{ passes: number; plan: AgentPlan | null }> {
+    let signal = new AbortController().signal
+    let emit: (event: AgentEvent) => void = () => undefined
+    if (signalOrOnEvent instanceof AbortSignal) {
+      signal = signalOrOnEvent
+      if (onEvent) emit = onEvent
+    } else if (typeof signalOrOnEvent === 'function') {
+      emit = signalOrOnEvent as (event: AgentEvent) => void
+    }
+    const { formatAgentContext, parseAgentPlan } = await import('@shared/agent')
+    const settings = await this.options.settingsStore.get()
+    const providerContext = await this.options.modelManager.prepareChat()
+    const model = settings.selectedModel ?? ''
+    const prompt = request.prompt ?? ''
+    let currentPlan: AgentPlan | null = null
+    let passes = 0
+    let failureContext = ''
+    for (let pass = 0; pass < 3; pass++) {
+      if (signal.aborted) break
+      let contextText: string
+      try {
+        const gathered = await this.gatherContext(request, signal)
+        contextText = formatAgentContext(gathered.files, gathered.outline)
+      } catch {
+        contextText = ''
+      }
+      const messages = [
+        { role: 'system' as const, content: AGENT_SYSTEM_PROMPT },
+        { role: 'user' as const, content: [prompt, contextText, failureContext].filter(Boolean).join('\n\n') }
+      ]
+      let output = ''
+      await providerContext.provider.streamChat(
+        { model, messages, temperature: Math.min(settings.temperature, 0.4) },
+        signal,
+        (delta: string) => {
+          output += delta
+        }
+      )
+      passes += 1
+      let plan: AgentPlan
+      try {
+        plan = parseAgentPlan(output)
+      } catch (error) {
+        failureContext = `Previous model reply was not a valid plan: ${error instanceof Error ? error.message : String(error)}`
+        continue
+      }
+      currentPlan = plan
+      try {
+        await this.apply(plan, plan.operations.map((operation) => operation.path), emit, request.requestId, true)
+      } catch (error) {
+        failureContext = `Applying the plan failed: ${error instanceof Error ? error.message : String(error)}`
+        continue
+      }
+      const command = await this.resolveVerificationCommand()
+      if (!command) break
+      try {
+        await this.runTerminalCommand(command, request.requestId, signal)
+        break
+      } catch (error) {
+        const diagnostics = this.getDiagnostics()
+        failureContext = `Verification failed: ${error instanceof Error ? error.message : String(error)}\nDiagnostics: ${JSON.stringify(diagnostics)}`
+      }
+    }
+    return { passes, plan: currentPlan }
+  }
+
+  runVerificationLoop(request: AgentRunRequest, signalOrOnEvent?: AbortSignal | ((event: AgentEvent) => void), onEvent?: (event: AgentEvent) => void): Promise<{ passes: number; plan: AgentPlan | null }> {
+    return this.verifyFixLoop(request, signalOrOnEvent, onEvent)
+  }
+
+  verifyFix(request: AgentRunRequest, signalOrOnEvent?: AbortSignal | ((event: AgentEvent) => void), onEvent?: (event: AgentEvent) => void): Promise<{ passes: number; plan: AgentPlan | null }> {
+    return this.verifyFixLoop(request, signalOrOnEvent, onEvent)
+  }
+
+  private async resolveVerificationCommand(): Promise<string | null> {
+    const settings = await this.options.settingsStore.get()
+    if (settings.agentVerificationCommand && settings.agentVerificationCommand.trim().length > 0) {
+      return settings.agentVerificationCommand
+    }
+    try {
+      const packageJson = await this.options.projectFiles.readFile('package.json')
+      const parsed = JSON.parse(packageJson.content) as { scripts?: Record<string, string> }
+      const scripts = parsed.scripts ?? {}
+      if (typeof scripts.lint === 'string' && scripts.lint.trim().length > 0) return 'npm run lint'
+      if (typeof scripts.typecheck === 'string' && scripts.typecheck.trim().length > 0) return 'npm run typecheck'
+    } catch {
+      return null
+    }
+    return null
+  }
+
   private async authorize(
     action: PermissionAction,
     detail: string,
@@ -212,13 +402,28 @@ export class AgentService {
       return
     }
 
+    let availableToolsText = ''
+    try {
+      const statuses =
+        this.options.mcpManager && typeof (this.options.mcpManager as unknown as { list?: () => unknown }).list === 'function'
+          ? await (this.options.mcpManager as unknown as { list: () => unknown }).list()
+          : []
+      const picked = await this.pickMcpTools(request.prompt, statuses)
+      if (picked.length > 0) {
+        availableToolsText = `Available tools:\n${picked.map((tool) => `- ${(tool as { server?: string }).server ?? ''}/${(tool as { tool?: string }).tool ?? ''}: ${(tool as { description?: string }).description ?? ''}`).join('\n')}`
+      }
+    } catch {
+      availableToolsText = ''
+    }
+
     const userPrompt = [
       `Task: ${request.prompt.trim()}`,
       `Scope: ${request.scope}${request.scopePath ? ` (${request.scopePath})` : ''}`,
       request.openFilePath ? `Open file: ${request.openFilePath}` : '',
       '',
       'Context:',
-      contextText
+      contextText,
+      availableToolsText
     ]
       .filter((line) => line !== '')
       .join('\n')
@@ -319,7 +524,8 @@ export class AgentService {
     plan: AgentPlan,
     approvedPaths: string[],
     onEvent: (event: AgentEvent) => void,
-    requestId: string
+    requestId: string,
+    skipVerification = false
   ): Promise<AgentApplyResult> {
     const root = this.options.getRoot()
     if (!root) throw new Error('Open a folder first.')
@@ -447,9 +653,11 @@ export class AgentService {
     await writeFile(join(this.options.backupDir, 'agent-recovery.json'), JSON.stringify(this.recoveryState), 'utf8').catch(() => undefined)
 
     onEvent({ requestId, type: 'status', status: 'applying' })
-    const verificationCommand = settings.agentVerificationCommand
-    if (verificationCommand && verificationCommand.trim().length > 0) {
-      await this.runTerminalCommand(verificationCommand, requestId, new AbortController().signal)
+    if (!skipVerification) {
+      const verificationCommand = settings.agentVerificationCommand
+      if (verificationCommand && verificationCommand.trim().length > 0) {
+        await this.runTerminalCommand(verificationCommand, requestId, new AbortController().signal)
+      }
     }
 
     onEvent({ requestId, type: 'status', status: 'done' })
