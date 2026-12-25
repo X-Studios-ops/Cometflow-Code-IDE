@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC, type AICodingEvent, type ChatStreamEvent, type CometflowBridge, type DeployProgressEvent, type GitCloneProgress, type ModelPullEvent } from '@shared/contracts'
 import type { AgentEvent, AgentRunRequest, AgentApplyRequest } from '@shared/agent'
+import type { PermissionApprovalRequest } from '@shared/permission-gate'
+import type { McpCallToolRequest } from '@shared/mcp'
 import type { PackageJobEvent } from '@shared/packages'
 import type { TerminalEvent } from '@shared/terminal'
 import type { ApiWsEvent } from '@shared/api-client'
@@ -76,7 +78,22 @@ const bridge: CometflowBridge = {
       return () => {
         ipcRenderer.removeListener(IPC.agentEvent, handler)
       }
-    }
+    },
+    onPermissionRequest: (listener: (request: PermissionApprovalRequest) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: PermissionApprovalRequest): void => {
+        listener(payload)
+      }
+      ipcRenderer.on(IPC.agentPermission, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC.agentPermission, handler)
+      }
+    },
+    respondPermission: (id: string, allow: boolean) => ipcRenderer.invoke(IPC.agentPermissionResponse, id, allow)
+  },
+  mcp: {
+    list: () => ipcRenderer.invoke(IPC.mcpList),
+    refresh: () => ipcRenderer.invoke(IPC.mcpRefresh),
+    callTool: (request: McpCallToolRequest) => ipcRenderer.invoke(IPC.mcpCallTool, request)
   },
   models: {
     detect: () => ipcRenderer.invoke(IPC.modelsDetect),
