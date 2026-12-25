@@ -11,6 +11,7 @@ import { GitHubApiService } from './github/github-api'
 import { electronSafeStorageCipher } from './github/safe-storage-cipher'
 import { GitHubTokenStore } from './github/token-store'
 import { registerIpc } from './ipc/register-ipc'
+import { registerMcpPermissionIpc } from './ipc/mcp-permission-ipc'
 import { AgentService } from './agent/agent-service'
 import { FormatService } from './format/format-service'
 import { EslintService } from './lint/eslint-service'
@@ -146,6 +147,7 @@ const logger = new AppLogger(dataDir)
 
 let mainWindow: BrowserWindow | null = null
 let disposeIpc: (() => void) | null = null
+let disposeMcpIpc: (() => void) | null = null
 
 function openMainWindow(): void {
   mainWindow = createMainWindow()
@@ -203,9 +205,9 @@ if (!hasSingleInstanceLock) {
         toolsService,
         securityService,
         checkpointService,
-        apiClientService,
-        mcpManager
+        apiClientService
       })
+      disposeMcpIpc = registerMcpPermissionIpc({ agentService, mcpManager })
       openMainWindow()
       void extensionManager.load().catch((error: unknown) => {
         console.error('[cometflow] Failed to load extensions:', error)
@@ -221,6 +223,8 @@ if (!hasSingleInstanceLock) {
     })
 
   app.on('before-quit', () => {
+    disposeMcpIpc?.()
+    disposeMcpIpc = null
     disposeIpc?.()
     disposeIpc = null
   })
