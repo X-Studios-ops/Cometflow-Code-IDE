@@ -27,4 +27,10 @@ describe('PreviewPanel', () => {
     const html = renderToStaticMarkup(<PreviewPanel />)
     expect(html).toContain('No preview yet')
   })
+
+  it('uses design-system buttons in the preview toolbar', () => {
+    const html = renderToStaticMarkup(<PreviewPanel />)
+    expect(html).toContain('ds-btn')
+    expect(html).toContain('Desktop')
+  })
 })

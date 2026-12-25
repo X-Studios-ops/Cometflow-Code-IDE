@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { hasCycle, resolveOrder } from '@shared/workflow-graph'
 import { validateWorkflow } from '@shared/workflows'
 import type { WorkflowStepKind } from '@shared/workflows'
+import { GitBranch } from 'lucide-react'
+import { Button, EmptyState, Notice, PanelHeader } from '@renderer/ui'
 import './workflow.css'
 
 interface CanvasStep { id: string; x: number; y: number; kind: WorkflowStepKind; summary: string }
@@ -112,27 +114,30 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
   }
 
   return (
-    <div className="panel workflow-panel">
-      <header className="workflow-panel__head">
-        <div>
-          <h2 className="workflow-panel__title">Workflow canvas</h2>
-          <p className="workflow-panel__sub">Drag steps, connect them, then save or run.</p>
-        </div>
-        <div className="workflow-panel__actions">
-          <button type="button" className="btn btn--small" onClick={addStep}>Add step</button>
-          <button type="button" className="btn btn--small" onClick={clear}>Clear</button>
-          <button type="button" className="btn btn--small" onClick={() => void save()}>Save</button>
-          <button type="button" className="btn btn--primary btn--small" onClick={() => void run()}>Run</button>
-        </div>
-      </header>
+    <div className="ds-panel workflow-panel panel">
+      <PanelHeader
+        title="Workflow canvas"
+        subtitle="Drag steps, connect them, then save or run."
+        actions={
+          <>
+            <Button size="sm" onClick={addStep}>Add step</Button>
+            <Button size="sm" variant="secondary" onClick={clear}>Clear</Button>
+            <Button size="sm" variant="secondary" onClick={() => void save()}>Save</Button>
+            <Button size="sm" onClick={() => void run()}>Run</Button>
+          </>
+        }
+      />
 
       {steps.length === 0 ? (
-        <div className="workflow-panel__empty">
-          <p>No steps yet.</p>
-          <button type="button" className="btn btn--primary btn--small" onClick={addStep}>Add step</button>
-        </div>
+        <EmptyState
+          icon={<GitBranch size={20} />}
+          title="No steps yet"
+          hint="Add a step to start building the workflow."
+          actionLabel="Add step"
+          onAction={addStep}
+        />
       ) : (
-        <div className="workflow-panel__canvas">
+        <div className="workflow-panel__canvas ds-card">
           <svg
             className="workflow-panel__svg"
             width={canvasW}
@@ -215,7 +220,7 @@ export function WorkflowPanel({ folderPath }: { folderPath: string | null }) {
         </div>
       )}
 
-      {message && <p className="workflow-panel__message">{message}</p>}
+      {message && <Notice tone="info">{message}</Notice>}
     </div>
   )
 }

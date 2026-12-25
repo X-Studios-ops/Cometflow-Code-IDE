@@ -134,6 +134,15 @@ Remote tools with saved hosts and connection status.
 ![Testing](docs/screenshots/testing.png)
 Testing panel with run all and results.
 
+![Multi-agent](docs/screenshots/multi-agent.png)
+Multi-agent panel with a task box and a role timeline.
+
+![Codebase intelligence](docs/screenshots/codebase.png)
+Codebase intelligence panel with architecture, search, health, and Q&A.
+
+![Debug](docs/screenshots/debug.png)
+Debug panel with start, pause, continue, and stop controls.
+
 ## Code editor
 
 Switch to **Code** from the activity bar. Chat keeps running in the background; open tabs and the folder stay as you left them.
