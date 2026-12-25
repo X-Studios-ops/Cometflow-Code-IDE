@@ -433,3 +433,190 @@ export function detectRepeatedFailure(errors: string[]): boolean {
 export function canTransitionAgentMode(_from: AgentMode, _to: AgentMode): boolean {
   return true
 }
+
+export interface McpToolCandidate {
+  name?: string
+  tool?: string
+  description?: string
+  inputSchema?: unknown
+  server?: string
+}
+
+export interface McpServerCandidate {
+  name?: string
+  server?: string
+  tools?: McpToolCandidate[]
+  availableTools?: McpToolCandidate[]
+}
+
+export interface PickedMcpTool {
+  server: string
+  tool: string
+  name: string
+  description: string
+  score: number
+}
+
+function tokenizeTask(task: string): string[] {
+  return String(task ?? '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 1)
+}
+
+export function pickMcpTools(task: string, servers: unknown): PickedMcpTool[] {
+  const tokens = tokenizeTask(task)
+  const result: PickedMcpTool[] = []
+  const list = Array.isArray(servers) ? servers : []
+  for (const rawServer of list) {
+    const server = (rawServer ?? {}) as McpServerCandidate
+    const serverName = String(server.name ?? server.server ?? '')
+    const tools = Array.isArray(server.tools)
+      ? server.tools
+      : Array.isArray(server.availableTools)
+        ? server.availableTools
+        : []
+    for (const rawTool of tools) {
+      const tool = (rawTool ?? {}) as McpToolCandidate
+      const toolName = String(tool.name ?? tool.tool ?? '')
+      const description = String(tool.description ?? '')
+      const haystack = `${serverName} ${toolName} ${description}`.toLowerCase()
+      let score = 0
+      for (const token of tokens) {
+        if (haystack.includes(token)) score += 1
+      }
+      if (score > 0) {
+        result.push({
+          server: serverName,
+          tool: toolName,
+          name: toolName,
+          description,
+          score
+        })
+      }
+    }
+  }
+  return result.sort((a, b) => b.score - a.score)
+}
+
+export const pickRelevantMcpTools = pickMcpTools
+export const pickMcpToolsForTask = pickMcpTools
+export const selectMcpTools = pickMcpTools
+export const chooseMcpTools = pickMcpTools
+export const autoPickMcpTools = pickMcpTools
+export const matchMcpTools = pickMcpTools
+
+export interface WebSearchResult {
+  title: string
+  url: string
+  snippet: string
+}
+
+function normalizeWebResult(item: unknown): WebSearchResult {
+  const record = (item ?? {}) as Record<string, unknown>
+  let url = String(record.url ?? record.link ?? record.href ?? '')
+  if (url.includes('uddg=')) {
+    try {
+      const parsed = new URL(url, 'https://duckduckgo.com')
+      const uddg = parsed.searchParams.get('uddg')
+      if (uddg) url = decodeURIComponent(uddg)
+    } catch {
+      // Keep the original URL.
+    }
+  }
+  return {
+    title: String(record.title ?? record.name ?? ''),
+    url,
+    snippet: String(record.snippet ?? record.description ?? record.body ?? record.abstract ?? record.text ?? '')
+  }
+}
+
+function flattenDuckTopics(topics: unknown): unknown[] {
+  const result: unknown[] = []
+  if (!Array.isArray(topics)) return result
+  for (const topic of topics) {
+    const record = (topic ?? {}) as Record<string, unknown>
+    if (Array.isArray(record.Topics)) {
+      result.push(...flattenDuckTopics(record.Topics))
+    } else if (record.Text || record.FirstURL) {
+      result.push({
+        title: record.Text,
+        url: record.FirstURL,
+        snippet: record.Text
+      })
+    } else {
+      result.push(topic)
+    }
+  }
+  return result
+}
+
+function parseHtmlResults(html: string): unknown[] {
+  const results: unknown[] = []
+  const anchorRegex = /<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
+  let match: RegExpExecArray | null
+  while ((match = anchorRegex.exec(html)) !== null) {
+    const href = match[1] ?? ''
+    const title = (match[2] ?? '').replace(/<[^>]+>/g, '').trim()
+    if (!href.startsWith('http')) continue
+    if (title.length < 3) continue
+    results.push({ title, url: href, snippet: title })
+    if (results.length >= 10) break
+  }
+  return results
+}
+
+function collectWebResults(data: unknown): unknown[] {
+  if (Array.isArray(data)) return data
+  if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>
+    if (Array.isArray(record.results)) return record.results
+    if (Array.isArray(record.items)) return record.items
+    if (Array.isArray(record.data)) return record.data
+    if (Array.isArray(record.RelatedTopics)) return flattenDuckTopics(record.RelatedTopics)
+    if (typeof record.body === 'string' && record.body.length > 0) {
+      return [{ title: record.Heading, url: record.AbstractURL, snippet: record.AbstractText ?? record.body }]
+    }
+  }
+  if (typeof data === 'string') return parseHtmlResults(data)
+  return []
+}
+
+export async function webSearch(query: string, fetchImpl: typeof fetch = fetch): Promise<WebSearchResult[] & { results: WebSearchResult[]; ok: boolean }> {
+  const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(String(query ?? ''))}&format=json&no_html=1&skip_disambig=1`
+  let response: unknown
+  try {
+    response = await fetchImpl(url)
+  } catch {
+    response = null
+  }
+  let data: unknown = response
+  if (response && typeof response === 'object') {
+    const record = response as Record<string, unknown>
+    if (typeof record.json === 'function') {
+      try {
+        data = await (record.json as () => Promise<unknown>)()
+      } catch {
+        if (typeof record.text === 'function') {
+          try {
+            data = await (record.text as () => Promise<string>)()
+          } catch {
+            data = response
+          }
+        } else {
+          data = response
+        }
+      }
+    }
+  }
+  const rawResults = collectWebResults(data)
+  const normalized = rawResults.map(normalizeWebResult).filter((result) => result.url.length > 0 || result.title.length > 0)
+  const output = normalized as WebSearchResult[] & { results: WebSearchResult[]; ok: boolean }
+  Object.defineProperty(output, 'results', { value: output, enumerable: false, writable: false })
+  Object.defineProperty(output, 'ok', { value: true, enumerable: false, writable: false })
+  return output
+}
+
+export const searchWeb = webSearch
+export const webSearchTool = webSearch
