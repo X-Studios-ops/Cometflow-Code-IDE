@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AgentEvent } from '@shared/agent'
+import type { PermissionApprovalRequest, PermissionPolicies } from '@shared/permission-gate'
 import { createDefaultSettings } from '@shared/settings'
 import type { ProjectFiles } from '../files/file-service'
 import type { ModelManager } from '../model-manager/model-manager'
 import type { SettingsStore } from '../settings/settings-store'
-import { AgentService } from './agent-service'
+import { AgentService, type ApprovalRequester } from './agent-service'
 
 interface FakeFiles {
   files: Map<string, string>
@@ -56,11 +57,22 @@ afterEach(async () => {
 
 function createService(
   fake: FakeFiles,
-  options: { streamChat?: (request: { messages: { role: string; content: string }[] }) => Promise<void> } = {}
+  options: {
+    streamChat?: (request: { messages: { role: string; content: string }[] }) => Promise<void>
+    policies?: Partial<PermissionPolicies>
+    requestApproval?: ApprovalRequester
+    mcpManager?: { callTool: (server: string, tool: string, args: unknown) => Promise<unknown> }
+  } = {}
 ): AgentService {
-  const settings = { ...createDefaultSettings(), selectedModel: 'test-model', agentVerificationCommand: null }
+  const defaults = createDefaultSettings()
+  const settings = {
+    ...defaults,
+    selectedModel: 'test-model',
+    agentVerificationCommand: null,
+    permissionPolicies: { ...defaults.permissionPolicies, ...options.policies }
+  }
   const settingsStore = { get: async () => settings } as unknown as SettingsStore
-      const modelManager = {
+  const modelManager = {
     prepareChat: async () => ({
       provider: {
         id: 'test',
@@ -78,7 +90,9 @@ function createService(
     projectFiles: fake.projectFiles,
     modelManager,
     settingsStore,
-    backupDir
+    backupDir,
+    requestApproval: options.requestApproval ?? (async () => true),
+    mcpManager: options.mcpManager
   })
 }
 
@@ -327,5 +341,173 @@ describe('AgentService', () => {
     }
     await service.run(request, new AbortController().signal, () => undefined)
     expect(captured).toContain('SPEC CONTENT HERE')
+  })
+})
+
+describe('AgentService permission gate', () => {
+  const plan = {
+    summary: 'Update a file',
+    operations: [{ path: 'a.txt', action: 'update' as const, content: 'new a\n' }]
+  }
+
+  it('allows a file edit without asking when the file-edit policy is allow', async () => {
+    const fake = createFakeFiles({ 'a.txt': 'old a\n' })
+    let asked = 0
+    const service = createService(fake, {
+      policies: { 'file-edit': 'allow' },
+      requestApproval: async () => {
+        asked += 1
+        return true
+      }
+    })
+    const result = await service.apply(plan, ['a.txt'], () => undefined, 'req-allow')
+    expect(result.files).toEqual(['a.txt'])
+    expect(fake.files.get('a.txt')).toBe('new a\n')
+    expect(asked).toBe(0)
+  })
+
+  it('asks before a file edit and leaves the file unchanged when the user denies', async () => {
+    const fake = createFakeFiles({ 'a.txt': 'old a\n' })
+    const requests: PermissionApprovalRequest[] = []
+    let allow = false
+    const service = createService(fake, {
+      policies: { 'file-edit': 'ask' },
+      requestApproval: async (request) => {
+        requests.push(request)
+        return allow
+      }
+    })
+    await expect(service.apply(plan, ['a.txt'], () => undefined, 'req-ask-deny')).rejects.toThrow(/Permission denied/)
+    expect(fake.files.get('a.txt')).toBe('old a\n')
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({ requestId: 'req-ask-deny', action: 'file-edit' })
+    expect(requests[0]?.detail).toContain('update a.txt')
+
+    allow = true
+    const result = await service.apply(plan, ['a.txt'], () => undefined, 'req-ask-allow')
+    expect(result.files).toEqual(['a.txt'])
+    expect(fake.files.get('a.txt')).toBe('new a\n')
+    expect(requests).toHaveLength(2)
+  })
+
+  it('refuses a file edit when the policy is deny and does not ask', async () => {
+    const fake = createFakeFiles({ 'a.txt': 'old a\n' })
+    let asked = 0
+    const service = createService(fake, {
+      policies: { 'file-edit': 'deny' },
+      requestApproval: async () => {
+        asked += 1
+        return true
+      }
+    })
+    await expect(service.apply(plan, ['a.txt'], () => undefined, 'req-deny')).rejects.toThrow(/Permission denied/)
+    expect(fake.files.get('a.txt')).toBe('old a\n')
+    expect(asked).toBe(0)
+    expect(service.hasUndo()).toBe(false)
+  })
+
+  it('routes an MCP tool call through the gate: ask shows server, tool and arguments, deny goes back to the model', async () => {
+    const fake = createFakeFiles({})
+    const requests: PermissionApprovalRequest[] = []
+    let allow = false
+    const calls: { server: string; tool: string; args: unknown }[] = []
+    const service = createService(fake, {
+      policies: { 'mcp-tool': 'ask' },
+      mcpManager: {
+        callTool: async (server, tool, args) => {
+          calls.push({ server, tool, args })
+          return { content: [{ type: 'text', text: 'tool result' }] }
+        }
+      },
+      requestApproval: async (request) => {
+        requests.push(request)
+        return allow
+      }
+    })
+    const input = { requestId: 'req-mcp-1', server: 'files', tool: 'read_file', arguments: { path: 'src/a.ts' } }
+    const denied = await service.callMcpTool(input, new AbortController().signal)
+    expect(denied).toMatchObject({ ok: false, denied: true, error: expect.stringContaining('Permission denied') })
+    expect(calls).toHaveLength(0)
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({
+      requestId: 'req-mcp-1',
+      action: 'mcp-tool',
+      server: 'files',
+      tool: 'read_file',
+      arguments: { path: 'src/a.ts' }
+    })
+    expect(requests[0]?.prompt).toContain('files/read_file')
+
+    allow = true
+    const allowed = await service.callMcpTool(input, new AbortController().signal)
+    expect(allowed).toEqual({ ok: true, content: { content: [{ type: 'text', text: 'tool result' }] }, error: null, denied: false })
+    expect(calls).toEqual([{ server: 'files', tool: 'read_file', args: { path: 'src/a.ts' } }])
+  })
+
+  it('refuses an MCP tool call when the mcp-tool policy is deny', async () => {
+    const fake = createFakeFiles({})
+    let asked = 0
+    let called = 0
+    const service = createService(fake, {
+      policies: { 'mcp-tool': 'deny' },
+      mcpManager: {
+        callTool: async () => {
+          called += 1
+          return null
+        }
+      },
+      requestApproval: async () => {
+        asked += 1
+        return true
+      }
+    })
+    const result = await service.callMcpTool(
+      { requestId: 'req-mcp-deny', server: 'files', tool: 'read_file', arguments: {} },
+      new AbortController().signal
+    )
+    expect(result.ok).toBe(false)
+    expect(result.denied).toBe(true)
+    expect(result.error).toContain('Permission denied')
+    expect(asked).toBe(0)
+    expect(called).toBe(0)
+  })
+
+  it('kills a destructive terminal command when the destructive policy is deny, even if terminal-command is allow', async () => {
+    const fake = createFakeFiles({})
+    let asked = 0
+    const service = createService(fake, {
+      policies: { 'terminal-command': 'allow', destructive: 'deny' },
+      requestApproval: async () => {
+        asked += 1
+        return true
+      }
+    })
+    await expect(
+      service.runTerminalCommand('rm -rf build', 'req-destructive', new AbortController().signal)
+    ).rejects.toThrow(/Permission denied/)
+    expect(asked).toBe(0)
+  })
+
+  it('runs a terminal command after the ask dialog is approved and refuses it when denied', async () => {
+    const fake = createFakeFiles({})
+    const requests: PermissionApprovalRequest[] = []
+    let allow = false
+    const service = createService(fake, {
+      policies: { 'terminal-command': 'ask' },
+      requestApproval: async (request) => {
+        requests.push(request)
+        allow = true
+        return allow
+      }
+    })
+    await expect(
+      service.runTerminalCommand('echo gate-should-not-run', 'req-term-deny', new AbortController().signal)
+    ).rejects.toThrow(/Permission denied/)
+    expect(requests[0]).toMatchObject({ action: 'terminal-command', detail: 'echo gate-should-not-run' })
+
+    allow = true
+    const result = await service.runTerminalCommand('echo gate-approved', 'req-term-allow', new AbortController().signal)
+    expect(result.stdout).toContain('gate-approved')
+    expect(requests).toHaveLength(2)
   })
 })
