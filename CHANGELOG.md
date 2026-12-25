@@ -2,15 +2,23 @@
 
 All notable changes to Cometflow IDE are listed here.
 
-## 2.3.0 - 2026-12-24
+## 2.3.0 - 2026-12-25
 
-- Added a small design system (tokens, Button, IconButton, TextInput, TextArea, Select, Checkbox, Switch, Card, PanelHeader, Tabs, Badge/StatusPill, EmptyState, Toolbar, Notice, Spinner) under src/renderer/src/ui/.
-- Ported the AI coding, Data tools, API client, Extensions, Remote tools and Testing panels onto the design system.
+- Added a design system (tokens, Button, IconButton, TextInput, TextArea, Select, Checkbox, Switch, Card, PanelHeader, Tabs, Badge/StatusPill, EmptyState, Toolbar, Notice, Spinner) under src/renderer/src/ui/.
+- Ported redesigned panels onto the design system: AI coding, Data tools, API client, Extensions, Remote tools, Testing, Chat, Agent, Deploy, Activity bar, Visualizer, Problems, Project memory, and Terminal.
 - Added keyboard focus rings, hover and active states, and visible disabled states.
 - Sidebar activity entries now use full names in their tooltips.
-- Added Vitest tests for the new components.
-- Added screenshots for the six redesigned panels.
+- Visualizer dependency graph now fits to the canvas and resizes with it.
+- Added a command registry and command palette (Ctrl+Shift+P) with runnable editor, terminal, and view commands.
+- LSP Problems panel now shows diagnostics and opens files at the reported line.
+- Added project memory and rules support: reads and saves AGENTS.md and .cometflow/memory.md, and adds them to agent context.
+- Added an agent permission gate with allow, ask, and deny rules for terminal and file actions.
+- Added terminal tabs and split view.
+- Added Vitest tests for the new components and behaviours.
+- Added and regenerated screenshots for the redesigned panels.
 - Version bump to 2.3.0. No dependency changes.
+
+By Pratyush Ranjan Roul
 
 ## 2.2.1 - 2026-12-24
 
