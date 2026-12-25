@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { TasksPanel } from './TasksPanel'
 import { TemplateDialog } from './TemplateDialog'
+import { PackageSearch } from 'lucide-react'
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PanelHeader
+} from '@renderer/ui'
 
 interface ToolsPanelProps {
   folderPath: string | null
@@ -15,31 +23,32 @@ export function ToolsPanel({ folderPath }: ToolsPanelProps) {
   }, [])
 
   return (
-    <div className="panel tools-panel">
-      <header className="tools-panel__head">
-        <p className="tools-panel__eyebrow">External helpers</p>
-        <h2>Tools</h2>
-        <p className="tools-panel__sub">
-          Versions detected on this computer. Missing tools show how to install them.
-        </p>
-      </header>
-      <div className="tools-panel__list">
-        {tools.map((tool) => (
-          <div key={tool.name} className="tools-panel__row">
+    <div className="ds-panel tools-panel panel">
+      <PanelHeader
+        title="Tools"
+        subtitle="Versions detected on this computer. Missing tools show how to install them."
+        actions={
+          <Button size="sm" onClick={() => setTemplateOpen(true)}>New project from template</Button>
+        }
+      />
+      {tools.length === 0 ? (
+        <EmptyState icon={<PackageSearch size={20} />} title="No tool list" hint="Tool detection did not return any tools." />
+      ) : (
+        tools.map((tool) => (
+          <Card key={tool.name} className="tools-panel__row">
             <div className="tools-panel__line">
               <strong>{tool.name}</strong>
               {tool.available ? (
-                <span className="tools-panel__version">{tool.version ?? 'Installed'}</span>
+                <Badge tone="ok">{tool.version ?? 'Installed'}</Badge>
               ) : (
-                <span className="tools-panel__missing">Not installed</span>
+                <Badge tone="error">Not installed</Badge>
               )}
             </div>
             {!tool.available && <p className="tools-panel__hint">{tool.installHint}</p>}
-          </div>
-        ))}
-      </div>
+          </Card>
+        ))
+      )}
       <TasksPanel folderPath={folderPath} />
-      <button type="button" className="btn btn--small" onClick={() => setTemplateOpen(true)}>New project from template</button>
       {templateOpen && <TemplateDialog onClose={() => setTemplateOpen(false)} />}
     </div>
   )
