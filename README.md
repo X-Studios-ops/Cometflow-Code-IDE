@@ -52,7 +52,7 @@ Local models run only through Ollama; other local runtimes are not supported yet
 
 ## Social preview
 
-![Cometflow IDE social preview](docs/brand/social-preview.png)
+![Cometflow IDE social preview](docs/brand/social-preview.jpg)
 
 By Pratyush Ranjan Roul
 
