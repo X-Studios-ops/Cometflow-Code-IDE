@@ -3,31 +3,63 @@ import type { EditorProblem } from './MonacoEditor'
 import { PanelEmptyState } from '@renderer/ui/EmptyState'
 import './editor.css'
 
+export interface LspProblemItem {
+  level: 'error' | 'warning' | 'info' | 'hint'
+  file: string
+  line: number
+  message: string
+}
+
 interface ProblemsPanelProps {
-  problems: EditorProblem[]
-  onSelect: (problem: EditorProblem) => void
-  onClose: () => void
+  problems?: EditorProblem[]
+  diagnostics?: LspProblemItem[]
+  onSelect?: (problem: EditorProblem) => void
+  onOpen?: (item: LspProblemItem) => void
+  onClose?: () => void
   onLintProject?: () => void
 }
 
-const SEVERITY_ICON = {
+const LEVEL_ICON = {
   error: CircleX,
   warning: CircleExclamationPoint,
-  info: BadgeInfo
+  info: BadgeInfo,
+  hint: BadgeInfo
 } as const
 
+const LEVEL_CLASS: Record<LspProblemItem['level'], string> = {
+  error: 'error',
+  warning: 'warning',
+  info: 'info',
+  hint: 'info'
+}
+
 /**
- * Shows the real diagnostics that Monaco's bundled language services report
- * for open files. Nothing here is invented: an empty list means no checks found
- * a problem in the files that support live checks.
+ * Shows diagnostics from Monaco's built-in services and from running language
+ * servers. Clicking an item opens its file at the reported line.
  */
-export function ProblemsPanel({ problems, onSelect, onClose, onLintProject }: ProblemsPanelProps) {
+export function ProblemsPanel({
+  problems = [],
+  diagnostics = [],
+  onSelect,
+  onOpen,
+  onClose,
+  onLintProject
+}: ProblemsPanelProps) {
+  const lspItems: LspProblemItem[] = diagnostics.length
+    ? diagnostics
+    : problems.map((problem) => ({
+        level: problem.severity === 'warning' ? 'warning' : problem.severity === 'info' ? 'info' : 'error',
+        file: problem.path,
+        line: problem.line,
+        message: problem.message
+      }))
+
   return (
     <section className="problems" aria-label="Problems">
       <header className="problems__head">
         <h2 className="problems__title">
           Problems
-          <span className="problems__count">{problems.length}</span>
+          <span className="problems__count">{lspItems.length}</span>
         </h2>
         {onLintProject ? (
           <button
@@ -40,40 +72,48 @@ export function ProblemsPanel({ problems, onSelect, onClose, onLintProject }: Pr
             Lint
           </button>
         ) : null}
-        <button
-          type="button"
-          className="icon-button icon-button--small"
-          onClick={onClose}
-          aria-label="Close problems panel"
-          title="Close problems panel"
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
+        {onClose ? (
+          <button
+            type="button"
+            className="icon-button icon-button--small"
+            onClick={onClose}
+            aria-label="Close problems panel"
+            title="Close problems panel"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        ) : null}
       </header>
 
-      {problems.length === 0 ? (
+      {lspItems.length === 0 ? (
         <PanelEmptyState
           title="No problems detected"
-          description="Problems appear here when Monaco's language services find an issue in an open file."
+          description="Problems appear here when language servers or Monaco's language services find an issue."
           actionLabel={onLintProject ? 'Lint project' : undefined}
           onAction={onLintProject}
         />
       ) : (
         <ul className="problems__list">
-          {problems.map((problem) => {
-            const Icon = SEVERITY_ICON[problem.severity]
+          {lspItems.map((item, index) => {
+            const Icon = LEVEL_ICON[item.level]
             return (
-              <li key={`${problem.path}:${problem.line}:${problem.column}:${problem.message}`}>
+              <li key={`${item.file}:${item.line}:${index}`}>
                 <button
                   type="button"
-                  className={`problems__item problems__item--${problem.severity}`}
-                  onClick={() => onSelect(problem)}
-                  title={`Open ${problem.path} at line ${problem.line}`}
+                  className={`problems__item problems__item--${LEVEL_CLASS[item.level]}`}
+                  onClick={() => {
+                    if (onOpen) {
+                      onOpen(item)
+                    } else if (onSelect && problems[index]) {
+                      onSelect(problems[index])
+                    }
+                  }}
+                  title={`Open ${item.file} at line ${item.line}`}
                 >
                   <Icon size={14} aria-hidden="true" />
-                  <span className="problems__message">{problem.message}</span>
+                  <span className="problems__message">{item.message}</span>
                   <span className="problems__where">
-                    {problem.path}:{problem.line}:{problem.column}
+                    {item.file}:{item.line}
                   </span>
                 </button>
               </li>
@@ -83,8 +123,7 @@ export function ProblemsPanel({ problems, onSelect, onClose, onLintProject }: Pr
       )}
 
       <p className="problems__note">
-        Live checks use Monaco&apos;s built-in language services for TypeScript, JavaScript, JSON,
-        CSS, and HTML. Other file types are not checked.
+        Live checks use Monaco&apos;s built-in language services and running language servers.
       </p>
     </section>
   )
