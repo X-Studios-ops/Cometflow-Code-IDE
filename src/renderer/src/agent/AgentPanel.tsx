@@ -3,6 +3,9 @@ import { Bot, Check, FilePlus, RefreshCw, Undo2, X } from 'lucide-react'
 import type { AgentApplyResult, AgentBackupManifest, AgentEvent, AgentFileDiff, AgentFinding, AgentPlan, AgentRunRequest } from '@shared/agent'
 import { userMessageFromError } from '@shared/errors'
 import { PanelEmptyState } from '@renderer/ui/EmptyState'
+import { SpecPanel } from '@renderer/spec/SpecPanel'
+import { McpPanel } from '@renderer/mcp/McpPanel'
+import { CustomAgentsPanel } from '@renderer/agents/CustomAgentsPanel'
 import './agent.css'
 
 interface AgentPanelProps {
@@ -16,6 +19,9 @@ type AgentStatus = 'idle' | 'thinking' | 'reading' | 'ready' | 'applying' | 'don
 
 export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesChanged }: AgentPanelProps) {
   const [mode, setMode] = useState<'ask' | 'plan' | 'agent' | 'review'>('agent')
+  const [view, setView] = useState<'agent' | 'spec' | 'mcp' | 'agents'>('agent')
+  const [customAgents, setCustomAgents] = useState<{ name: string; model: string | null }[]>([])
+  const [selectedCustomAgent, setSelectedCustomAgent] = useState<string | null>(null)
   const [answer, setAnswer] = useState<string | null>(null)
   const [reviewFindings, setReviewFindings] = useState<AgentFinding[]>([])
   const [prompt, setPrompt] = useState('')
@@ -33,6 +39,26 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
   const [timeline, setTimeline] = useState<string[]>([])
   const requestIdRef = useRef<string | null>(null)
   const promptRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (!folderPath) {
+      setCustomAgents([])
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const opened = await window.cometflow.project.readFile('.cometflow/agents.json')
+        const parsed = JSON.parse(opened.content) as { agents?: { name: string; model: string | null }[] }
+        if (!cancelled) setCustomAgents(parsed.agents ?? [])
+      } catch {
+        if (!cancelled) setCustomAgents([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [folderPath])
 
   useEffect(() => {
     void window.cometflow.agent.checkpoints().then(setCheckpoints).catch(() => undefined)
@@ -103,7 +129,8 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
       prompt: prompt.trim(),
       scope,
       scopePath: scope === 'folder' ? '' : scope === 'file' ? openFilePath : null,
-      openFilePath
+      openFilePath,
+      customAgent: selectedCustomAgent
     }
 
     try {
@@ -171,12 +198,37 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
 
   const running = status === 'thinking' || status === 'reading' || status === 'applying'
 
+  if (view !== 'agent') {
+    return (
+      <section className="agent-panel" aria-label="Agent mode">
+        <header className="agent-panel__head">
+          <Bot size={18} aria-hidden="true" />
+          <h2>Agent mode</h2>
+        </header>
+        <div className="agent-panel__row">
+          <button type="button" className="btn btn--small" onClick={() => setView('agent')}>Agent</button>
+          <button type="button" className="btn btn--small" onClick={() => setView('spec')}>Spec</button>
+          <button type="button" className="btn btn--small" onClick={() => setView('mcp')}>MCP</button>
+          <button type="button" className="btn btn--small" onClick={() => setView('agents')}>Agents</button>
+        </div>
+        {view === 'spec' && <SpecPanel folderPath={folderPath} settingsModel={settingsModel} />}
+        {view === 'mcp' && <McpPanel folderPath={folderPath} />}
+        {view === 'agents' && <CustomAgentsPanel folderPath={folderPath} />}
+      </section>
+    )
+  }
+
   return (
     <section className="agent-panel" aria-label="Agent mode">
       <header className="agent-panel__head">
         <Bot size={18} aria-hidden="true" />
         <h2>Agent mode</h2>
       </header>
+      <div className="agent-panel__row">
+        <button type="button" className="btn btn--small" onClick={() => setView('spec')}>Spec</button>
+        <button type="button" className="btn btn--small" onClick={() => setView('mcp')}>MCP</button>
+        <button type="button" className="btn btn--small" onClick={() => setView('agents')}>Agents</button>
+      </div>
 
       {recovery && (
         <div className="agent-panel__error" role="status">
@@ -236,6 +288,24 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
             <option value="project">Whole project</option>
             <option value="folder">Open folder root</option>
             <option value="file">Open file</option>
+          </select>
+        </div>
+
+        <div className="agent-panel__row">
+          <label className="agent-panel__label" htmlFor="agent-custom">
+            Custom agent
+          </label>
+          <select
+            id="agent-custom"
+            className="agent-panel__select"
+            value={selectedCustomAgent ?? ''}
+            onChange={(event) => setSelectedCustomAgent(event.target.value || null)}
+            disabled={running}
+          >
+            <option value="">Built-in</option>
+            {customAgents.map((agent) => (
+              <option key={agent.name} value={agent.name}>{agent.name}</option>
+            ))}
           </select>
         </div>
 

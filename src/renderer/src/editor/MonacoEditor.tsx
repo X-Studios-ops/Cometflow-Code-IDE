@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { EditorTab, EditorTheme } from '@shared/contracts'
 import { monaco, monacoThemeName } from './monaco'
 import './editor.css'
@@ -59,6 +59,7 @@ interface MonacoEditorProps {
   onQuickOpen: () => void
   onCommandPalette: () => void
   onSearchProject: () => void
+  onInlineEdit: () => void
   ref?: Ref<EditorHandle>
 }
 
@@ -86,6 +87,7 @@ export function MonacoEditor({
   onQuickOpen,
   onCommandPalette,
   onSearchProject,
+  onInlineEdit,
   ref
 }: MonacoEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -108,7 +110,8 @@ export function MonacoEditor({
     onCloseTab,
     onQuickOpen,
     onCommandPalette,
-    onSearchProject
+    onSearchProject,
+    onInlineEdit
   })
   useEffect(() => {
     handlersRef.current = {
@@ -120,7 +123,8 @@ export function MonacoEditor({
       onCloseTab,
       onQuickOpen,
       onCommandPalette,
-      onSearchProject
+      onSearchProject,
+      onInlineEdit
     }
   })
 
@@ -570,6 +574,9 @@ export function MonacoEditor({
     )
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, () =>
       handlersRef.current.onSearchProject()
+    )
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () =>
+      handlersRef.current.onInlineEdit()
     )
 
     return () => {

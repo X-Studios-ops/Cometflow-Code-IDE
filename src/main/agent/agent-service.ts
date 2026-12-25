@@ -113,7 +113,22 @@ export class AgentService {
     }
 
     const settings = await this.options.settingsStore.get()
-    const model = settings.selectedModel
+    // Custom agents may override the model and system prompt.
+    let systemPrompt = AGENT_SYSTEM_PROMPT
+    let model = settings.selectedModel
+    if (request.customAgent) {
+      try {
+        const opened = await this.options.projectFiles.readFile('.cometflow/agents.json')
+        const parsed = JSON.parse(opened.content) as { agents?: { name: string; systemPrompt: string; model: string | null }[] }
+        const agent = (parsed.agents ?? []).find((item) => item.name === request.customAgent)
+        if (agent) {
+          if (agent.systemPrompt) systemPrompt = agent.systemPrompt
+          if (agent.model) model = agent.model
+        }
+      } catch {
+        // Missing custom agents file is fine.
+      }
+    }
     if (!model) {
       onEvent({ requestId: request.requestId, type: 'error', message: 'Choose a model first.' })
       return
@@ -143,7 +158,7 @@ export class AgentService {
       .join('\n')
 
     const messages = [
-      { role: 'system' as const, content: AGENT_SYSTEM_PROMPT },
+      { role: 'system' as const, content: systemPrompt },
       { role: 'user' as const, content: userPrompt }
     ]
 
@@ -479,7 +494,7 @@ export class AgentService {
     const files = new Map<string, string>()
     let totalChars = 0
 
-    // Project memory and rules are always part of the agent's context.
+    // Project memory, rules, and approved specs are always part of the agent's context.
     for (const memoryPath of ['AGENTS.md', '.cometflow/memory.md']) {
       const normalized = memoryPath.replace(/\\/g, '/').trim()
       if (files.has(normalized) || files.size >= AGENT_MAX_CONTEXT_FILES) continue
@@ -496,6 +511,29 @@ export class AgentService {
       } catch {
         // Missing memory files are optional.
       }
+    }
+
+    // Approved specs in .cometflow/specs are included in agent context.
+    try {
+      const search = await this.options.projectFiles.searchFiles(false)
+      const specPaths = (search.files ?? []).filter((p) => p.replace(/\\/g, '/').startsWith('.cometflow/specs/') && p.endsWith('.md'))
+      for (const specPath of specPaths) {
+        const normalized = specPath.replace(/\\/g, '/').trim()
+        if (files.has(normalized) || files.size >= AGENT_MAX_CONTEXT_FILES) continue
+        try {
+          const opened = await this.options.projectFiles.readFile(normalized)
+          let content = opened.content
+          if (content.length > AGENT_MAX_FILE_CONTEXT_CHARS) content = content.slice(0, AGENT_MAX_FILE_CONTEXT_CHARS)
+          if (totalChars + content.length <= AGENT_MAX_CONTEXT_CHARS) {
+            files.set(normalized, content)
+            totalChars += content.length
+          }
+        } catch {
+          // Missing spec files are optional.
+        }
+      }
+    } catch {
+      // Spec listing is optional.
     }
 
     const tryAdd = async (relativePath: string): Promise<void> => {
