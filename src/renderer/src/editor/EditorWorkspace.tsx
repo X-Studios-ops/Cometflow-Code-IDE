@@ -1317,22 +1317,40 @@ export function EditorWorkspace({
             const selection = ((window as unknown) as { __cometflowEditorSelection?: { path: string | null; text: string } }).__cometflowEditorSelection
             const selectedText = selection?.text ?? ''
             const requestId = crypto.randomUUID()
-            let result = ''
-            const unsubscribe = window.cometflow.agent.onEvent((event) => {
-              if (event.requestId !== requestId) return
-              if (event.type === 'answer') result = event.content
+            return await new Promise<string>((resolve, reject) => {
+              let settled = false
+              let unsubscribe: () => void = () => undefined
+              const finish = (callback: () => void): void => {
+                if (settled) return
+                settled = true
+                window.clearTimeout(timer)
+                unsubscribe()
+                callback()
+              }
+              const timer = window.setTimeout(() => {
+                finish(() => reject(new Error('The inline edit timed out.')))
+              }, 120000)
+              unsubscribe = window.cometflow.agent.onEvent((event) => {
+                if (event.requestId !== requestId) return
+                if (event.type === 'answer') finish(() => resolve(event.content))
+                else if (event.type === 'error') {
+                  finish(() => reject(new Error(event.message || 'The inline edit failed.')))
+                }
+              })
+              void window.cometflow.agent
+                .run({
+                  requestId,
+                  mode: 'ask',
+                  prompt: `Edit the following code per instruction. Return only the replacement code.\nInstruction: ${instruction}\nCode:\n${selectedText}`,
+                  scope: 'file',
+                  scopePath: selection?.path ?? null,
+                  openFilePath: selection?.path ?? null,
+                  customAgent: null
+                })
+                .catch((caught: unknown) => {
+                  finish(() => reject(caught instanceof Error ? caught : new Error(String(caught))))
+                })
             })
-            await window.cometflow.agent.run({
-              requestId,
-              mode: 'ask',
-              prompt: `Edit the following code per instruction. Return only the replacement code.\nInstruction: ${instruction}\nCode:\n${selectedText}`,
-              scope: 'file',
-              scopePath: selection?.path ?? null,
-              openFilePath: selection?.path ?? null,
-              customAgent: null
-            })
-            unsubscribe()
-            return result
           }}
           onAccept={(result) => {
             editorRef.current?.insertText(result)
