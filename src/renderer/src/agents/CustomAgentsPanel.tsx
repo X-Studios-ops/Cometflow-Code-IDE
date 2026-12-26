@@ -13,11 +13,19 @@ interface CustomAgent {
 
 interface CustomAgentsPanelProps {
   folderPath: string | null
+  settingsModel?: string | null
 }
 
 const CONFIG_PATH = '.cometflow/agents.json'
 
-export function CustomAgentsPanel({ folderPath }: CustomAgentsPanelProps) {
+export function CustomAgentsPanel({ folderPath, settingsModel = null }: CustomAgentsPanelProps) {
+  const builtInAgents = [
+    {
+      name: 'Built-in',
+      description: 'Default coding agent for the open project.',
+      model: settingsModel
+    }
+  ]
   const [agents, setAgents] = useState<CustomAgent[]>([])
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -93,8 +101,25 @@ export function CustomAgentsPanel({ folderPath }: CustomAgentsPanelProps) {
 
   if (!folderPath) {
     return (
-      <div className="ds-panel">
+      <div className="ds-panel" aria-label="Custom agents">
         <PanelHeader title="Custom agents" subtitle="Define your own agents." />
+        <section className="ds-card">
+          <header className="ds-panel-header__actions">
+            <Bot size={14} aria-hidden="true" />
+            <strong>Built-in agents</strong>
+          </header>
+          <ul className="ds-list">
+            {builtInAgents.map((agent) => (
+              <li key={agent.name} className="ds-list__item">
+                <span>
+                  <strong>{agent.name}</strong>
+                  {agent.description ? ` — ${agent.description}` : ''}
+                  {agent.model ? ` · ${agent.model}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <PanelEmptyState title="No folder open" description="Open a folder to define custom agents." />
       </div>
     )
@@ -123,7 +148,24 @@ export function CustomAgentsPanel({ folderPath }: CustomAgentsPanelProps) {
       <section className="ds-card">
         <header className="ds-panel-header__actions">
           <Bot size={14} aria-hidden="true" />
-          <strong>Agents</strong>
+          <strong>Built-in agents</strong>
+        </header>
+        <ul className="ds-list">
+          {builtInAgents.map((agent) => (
+            <li key={agent.name} className="ds-list__item">
+              <span>
+                <strong>{agent.name}</strong>
+                {agent.description ? ` — ${agent.description}` : ''}
+                {agent.model ? ` · ${agent.model}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="ds-card">
+        <header className="ds-panel-header__actions">
+          <Bot size={14} aria-hidden="true" />
+          <strong>Custom agents</strong>
         </header>
         {agents.length === 0 ? (
           <p className="ds-empty__hint">No custom agents yet.</p>
@@ -131,7 +173,11 @@ export function CustomAgentsPanel({ folderPath }: CustomAgentsPanelProps) {
           <ul className="ds-list">
             {agents.map((agent, index) => (
               <li key={index} className="ds-list__item">
-                <span>{agent.name}{agent.model ? ` · ${agent.model}` : ''}</span>
+                <span>
+                  <strong>{agent.name}</strong>
+                  {agent.description ? ` — ${agent.description}` : ''}
+                  {agent.model ? ` · ${agent.model}` : ''}
+                </span>
                 <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => void removeAgent(index)}>
                   <Trash2 size={13} aria-hidden="true" /> Remove
                 </button>
