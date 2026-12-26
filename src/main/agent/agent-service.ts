@@ -932,10 +932,24 @@ export class AgentService {
       }
     }
 
-    // Approved specs in .cometflow/specs are included in agent context.
+    // Saved specs live in docs/specs. Older releases used .cometflow/specs, so
+    // read both folders, with the canonical docs/specs folder first, so an old
+    // spec is never lost.
     try {
       const search = await this.options.projectFiles.searchFiles(false)
-      const specPaths = (search.files ?? []).filter((p) => p.replace(/\\/g, '/').startsWith('.cometflow/specs/') && p.endsWith('.md'))
+      const specFolders = ['docs/specs', '.cometflow/specs']
+      const specPaths: string[] = []
+      const seenSpecPaths = new Set<string>()
+      for (const folder of specFolders) {
+        const prefix = `${folder}/`
+        for (const rawPath of search.files ?? []) {
+          const normalized = rawPath.replace(/\\/g, '/')
+          if (!normalized.startsWith(prefix) || !normalized.endsWith('.md')) continue
+          if (seenSpecPaths.has(normalized)) continue
+          seenSpecPaths.add(normalized)
+          specPaths.push(normalized)
+        }
+      }
       for (const specPath of specPaths) {
         const normalized = specPath.replace(/\\/g, '/').trim()
         if (files.has(normalized) || files.size >= AGENT_MAX_CONTEXT_FILES) continue
