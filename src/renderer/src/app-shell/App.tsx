@@ -337,6 +337,7 @@ function WorkspaceApp({ settings, saveSettings }: WorkspaceAppProps) {
               onFilesChanged={(paths) => {
                 for (const path of paths) void editor.reloadFile(path)
               }}
+              onOpenSettings={() => setSettingsOpen(true)}
             />
           </ErrorBoundary>
         ) : mode === 'codebase' ? (
