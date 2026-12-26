@@ -62,13 +62,32 @@ export function VisualizerPanel() {
 
   const build = useCallback(async () => {
     setStatus('indexing')
-    try { await window.cometflow.codebase.start() } catch { /* ignore */ }
+    try {
+      await window.cometflow.codebase.start()
+    } catch {
+      setStatus('idle')
+    }
   }, [])
 
   useEffect(() => {
-    void window.cometflow.codebase.status().then((result: { ready: boolean }) => setStatus(result.ready ? 'ready' : 'indexing')).catch(() => undefined)
+    let cancelled = false
+    void window.cometflow.codebase
+      .status()
+      .then((result: { ready: boolean }) => {
+        if (cancelled) return
+        if (result.ready) {
+          setStatus('ready')
+          void refresh()
+        } else {
+          void build()
+        }
+      })
+      .catch(() => undefined)
     void refresh()
-  }, [refresh])
+    return () => {
+      cancelled = true
+    }
+  }, [build, refresh])
 
   useEffect(() => {
     if (status !== 'indexing') return
@@ -81,7 +100,6 @@ export function VisualizerPanel() {
     return () => window.clearInterval(timer)
   }, [status, refresh])
 
-  // Track the canvas container size so the graph stays fitted after any resize.
   useEffect(() => {
     if (!container) return
     const update = () => setSize({ width: container.clientWidth, height: container.clientHeight })
