@@ -128,7 +128,7 @@ describe('agent native tool calling', () => {
     expect(requestApproval).toHaveBeenCalledTimes(2)
     expect(fetchMock).toHaveBeenCalled()
     const secondMessages = capturedRequests[1]?.messages ?? []
-    expect(secondMessages.some((m) => m.content.includes('Tool result for web_search'))).toBe(true)
+    expect(secondMessages.some((m) => m.role === 'tool')).toBe(true)
     expect(secondMessages.some((m) => m.content.includes('Permission denied'))).toBe(true)
     expect(events.some((e) => e.type === 'answer' && e.content === 'final reply')).toBe(true)
     vi.unstubAllGlobals()
