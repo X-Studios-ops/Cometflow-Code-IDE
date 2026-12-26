@@ -256,6 +256,21 @@ Open **Models** (the chip icon) in the activity bar. Ollama is not bundled; Come
 - **Hardware hint:** shows total system RAM and which tier fits.
 - Pulling runs in the main process and never blocks the editor UI.
 
+### Run Cometflow IDE for free
+
+You can run the agent without paying. No paid key is needed.
+
+- **OpenRouter** - free to create at https://openrouter.ai. Use models whose ids end in `:free`.
+- **Google AI Studio** - free Gemini tier for Gemini models.
+
+Steps:
+1. Create a free API key at OpenRouter or Google AI Studio.
+2. Open **Settings** in Cometflow and paste the key under **API keys** for OpenRouter or Gemini.
+3. Open the model picker and choose a model marked **Free** or **Free tier (has limits)**.
+4. Start chatting. Free tiers have rate limits.
+
+![Model picker with Free badges](docs/screenshots/model-picker-free.png)
+
 ## Search and replace
 
 Press `Ctrl+Shift+F`, click **Search** in the status bar, or run **Search in Folder…** from the command palette. The search view replaces the explorer sidebar while it is open.
