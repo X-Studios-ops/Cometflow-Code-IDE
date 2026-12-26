@@ -7,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   app-test:
@@ -24,7 +24,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
@@ -32,5 +32,19 @@ jobs:
       - name: Build the app
         run: npm run build
 
+      - name: Check the app-test body is complete
+        run: node scripts/app-test.mjs --check
+
       - name: Run the app end-to-end test under xvfb
         run: xvfb-run -a npm run test:app
+
+      - name: Publish the app-test report when the run fails
+        if: failure()
+        run: |
+          if [ -f docs/app-test-report.md ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/app-test-report.md
+            git commit -m "chore: app-test report from run ${{ github.run_id }}" || true
+            git push || true
+          fi

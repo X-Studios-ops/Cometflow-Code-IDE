@@ -5,7 +5,17 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['out/**', 'release/**', 'node_modules/**', 'dist/**', 'coverage/**', 'build/**']
+    ignores: [
+      'out/**',
+      'release/**',
+      'node_modules/**',
+      'dist/**',
+      'coverage/**',
+      'build/**',
+      // Fragments of the app test, joined at run time by scripts/app-test.mjs.
+      // They are not standalone modules, so lint the joined file instead.
+      'scripts/app-test/**'
+    ]
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
