@@ -14,11 +14,12 @@ interface AgentPanelProps {
   openFilePath: string | null
   settingsModel: string | null
   onFilesChanged?: (paths: string[]) => void
+  onOpenSettings?: () => void
 }
 
 type AgentStatus = 'idle' | 'thinking' | 'reading' | 'ready' | 'applying' | 'done' | 'error'
 
-export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesChanged }: AgentPanelProps) {
+export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesChanged, onOpenSettings }: AgentPanelProps) {
   const [mode, setMode] = useState<'ask' | 'plan' | 'agent' | 'review'>('agent')
   const [view, setView] = useState<'agent' | 'spec' | 'mcp' | 'agents'>('agent')
   const [customAgents, setCustomAgents] = useState<{ name: string; model: string | null }[]>([])
@@ -235,7 +236,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
           <button type="button" className="btn btn--small" onClick={() => setView('mcp')}>MCP</button>
           <button type="button" className="btn btn--small" onClick={() => setView('agents')}>Agents</button>
         </div>
-        {view === 'spec' && <SpecPanel folderPath={folderPath} settingsModel={settingsModel} />}
+        {view === 'spec' && <SpecPanel folderPath={folderPath} settingsModel={settingsModel} onOpenSettings={onOpenSettings} />}
         {view === 'mcp' && <McpPanel folderPath={folderPath} />}
         {view === 'agents' && <CustomAgentsPanel folderPath={folderPath} />}
       </section>

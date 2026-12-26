@@ -336,6 +336,7 @@ export type AgentStatus = 'thinking' | 'reading' | 'ready' | 'applying' | 'done'
 export type AgentEvent =
   | { requestId: string; type: 'status'; status: AgentStatus }
   | { requestId: string; type: 'plan'; plan: AgentPlan; diffs: AgentFileDiff[] }
+  | { requestId: string; type: 'delta'; content: string }
   | { requestId: string; type: 'answer'; content: string }
   | { requestId: string; type: 'review'; findings: AgentFinding[] }
   | { requestId: string; type: 'error'; message: string; retryable?: boolean }
@@ -619,4 +620,4 @@ export async function webSearch(query: string, fetchImpl: typeof fetch = fetch):
 }
 
 export const searchWeb = webSearch
-export const webSearchTool = webSearch
+export const searchWebTool = webSearch

@@ -65,7 +65,7 @@ function TerminalPaneView({ controller, pane, tabs, activeTab, split }: Terminal
   }
 
   return (
-    <div className={`terminal-pane${primary ? '' : ' terminal-pane--secondary'}`}>
+    <div className={`terminal-pane${primary ? '' : ' terminal-pane--secondary'}`} onClick={() => { if (!exited) inputRef.current?.focus() }}>
       <div className="terminal-pane__head">
         <div className="terminal-tabs" role="tablist" aria-label={primary ? 'Terminal tabs' : 'Terminal tabs (split)'}>
           {paneTabs.map((tab) => (

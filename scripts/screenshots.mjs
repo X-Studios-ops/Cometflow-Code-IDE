@@ -535,6 +535,7 @@ await shoot('testing.png', async (page) => {
 
 // 21. spec-panel.png (light theme)
 await shoot('spec-panel.png', async (page) => {
+  page.on('dialog', (dialog) => dialog.accept())
   await openCodeFolder(page)
   await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
   await page.waitForSelector('.agent-panel', { timeout: 10000 })
@@ -544,8 +545,36 @@ await shoot('spec-panel.png', async (page) => {
   await page.locator('[aria-label="Spec mode"] button', { hasText: 'Draft spec' }).click()
   await page.waitForFunction(() => {
     const el = document.querySelector('textarea[aria-label="Spec markdown"]')
+    return Boolean(el && el.value.length > 0)
+  }, { timeout: 10000 })
+  // Stop mid-stream, then retry to finish the draft.
+  const stopButton = page.locator('[aria-label="Spec mode"] button', { hasText: 'Stop' })
+  if (await stopButton.count()) await stopButton.first().click()
+  await page.waitForTimeout(200)
+  const retryButton = page.locator('[aria-label="Spec mode"] button', { hasText: 'Retry' })
+  if (await retryButton.count()) await retryButton.first().click()
+  await page.waitForFunction(() => {
+    const el = document.querySelector('textarea[aria-label="Spec markdown"]')
     return Boolean(el && el.value.includes('# Goal') && el.value.includes('\n1.'))
   }, { timeout: 10000 })
+  // Write the draft to docs/specs/<slug>.md after one confirm.
+  await page.locator('[aria-label="Spec mode"] button', { hasText: 'Approve and save' }).click()
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.ds-notice--success')
+    return Boolean(el && /Saved to docs\/specs\//.test(el.textContent || ''))
+  }, { timeout: 10000 })
+  const savedPath = await page.locator('.ds-notice--success').innerText()
+  const match = savedPath.match(/docs\/specs\/[^\s]+\.md/)
+  if (!match) throw new Error('spec-panel: saved path is missing')
+  const exists = await page.evaluate(async (p) => {
+    try {
+      const result = await window.cometflow.project.readFile(p)
+      return Boolean(result && result.content && result.content.includes('# Goal'))
+    } catch {
+      return false
+    }
+  }, match[0])
+  if (!exists) throw new Error('spec-panel: saved spec file does not exist')
 }, 'light', ['.agent-panel', '[aria-label="Spec mode"]', 'textarea[aria-label="Spec markdown"]'])
 
 // 22. mcp-tools.png (light theme)
@@ -625,6 +654,35 @@ await shoot('terminal-split.png', async (page) => {
   if (!primary.includes('Test Suites: 1 passed')) throw new Error('terminal-split: primary pane output is missing')
   if (!secondary.includes('On branch main')) throw new Error('terminal-split: secondary pane output is missing')
   if (primary === secondary) throw new Error('terminal-split: the two panes show the same output')
+  // Click a pane to move focus.
+  await page.locator('.terminal-pane--secondary').click()
+  await page.waitForTimeout(100)
+  // Drag the divider to resize the panes.
+  const divider = page.locator('.terminal-split__divider')
+  const box = await divider.boundingBox()
+  if (box) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 120, box.y + box.height / 2)
+    await page.mouse.up()
+  }
+  await page.waitForTimeout(200)
+  // Close panes one by one.
+  await page.locator('button[aria-label="Close split pane"]').click()
+  await page.waitForFunction(() => !document.querySelector('.terminal-pane--secondary'), { timeout: 10000 })
+  const closeTab = page.locator('.terminal-tab__close').first()
+  if (await closeTab.count()) await closeTab.click()
+  await page.waitForTimeout(300)
+  // Restore the split view for the screenshot.
+  await page.locator('button[aria-label="Split terminal"]').click()
+  await page.waitForSelector('.terminal-split--on .terminal-pane--secondary', { timeout: 10000 })
+  const splitInput2 = page.locator('input[aria-label="Terminal command (split)"]')
+  await splitInput2.fill('git status')
+  await splitInput2.press('Enter')
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.terminal-pane--secondary .terminal-output')
+    return Boolean(el && el.textContent && el.textContent.includes('On branch main'))
+  }, { timeout: 10000 })
 }, 'light', ['.terminal-panel', '.terminal-split--on', '.terminal-pane--secondary'])
 
 // Distinctness check
