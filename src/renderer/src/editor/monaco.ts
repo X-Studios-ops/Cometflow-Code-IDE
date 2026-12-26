@@ -191,4 +191,40 @@ monaco.json.jsonDefaults.setDiagnosticsOptions({
   allowComments: true
 })
 
+/* -------------------------------------------------------------------------- */
+/* Editor font                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export const EDITOR_FONT_FAMILY = "'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace"
+
+/**
+ * Monaco measures character widths once per font and caches them. The bundled
+ * JetBrains Mono face uses `font-display: swap`, so on a cold start Monaco can
+ * measure the fallback face (Consolas on Windows) before the real face loads.
+ * The caret and mouse clicks then use the wrong width after the swap. Ask the
+ * browser for the face at the editor size so it is ready when we remeasure.
+ */
+export function preloadEditorFont(fontSize: number): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts?.load) return Promise.resolve()
+  return document.fonts
+    .load(`normal normal 400 ${fontSize}px "JetBrains Mono Variable"`)
+    .then(() => undefined)
+    .catch(() => undefined)
+}
+
+/** Calls `onFontsLoaded` when the browser finishes loading editor font faces. */
+export function watchEditorFonts(onFontsLoaded: () => void): () => void {
+  if (typeof document === 'undefined' || !document.fonts) return () => undefined
+  const handleLoadingDone = (): void => onFontsLoaded()
+  document.fonts.addEventListener('loadingdone', handleLoadingDone)
+  let active = true
+  void document.fonts.ready.then(() => {
+    if (active) onFontsLoaded()
+  })
+  return () => {
+    active = false
+    document.fonts.removeEventListener('loadingdone', handleLoadingDone)
+  }
+}
+
 export { monaco }

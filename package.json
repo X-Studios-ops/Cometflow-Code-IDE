@@ -1,7 +1,7 @@
 {
   "name": "cometflow-ide",
   "productName": "Cometflow IDE",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "An open-source, local-first AI development workspace for Windows.",
   "main": "./out/main/index.js",
   "author": "X Studios Ops",
@@ -20,6 +20,7 @@
     "build": "npm run typecheck && electron-vite build",
     "screenshots": "node scripts/screenshots.mjs",
     "shot-check": "node scripts/shot-check.mjs",
+    "test:editor-input": "node scripts/editor-input-test.mjs",
     "glitch-pass": "node scripts/glitch-pass.mjs",
     "start": "electron-vite preview",
     "dist:win": "npm run build && electron-builder --win --publish never",
