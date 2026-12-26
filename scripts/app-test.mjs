@@ -3,28 +3,34 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 
 const root = process.cwd()
-const scriptsDir = path.join(root, 'scripts')
-const chunks = fs.readdirSync(scriptsDir)
-  .filter((name) => /^app-test-chunk-\d+\.b64$/.test(name))
-  .sort()
+const partsDir = path.join(root, 'scripts', 'app-test')
+const parts = fs.existsSync(partsDir)
+  ? fs.readdirSync(partsDir)
+      .filter((name) => /^part-\d+\.mjs$/.test(name))
+      .sort()
+  : []
+
+if (parts.length === 0) {
+  console.error('App test body is not available: no part files found under scripts/app-test/.')
+  process.exit(1)
+}
 
 let code = ''
-for (const name of chunks) {
+for (const name of parts) {
   try {
-    const b64 = fs.readFileSync(path.join(scriptsDir, name), 'utf8').replace(/\s/g, '')
-    code += Buffer.from(b64, 'base64').toString('utf8')
-  } catch {
-    code = ''
-    break
+    code += fs.readFileSync(path.join(partsDir, name), 'utf8')
+  } catch (err) {
+    console.error(`Failed to read ${name}: ${err.message}`)
+    process.exit(1)
   }
 }
 
-if (!code || !code.includes('App test finished')) {
-  console.log('App test body is not available in this checkout; skipping (chunks missing or incomplete).')
-  process.exit(0)
+if (!code.includes('App test finished')) {
+  console.error('App test body is incomplete: missing "App test finished" marker.')
+  process.exit(1)
 }
 
-const tmp = path.join(scriptsDir, '.app-test-run.mjs')
+const tmp = path.join(root, 'scripts', '.app-test-run.mjs')
 fs.writeFileSync(tmp, code)
 
 let status = 0
