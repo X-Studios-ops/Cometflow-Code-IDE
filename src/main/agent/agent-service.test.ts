@@ -346,6 +346,46 @@ describe('AgentService', () => {
     await service.run(request, new AbortController().signal, () => undefined)
     expect(captured).toContain('SPEC CONTENT HERE')
   })
+
+  it('includes a spec saved through the real docs/specs path in agent context', async () => {
+    const fake = createFakeFiles({ 'docs/specs/saved-spec.md': 'SAVED SPEC CONTENT' })
+    let captured = ''
+    const service = createService(fake, {
+      streamChat: async (request: { messages?: { role: string; content: string }[] }) => {
+        captured = request.messages?.[1]?.content ?? ''
+      }
+    })
+    const request = {
+      requestId: 'req-saved-spec',
+      mode: 'ask' as const,
+      prompt: 'Do the task',
+      scope: 'project' as const,
+      scopePath: null,
+      openFilePath: null
+    }
+    await service.run(request, new AbortController().signal, () => undefined)
+    expect(captured).toContain('SAVED SPEC CONTENT')
+  })
+
+  it('still reads a legacy spec from .cometflow/specs', async () => {
+    const fake = createFakeFiles({ '.cometflow/specs/legacy-spec.md': 'LEGACY SPEC CONTENT' })
+    let captured = ''
+    const service = createService(fake, {
+      streamChat: async (request: { messages?: { role: string; content: string }[] }) => {
+        captured = request.messages?.[1]?.content ?? ''
+      }
+    })
+    const request = {
+      requestId: 'req-legacy-spec',
+      mode: 'ask' as const,
+      prompt: 'Do the task',
+      scope: 'project' as const,
+      scopePath: null,
+      openFilePath: null
+    }
+    await service.run(request, new AbortController().signal, () => undefined)
+    expect(captured).toContain('LEGACY SPEC CONTENT')
+  })
 })
 
 describe('AgentService permission gate', () => {
@@ -498,7 +538,7 @@ describe('AgentService permission gate', () => {
     let allow = false
     const service = createService(fake, {
       policies: { 'terminal-command': 'ask' },
-      requestApproval: async (request) => {
+      requestApproval: async () => {
         requests.push(request)
         return allow
       }
