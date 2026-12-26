@@ -33,6 +33,6 @@ try {
 } catch (err) {
   status = typeof err.status === 'number' ? err.status : 1
 } finally {
-  try { fs.rmSync(tmp, { force: true }) } catch {}
+  try { fs.rmSync(tmp, { force: true }) } catch { /* ignore cleanup errors */ }
 }
 process.exitCode = status
