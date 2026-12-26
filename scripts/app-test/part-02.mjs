@@ -1,4 +1,3 @@
-        })
         let index = 0
         let closed = false
         let timer = null
