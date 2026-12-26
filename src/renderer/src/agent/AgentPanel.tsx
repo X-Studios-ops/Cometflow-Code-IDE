@@ -238,7 +238,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
         </div>
         {view === 'spec' && <SpecPanel folderPath={folderPath} settingsModel={settingsModel} onOpenSettings={onOpenSettings} />}
         {view === 'mcp' && <McpPanel folderPath={folderPath} />}
-        {view === 'agents' && <CustomAgentsPanel folderPath={folderPath} />}
+        {view === 'agents' && <CustomAgentsPanel folderPath={folderPath} settingsModel={settingsModel} />}
       </section>
     )
   }
@@ -294,7 +294,7 @@ export function AgentPanel({ folderPath, openFilePath, settingsModel, onFilesCha
           className="agent-panel__prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Describe the change you want across the project."
+          placeholder="Describe a change you want across the project."
           rows={4}
           disabled={running}
         />

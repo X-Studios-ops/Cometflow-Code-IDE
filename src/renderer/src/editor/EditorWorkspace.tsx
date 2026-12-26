@@ -118,6 +118,7 @@ export function EditorWorkspace({
   const [problemsOpen, setProblemsOpen] = useState(false)
   const [previewMode, setPreviewMode] = useState(false)
   const [inlineEditOpen, setInlineEditOpen] = useState(false)
+  const [inlineEditNotice, setInlineEditNotice] = useState<string | null>(null)
 
   const problems = useMemo(() => {
     const combined = [...monacoProblems, ...eslintProblems]
@@ -1071,7 +1072,14 @@ export function EditorWorkspace({
             onQuickOpen={openQuickOpen}
             onCommandPalette={openPalette}
             onSearchProject={openSearch}
-            onInlineEdit={() => setInlineEditOpen(true)}
+            onInlineEdit={() => {
+              if (inlineEditOpen) {
+                setInlineEditNotice('An inline edit is already open.')
+                window.setTimeout(() => setInlineEditNotice(null), 2500)
+                return
+              }
+              setInlineEditOpen(true)
+            }}
           />
           )}
 
@@ -1181,6 +1189,12 @@ export function EditorWorkspace({
             </div>
           )}
         </div>
+
+        {inlineEditNotice && (
+          <div className="editor-notice" role="status">
+            <span>{inlineEditNotice}</span>
+          </div>
+        )}
 
         {notice && (
           <div className="editor-notice" role="alert">
@@ -1322,10 +1336,15 @@ export function EditorWorkspace({
           }}
           onAccept={(result) => {
             editorRef.current?.insertText(result)
+            editorRef.current?.focus()
             setInlineEditOpen(false)
           }}
-          onReject={() => setInlineEditOpen(false)}
+          onReject={() => {
+            editorRef.current?.focus()
+            setInlineEditOpen(false)
+          }}
           onClose={() => setInlineEditOpen(false)}
+          onOpenSettings={onOpenSettings}
         />
       )}
 
