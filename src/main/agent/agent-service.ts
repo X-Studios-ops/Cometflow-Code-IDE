@@ -437,7 +437,7 @@ export class AgentService {
     ]
 
     const agentTools = this.buildAgentTools(pickedTools)
-    const loopMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [...messages]
+    const loopMessages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: string; tool_calls?: { id: string; name: string; arguments: unknown }[]; tool_call_id?: string; name?: string }[] = [...messages]
     let output = ''
     const MAX_TOOL_CALLS = 8
     let toolCallCount = 0
@@ -467,8 +467,8 @@ export class AgentService {
           if (toolCallCount >= MAX_TOOL_CALLS) break
           toolCallCount += 1
           const result = await this.executeAgentTool(toolCall, signal, request.requestId)
-          loopMessages.push({ role: 'assistant', content: output })
-          loopMessages.push({ role: 'user', content: `Tool result for ${toolCall.name} (${toolCall.id}): ${result}` })
+          loopMessages.push({ role: 'assistant', content: output, tool_calls: [toolCall] })
+          loopMessages.push({ role: 'tool', content: result, tool_call_id: toolCall.id, name: toolCall.name })
         }
       }
     } catch (error) {

@@ -124,111 +124,155 @@ export class OllamaProvider implements AiProvider {
     }
   }
 
+  static isToolNotSupportedError(message: string): boolean {
+    return /tool/i.test(message) && /not support|unsupported/i.test(message)
+  }
+
   async streamChat(
     request: ProviderChatRequest,
     signal: AbortSignal,
     onDelta: (content: string) => void,
-    _onToolCall?: (toolCall: { id: string; name: string; arguments: unknown }) => void
+    onToolCall?: (toolCall: { id: string; name: string; arguments: unknown }) => void
   ): Promise<void> {
-    let response: Response
-    try {
-      response = await fetch(endpoint(this.baseUrl, '/api/chat'), {
-        method: 'POST',
-        headers: {
-          Accept: 'application/x-ndjson',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: request.model,
-          messages: request.messages,
-          stream: true,
-          options: { temperature: request.temperature }
-        }),
-        signal
-      })
-    } catch (error) {
-      if (signal.aborted) throw error
-      throw new Error(`Ollama did not answer at ${this.baseUrl}. Start Ollama, then try again.`, {
-        cause: error
-      })
-    }
-
-    if (!response.ok) {
-      let payload: unknown = null
-      try {
-        payload = await response.json()
-      } catch {
-        // The status code still gives us something useful to show.
-      }
-      throw new Error(describeOllamaError(extractErrorDetail(payload), request.model, response.status))
-    }
-
-    if (!response.body) {
-      throw new Error('Ollama returned an empty response.')
-    }
-
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-
-    const handleLine = (line: string): boolean => {
-      let parsed: unknown
-      try {
-        parsed = JSON.parse(line)
-      } catch {
-        throw new Error('Ollama sent a response that could not be read.')
-      }
-
-      if (!isRecord(parsed)) {
-        throw new Error('Ollama sent a response that could not be read.')
-      }
-
-      const errorText = extractErrorDetail(parsed)
-      if (errorText) {
-        throw new Error(describeOllamaError(errorText, request.model))
-      }
-
-      const message = isRecord(parsed.message) ? parsed.message : null
-      const content = message && typeof message.content === 'string' ? message.content : ''
-      if (content.length > 0) onDelta(content)
-
-      return parsed.done === true
-    }
-
-    try {
-      let finished = false
-
-      while (!finished) {
-        const { done, value } = await reader.read()
-        if (done) break
-
-        buffer += decoder.decode(value, { stream: true })
-
-        let newlineIndex = buffer.indexOf('\n')
-        while (newlineIndex !== -1) {
-          const line = buffer.slice(0, newlineIndex).replace(/\r$/, '').trim()
-          buffer = buffer.slice(newlineIndex + 1)
-
-          if (line.length > 0 && handleLine(line)) {
-            finished = true
-            break
-          }
-          newlineIndex = buffer.indexOf('\n')
+    const buildBody = (tools: unknown) => ({
+      model: request.model,
+      messages: request.messages.map((m) => {
+        const out: Record<string, unknown> = { role: m.role, content: m.content }
+        if (m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+          out.tool_calls = m.tool_calls.map((c) => ({ function: { name: c.name, arguments: c.arguments } }))
         }
+        return out
+      }),
+      stream: true,
+      options: { temperature: request.temperature },
+      ...(tools ? { tools } : {})
+    })
+
+    const toolsPayload =
+      Array.isArray(request.tools) && request.tools.length > 0
+        ? request.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }))
+        : null
+
+    const attempt = async (useTools: boolean): Promise<void> => {
+      let response: Response
+      try {
+        response = await fetch(endpoint(this.baseUrl, '/api/chat'), {
+          method: 'POST',
+          headers: {
+            Accept: 'application/x-ndjson',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(buildBody(useTools ? toolsPayload : null)),
+          signal
+        })
+      } catch (error) {
+        if (signal.aborted) throw error
+        throw new Error(`Ollama did not answer at ${this.baseUrl}. Start Ollama, then try again.`, {
+          cause: error
+        })
       }
 
-      if (!finished) {
-        buffer += decoder.decode()
-        const tail = buffer.trim()
-        if (tail.length > 0) handleLine(tail)
+      if (!response.ok) {
+        let payload: unknown = null
+        try {
+          payload = await response.json()
+        } catch {
+          // The status code still gives us something useful to show.
+        }
+        throw new Error(describeOllamaError(extractErrorDetail(payload), request.model, response.status))
       }
-    } finally {
+
+      if (!response.body) {
+        throw new Error('Ollama returned an empty response.')
+      }
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      const handleLine = (line: string): boolean => {
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(line)
+        } catch {
+          throw new Error('Ollama sent a response that could not be read.')
+        }
+
+        if (!isRecord(parsed)) {
+          throw new Error('Ollama sent a response that could not be read.')
+        }
+
+        const errorText = extractErrorDetail(parsed)
+        if (errorText) {
+          throw new Error(describeOllamaError(errorText, request.model))
+        }
+
+        const message = isRecord(parsed.message) ? parsed.message : null
+        const content = message && typeof message.content === 'string' ? message.content : ''
+        if (content.length > 0) onDelta(content)
+
+        const toolCalls = message && Array.isArray(message.tool_calls) ? message.tool_calls : []
+        if (toolCalls.length > 0 && onToolCall) {
+          toolCalls.forEach((tc, idx) => {
+            if (!isRecord(tc)) return
+            const fn = isRecord(tc.function) ? tc.function : null
+            const name = fn && typeof fn.name === 'string' ? fn.name : ''
+            const args = fn ? fn.arguments : {}
+            onToolCall({ id: `ollama-${idx}-${Date.now()}`, name, arguments: args })
+          })
+        }
+
+        return parsed.done === true
+      }
+
       try {
-        await reader.cancel()
-      } catch {
-        // The stream is already closed.
+        let finished = false
+
+        while (!finished) {
+          const { done, value } = await reader.read()
+          if (done) break
+
+          buffer += decoder.decode(value, { stream: true })
+
+          let newlineIndex = buffer.indexOf('\n')
+          while (newlineIndex !== -1) {
+            const line = buffer.slice(0, newlineIndex).replace(/\r$/, '').trim()
+            buffer = buffer.slice(newlineIndex + 1)
+
+            if (line.length > 0 && handleLine(line)) {
+              finished = true
+              break
+            }
+            newlineIndex = buffer.indexOf('\n')
+          }
+        }
+
+        if (!finished) {
+          buffer += decoder.decode()
+          const tail = buffer.trim()
+          if (tail.length > 0) handleLine(tail)
+        }
+      } finally {
+        try {
+          await reader.cancel()
+        } catch {
+          // The stream is already closed.
+        }
+        reader.releaseLock()
       }
-      reader.releaseLock()
+    }
+
+    const useTools = toolsPayload !== null
+    try {
+      await attempt(useTools)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (useTools && OllamaProvider.isToolNotSupportedError(message)) {
+        console.warn(`[${this.id}] model does not support tools; retrying without tools.`)
+        await attempt(false)
+        return
+      }
+      throw error
     }
   }
 

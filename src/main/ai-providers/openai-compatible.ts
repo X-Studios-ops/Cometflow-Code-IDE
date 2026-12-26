@@ -1,4 +1,4 @@
-import type { ProviderChatRequest, ProviderMessage, ProviderProbe } from './provider'
+import type { ProviderChatRequest, ProviderMessage, ProviderProbe, ProviderTool } from './provider'
 import type { LocalModel } from '@shared/contracts'
 import type { CloudModel, CloudProvider, FetchImpl, ProviderVerification } from './cloud-provider'
 import { describeHttpError, isRecord, parseJsonSafe, textOrNull } from './cloud-provider'
@@ -76,13 +76,37 @@ export class OpenAiCompatibleProvider implements CloudProvider {
     model: string,
     messages: ProviderMessage[],
     temperature: number,
-    apiKey: string
+    apiKey: string,
+    tools?: ProviderTool[],
+    toolChoice?: 'auto' | 'none'
   ): { url: string; init: RequestInit } {
-    const body = {
+    const body: Record<string, unknown> = {
       model,
-      messages: messages.map((message) => ({ role: message.role, content: message.content })),
+      messages: messages.map((message) => {
+        const out: Record<string, unknown> = { role: message.role, content: message.content }
+        if (message.role === 'assistant' && Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
+          out.tool_calls = message.tool_calls.map((call) => ({
+            id: call.id,
+            type: 'function',
+            function: { name: call.name, arguments: JSON.stringify(call.arguments ?? {}) }
+          }))
+          if (!message.content) out.content = null
+        }
+        if (message.role === 'tool') {
+          out.tool_call_id = message.tool_call_id
+          if (message.name) out.name = message.name
+        }
+        return out
+      }),
       stream: true,
       temperature
+    }
+    if (tools && tools.length > 0) {
+      body.tools = tools.map((tool) => ({
+        type: 'function',
+        function: { name: tool.name, description: tool.description, parameters: tool.parameters }
+      }))
+      body.tool_choice = toolChoice ?? 'auto'
     }
     return {
       url: OpenAiCompatibleProvider.endpoint(baseUrl, '/chat/completions'),
@@ -156,63 +180,138 @@ export class OpenAiCompatibleProvider implements CloudProvider {
     }
   }
 
+  static isToolNotSupportedError(message: string): boolean {
+    return /tool/i.test(message) && /not support|unsupported/i.test(message)
+  }
+
+  static parseToolCallDeltas(line: string): { index: number; id?: string; name?: string; arguments?: string }[] {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) return []
+    const data = trimmed.slice(5).trim()
+    if (data === '[DONE]') return []
+    const payload = parseJsonSafe(data)
+    if (!isRecord(payload) || !Array.isArray(payload.choices)) return []
+    const choice = payload.choices[0]
+    if (!isRecord(choice)) return []
+    const delta = isRecord(choice.delta) ? choice.delta : null
+    if (!delta || !Array.isArray(delta.tool_calls)) return []
+    const result: { index: number; id?: string; name?: string; arguments?: string }[] = []
+    for (const tc of delta.tool_calls) {
+      if (!isRecord(tc)) continue
+      const index = typeof tc.index === 'number' ? tc.index : 0
+      const entry: { index: number; id?: string; name?: string; arguments?: string } = { index }
+      if (typeof tc.id === 'string') entry.id = tc.id
+      const fn = isRecord(tc.function) ? tc.function : null
+      if (fn) {
+        if (typeof fn.name === 'string') entry.name = fn.name
+        if (typeof fn.arguments === 'string') entry.arguments = fn.arguments
+      }
+      result.push(entry)
+    }
+    return result
+  }
+
   async streamChat(
     request: ProviderChatRequest,
     signal: AbortSignal,
     onDelta: (content: string) => void,
-    _onToolCall?: (toolCall: { id: string; name: string; arguments: unknown }) => void
+    onToolCall?: (toolCall: { id: string; name: string; arguments: unknown }) => void
   ): Promise<void> {
-    const built = OpenAiCompatibleProvider.chatRequest(
-      this.baseUrl,
-      request.model,
-      request.messages,
-      request.temperature,
-      this.apiKey
-    )
-    let response: Response
-    try {
-      response = await this.fetchImpl(built.url, { ...built.init, signal })
-    } catch (error) {
-      if (signal.aborted) throw error
-      throw new Error('Could not reach the provider. Check your internet connection and try again.', { cause: error })
-    }
+    const attempt = async (tools: ProviderTool[] | undefined): Promise<void> => {
+      const built = OpenAiCompatibleProvider.chatRequest(
+        this.baseUrl,
+        request.model,
+        request.messages,
+        request.temperature,
+        this.apiKey,
+        tools,
+        request.toolChoice
+      )
+      let response: Response
+      try {
+        response = await this.fetchImpl(built.url, { ...built.init, signal })
+      } catch (error) {
+        if (signal.aborted) throw error
+        throw new Error('Could not reach the provider. Check your internet connection and try again.', { cause: error })
+      }
 
-    if (!response.ok) {
-      const text = await response.text()
-      throw new Error(OpenAiCompatibleProvider.parseError(parseJsonSafe(text), response.status))
-    }
-    if (!response.body) throw new Error('The provider returned an empty response.')
+      if (!response.ok) {
+        const text = await response.text()
+        throw new Error(OpenAiCompatibleProvider.parseError(parseJsonSafe(text), response.status))
+      }
+      if (!response.body) throw new Error('The provider returned an empty response.')
 
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    try {
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        let newlineIndex = buffer.indexOf('\n')
-        while (newlineIndex !== -1) {
-          const line = buffer.slice(0, newlineIndex).replace(/\r$/, '')
-          buffer = buffer.slice(newlineIndex + 1)
-          const delta = OpenAiCompatibleProvider.parseChatDelta(line)
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      const accumulated = new Map<number, { id: string; name: string; args: string }>()
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          let newlineIndex = buffer.indexOf('\n')
+          while (newlineIndex !== -1) {
+            const line = buffer.slice(0, newlineIndex).replace(/\r$/, '')
+            buffer = buffer.slice(newlineIndex + 1)
+            const delta = OpenAiCompatibleProvider.parseChatDelta(line)
+            if (delta) onDelta(delta)
+            for (const tc of OpenAiCompatibleProvider.parseToolCallDeltas(line)) {
+              const entry = accumulated.get(tc.index) ?? { id: '', name: '', args: '' }
+              if (tc.id) entry.id = tc.id
+              if (tc.name) entry.name = tc.name
+              if (tc.arguments) entry.args += tc.arguments
+              accumulated.set(tc.index, entry)
+            }
+            newlineIndex = buffer.indexOf('\n')
+          }
+        }
+        buffer += decoder.decode()
+        const tail = buffer.trim()
+        if (tail.length > 0) {
+          const delta = OpenAiCompatibleProvider.parseChatDelta(tail)
           if (delta) onDelta(delta)
-          newlineIndex = buffer.indexOf('\n')
+          for (const tc of OpenAiCompatibleProvider.parseToolCallDeltas(tail)) {
+            const entry = accumulated.get(tc.index) ?? { id: '', name: '', args: '' }
+            if (tc.id) entry.id = tc.id
+            if (tc.name) entry.name = tc.name
+            if (tc.arguments) entry.args += tc.arguments
+            accumulated.set(tc.index, entry)
+          }
+        }
+      } finally {
+        try {
+          await reader.cancel()
+        } catch {
+          // The stream is already closed.
+        }
+        reader.releaseLock()
+      }
+
+      if (onToolCall && accumulated.size > 0) {
+        for (const entry of accumulated.values()) {
+          let args: unknown = {}
+          try {
+            if (entry.args.trim().length > 0) args = JSON.parse(entry.args)
+          } catch {
+            args = entry.args
+          }
+          onToolCall({ id: entry.id, name: entry.name, arguments: args })
         }
       }
-      buffer += decoder.decode()
-      const tail = buffer.trim()
-      if (tail.length > 0) {
-        const delta = OpenAiCompatibleProvider.parseChatDelta(tail)
-        if (delta) onDelta(delta)
+    }
+
+    const useTools = Array.isArray(request.tools) && request.tools.length > 0
+    try {
+      await attempt(useTools ? request.tools : undefined)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (useTools && OpenAiCompatibleProvider.isToolNotSupportedError(message)) {
+        console.warn(`[${this.id}] model does not support tools; retrying without tools.`)
+        await attempt(undefined)
+        return
       }
-    } finally {
-      try {
-        await reader.cancel()
-      } catch {
-        // The stream is already closed.
-      }
-      reader.releaseLock()
+      throw error
     }
   }
 }
