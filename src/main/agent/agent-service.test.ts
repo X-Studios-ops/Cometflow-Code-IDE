@@ -538,7 +538,7 @@ describe('AgentService permission gate', () => {
     let allow = false
     const service = createService(fake, {
       policies: { 'terminal-command': 'ask' },
-      requestApproval: async (request) => {
+      requestApproval: async () => {
         requests.push(request)
         return allow
       }
