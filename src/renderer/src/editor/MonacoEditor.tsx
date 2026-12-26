@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import type { EditorTab, EditorTheme } from '@shared/contracts'
-import { monaco, monacoThemeName } from './monaco'
+import {
+  monaco,
+  monacoThemeName,
+  EDITOR_FONT_FAMILY,
+  preloadEditorFont,
+  watchEditorFonts
+} from './monaco'
 import './editor.css'
 
 export interface EditorCursor {
@@ -432,7 +438,7 @@ export function MonacoEditor({
       theme: monacoThemeName(initial.theme),
       automaticLayout: true,
       fontSize: initial.fontSize,
-      fontFamily: "'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace",
+      fontFamily: EDITOR_FONT_FAMILY,
       fontLigatures: true,
       minimap: { enabled: initial.minimap, renderCharacters: false, showSlider: 'mouseover' },
       wordWrap: initial.wordWrap ? 'on' : 'off',
@@ -455,6 +461,18 @@ export function MonacoEditor({
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10, useShadows: false }
     })
     editorRef.current = editor
+
+    // The editor can mount before the bundled mono font is ready. Re-measure
+    // the font cache when the face arrives so the caret and clicks line up
+    // with the glyphs that are actually on screen.
+    let fontsDisposed = false
+    const remeasureFonts = (): void => {
+      if (fontsDisposed || editorRef.current !== editor) return
+      monaco.editor.remeasureFonts()
+      editor.layout()
+    }
+    const stopFontWatch = watchEditorFonts(remeasureFonts)
+    void preloadEditorFont(initial.fontSize).then(remeasureFonts)
 
     const models = modelsRef.current
     const pathByUri = pathByUriRef.current
@@ -580,6 +598,8 @@ export function MonacoEditor({
     )
 
     return () => {
+      fontsDisposed = true
+      stopFontWatch()
       inlineProvider.dispose()
       markerSub.dispose()
       contentSub.dispose()
@@ -667,7 +687,18 @@ export function MonacoEditor({
   }, [minimap])
 
   useEffect(() => {
-    editorRef.current?.updateOptions({ fontSize })
+    const editor = editorRef.current
+    if (!editor) return
+    editor.updateOptions({ fontSize })
+    let active = true
+    void preloadEditorFont(fontSize).then(() => {
+      if (!active || editorRef.current !== editor) return
+      monaco.editor.remeasureFonts()
+      editor.layout()
+    })
+    return () => {
+      active = false
+    }
   }, [fontSize])
 
   useEffect(() => {
