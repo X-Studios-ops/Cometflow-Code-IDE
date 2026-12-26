@@ -236,6 +236,18 @@ await shoot('agent-panel.png', async (page) => {
   await page.waitForSelector('.agent-panel', { timeout: 10000 })
 }, 'dark', ['.agent-panel'])
 
+// 4b. agent-tool-call.png (light theme)
+await shoot('agent-tool-call.png', async (page) => {
+  await openCodeFolder(page)
+  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
+  await page.waitForSelector('.agent-panel', { timeout: 10000 })
+  await page.locator('#agent-prompt').fill('Read src/index.ts')
+  await page.locator('button', { hasText: 'Run agent' }).click()
+  await page.waitForSelector('[aria-label="Permission request"]', { timeout: 10000 })
+  await page.locator('[aria-label="Permission request"] button', { hasText: 'Allow' }).click()
+  await page.waitForSelector('.agent-panel__done', { timeout: 10000 })
+}, 'light', ['.agent-panel', '.agent-panel__done'])
+
 // 5. source-control.png (dark theme)
 await shoot('source-control.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Source' }).click()

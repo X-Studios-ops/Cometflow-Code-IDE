@@ -226,6 +226,14 @@ In **Agent → MCP**, add a stdio server (command and arguments) or an HTTP serv
 
 See [MCP tools](docs/screenshots/mcp-tools.png) for a configured server and its tool list.
 
+## Agent tool calling
+
+In Agent mode, a model that supports tools can call tools during a run. Cometflow sends the tool list to OpenAI-compatible and OpenRouter models, Anthropic, Ollama, and Gemini. Streamed tool calls are rebuilt from their fragments, then run one at a time. Each call passes the permission gate from Settings → Agent. When the policy is Ask, an approve dialog appears and shows the server, the tool, and the arguments. Read them, then choose Allow to run the tool or Deny to refuse it. Allow runs the tool and sends the result back to the model so the run continues. Deny sends a short denial back to the model and the run continues. Runs stop after 8 tool calls. Models that do not support tools fall back to the old text plan flow after one retry.
+
+See [agent tool call](docs/screenshots/agent-tool-call.png) for a call and its approved result.
+
+Full details: [release notes for 2.6.0](docs/releases/v2.6.0.md).
+
 ## Packages
 
 Open **Packages** (the box icon) in the activity bar. It lists packages without needing a terminal:

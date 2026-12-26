@@ -224,16 +224,28 @@ window.cometflow = {
   chat: { start: async () => ({}), cancel: async () => undefined, onEvent: () => () => {} },
   agent: (function () {
     const listeners = new Set()
+    const permListeners = new Set()
     const emit = (event) => { for (const listener of Array.from(listeners)) { try { listener(event) } catch { /* ignore */ } } }
+    const emitPermission = (request) => { for (const listener of Array.from(permListeners)) { try { listener(request) } catch { /* ignore */ } } }
+    let currentRequestId = null
+    let pendingPermissionId = null
     return {
       run: async (request) => {
         const prompt = request && typeof request.prompt === 'string' ? request.prompt : ''
+        currentRequestId = request && request.requestId ? request.requestId : null
         let content = null
         if (prompt.includes('Draft a Markdown spec')) content = specDraftFixture
         else if (prompt.includes('Edit the following code per instruction')) content = inlineEditFixture
         if (content && request && request.requestId) {
           await new Promise((resolve) => setTimeout(resolve, 20))
           emit({ requestId: request.requestId, type: 'answer', content })
+          return {}
+        }
+        if (request && request.requestId) {
+          const permId = 'perm-' + request.requestId
+          pendingPermissionId = permId
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          emitPermission({ id: permId, requestId: request.requestId, action: 'mcp-tool', detail: 'read_file', prompt: 'The agent wants to call an MCP tool: read_file. Allow?', server: 'files', tool: 'read_file', arguments: { path: 'src/index.ts' } })
         }
         return {}
       },
@@ -245,8 +257,17 @@ window.cometflow = {
       pause: async () => undefined,
       resume: async () => undefined,
       onEvent: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
-      onPermissionRequest: () => () => {},
-      respondPermission: async () => undefined
+      onPermissionRequest: (listener) => { permListeners.add(listener); return () => { permListeners.delete(listener) } },
+      respondPermission: async (id, allow) => {
+        if (pendingPermissionId !== id) return
+        pendingPermissionId = null
+        if (allow && currentRequestId) {
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          emit({ requestId: currentRequestId, type: 'answer', content: 'Called read_file on src/index.ts. Result: export function greet(name) { return `Hello ${name}` }' })
+        } else if (currentRequestId) {
+          emit({ requestId: currentRequestId, type: 'error', message: 'Permission denied' })
+        }
+      }
     }
   })(),
   extensions: { list: async () => [], setEnabled: async (id, enabled) => ({ id, enabled, name: id, version: '1.0.0', description: '', commands: [], main: 'index.js', folderPath: '/tmp', error: null }), reload: async () => [], openFolder: async () => undefined, runCommand: async () => undefined, getCommands: async () => [] },
