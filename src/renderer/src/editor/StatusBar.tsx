@@ -94,9 +94,10 @@ export function StatusBar({
       <div className="status-bar__group">
         <button
           type="button"
-          className={`status-item status-item--button${searchOpen ? ' status-item--active' : ''}`}
+          className={`status-item status-item--button status-item--search${searchOpen ? ' status-item--active' : ''}`}
           onClick={onToggleSearch}
           aria-pressed={searchOpen}
+          aria-label="Search"
           title="Search across the open folder"
         >
           <Search size={13} aria-hidden="true" />
@@ -104,23 +105,24 @@ export function StatusBar({
         </button>
         <button
           type="button"
-          className={`status-item status-item--button${terminalOpen ? ' status-item--active' : ''}`}
+          className={`status-item status-item--button status-item--terminal${terminalOpen ? ' status-item--active' : ''}`}
           onClick={onToggleTerminal}
           aria-pressed={terminalOpen}
+          aria-label="Terminal"
           title="Show or hide the terminal"
         >
           <SquareTerminal size={13} aria-hidden="true" />
           <span>Terminal</span>
         </button>
         {processMetrics ? (
-          <span className="status-item status-item--static">
+          <span className="status-item status-item--static status-item--metrics">
             RAM {Math.round(processMetrics.ramBytes / 1024 / 1024)} MB · CPU {processMetrics.cpuPercent.toFixed(1)}%
           </span>
         ) : null}
         {lspStatus ? (
           <button
             type="button"
-            className="status-item status-item--button"
+            className="status-item status-item--button status-item--lsp"
             onClick={onRestartLsp}
             title="Restart language server"
           >
@@ -129,9 +131,10 @@ export function StatusBar({
         ) : null}
         <button
           type="button"
-          className={`status-item status-item--button${problemsOpen ? ' status-item--active' : ''}${hasErrors ? ' status-item--error' : ''}`}
+          className={`status-item status-item--button status-item--problems${problemsOpen ? ' status-item--active' : ''}${hasErrors ? ' status-item--error' : ''}`}
           onClick={onToggleProblems}
           aria-pressed={problemsOpen}
+          aria-label={`Problems: ${problemSummary(problems)}`}
           title="Show or hide the problems panel"
         >
           <CircleExclamationPoint size={13} aria-hidden="true" />
@@ -139,9 +142,10 @@ export function StatusBar({
         </button>
         <button
           type="button"
-          className={`status-item status-item--button${wordWrap ? ' status-item--active' : ''}`}
+          className={`status-item status-item--button status-item--wrap${wordWrap ? ' status-item--active' : ''}`}
           onClick={onToggleWordWrap}
           aria-pressed={wordWrap}
+          aria-label="Word wrap"
           title={wordWrap ? 'Word wrap is on' : 'Word wrap is off'}
         >
           <TextWrap size={13} aria-hidden="true" />
@@ -149,9 +153,10 @@ export function StatusBar({
         </button>
         <button
           type="button"
-          className={`status-item status-item--button${minimap ? ' status-item--active' : ''}`}
+          className={`status-item status-item--button status-item--minimap${minimap ? ' status-item--active' : ''}`}
           onClick={onToggleMinimap}
           aria-pressed={minimap}
+          aria-label="Minimap"
           title={minimap ? 'Minimap is on' : 'Minimap is off'}
         >
           <MapIcon size={13} aria-hidden="true" />
@@ -159,17 +164,18 @@ export function StatusBar({
         </button>
         <button
           type="button"
-          className={`status-item status-item--button${autocompleteEnabled && autocompleteAvailable ? ' status-item--active' : ''}`}
+          className={`status-item status-item--button status-item--autocomplete${autocompleteEnabled && autocompleteAvailable ? ' status-item--active' : ''}`}
           onClick={onToggleAutocomplete}
           aria-pressed={autocompleteEnabled}
+          aria-label="Autocomplete"
           title={autocompleteTooltip}
         >
           <Sparkles size={13} aria-hidden="true" />
           <span>{autocompleteEnabled && autocompleteAvailable ? 'Autocomplete' : 'Autocomplete off'}</span>
         </button>
         {environmentLabel ? (
-          <div className="status-item status-item--button" style={{ position: 'relative' }}>
-            <button type="button" onClick={() => setEnvOpen((value) => !value)}>
+          <div className="status-item status-item--button status-item--env" style={{ position: 'relative' }}>
+            <button type="button" title={environmentLabel} onClick={() => setEnvOpen((value) => !value)}>
               {environmentLabel}
             </button>
             {envOpen && (
@@ -188,7 +194,7 @@ export function StatusBar({
         ) : null}
         <button
           type="button"
-          className="status-item status-item--button"
+          className="status-item status-item--button status-item--theme"
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Switch to the light editor theme' : 'Switch to the dark editor theme'}
         >

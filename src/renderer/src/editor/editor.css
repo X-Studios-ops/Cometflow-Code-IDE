@@ -544,6 +544,8 @@
   background: var(--ed-chrome);
   color: var(--ed-muted);
   font-size: var(--text-xs);
+  container-type: inline-size;
+  container-name: statusbar;
 }
 
 .status-bar__group {
@@ -551,6 +553,27 @@
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+  flex-shrink: 1;
+}
+
+@container statusbar (max-width: 1180px) {
+  .status-item--search > span,
+  .status-item--terminal > span,
+  .status-item--wrap > span,
+  .status-item--minimap > span,
+  .status-item--autocomplete > span,
+  .status-item--theme > span {
+    display: none;
+  }
+}
+
+@container statusbar (max-width: 900px) {
+  .status-item--metrics,
+  .status-item--env,
+  .status-item--lsp,
+  .status-item--problems > span {
+    display: none;
+  }
 }
 
 .status-item {

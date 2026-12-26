@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { createLineDiff } from '@shared/code-apply'
 import '@renderer/ui/design-system.css'
@@ -18,6 +18,14 @@ export function InlineEdit({ selectedText, hasModel, onSubmit, onAccept, onRejec
   const [result, setResult] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [onClose])
 
   const run = async (): Promise<void> => {
     if (!hasModel) {
