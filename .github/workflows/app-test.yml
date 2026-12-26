@@ -32,5 +32,8 @@ jobs:
       - name: Build the app
         run: npm run build
 
+      - name: Check the app-test body is complete
+        run: node scripts/app-test.mjs --check
+
       - name: Run the app end-to-end test under xvfb
         run: xvfb-run -a npm run test:app
