@@ -168,4 +168,3 @@ async function startOllamaStub() {
         res.writeHead(200, {
           'Content-Type': 'application/x-ndjson',
           'Cache-Control': 'no-cache'
-        })
