@@ -20,10 +20,10 @@ Cometflow runs as a desktop app and uses local models on your own machine throug
 - Project-wide search and replace (`Ctrl+Shift+F`) with include/exclude globs, case and regex toggles, and a count preview before replacing.
 - Apply AI code to a file: an **Apply to file** button on fenced code blocks that name a file, with a diff preview and a confirm step before anything is written.
 - Agent mode: propose multi-file changes from one prompt, review per-file diffs, approve or skip each file, apply safely with backups, and undo the last agent change.
-- Spec mode: draft a Markdown spec (goal, requirements, files, steps) before code is written; save it to `.cometflow/specs/` and include it in agent context.
+- Spec mode: draft a Markdown spec (goal, requirements, files, steps) before code is written; stream it from the configured model, stop and retry, then save it to `docs/specs/` after one confirm, and include it in agent context.
 - MCP tools: a real MCP client for stdio and HTTP (streamable HTTP / SSE) servers. It connects, shows each server's state and tools, reconnects on demand, calls tools through the agent permission gate, uses a 30-second request timeout, and stops stdio child processes when the app quits.
-- Custom agents: define name, prompt, model, and tools in `.cometflow/agents.json` and pick them in the agent panel.
-- Inline edit: select code and press Ctrl+K to ask the AI for a change and accept or reject the result.
+- Custom agents: define name, prompt, model, and tools in `.cometflow/agents.json`. The agent panel lists built-in agents with a one-line description and model pick above the custom agents; delete is offered only for custom agents.
+- Inline edit: select code and press Ctrl+K to ask the AI for a change; the result shows as an inline diff on the selected lines with Accept and Reject. Reject leaves the buffer unchanged; Accept replaces the selection and marks the file dirty, and the file is written only when saved. One request at a time.
 - Deploy: one-click publish of a folder to Vercel or Cloudflare Pages with your own token, real progress states, and the live URL. Nothing deploys until you press Deploy.
 - Format on save: run Prettier for web files or black/yapf for Python, with a setting to turn it on or off.
 - Language servers: hover, completion, go to definition, find references, document symbols, rename, and diagnostics for TypeScript, JavaScript, and Python. The bundled stdio servers are `typescript-language-server` and `basedpyright`, so no separate install is needed.
@@ -278,19 +278,19 @@ The button appears only when a folder is open in Code mode and the reply has fin
 
 ## Spec mode
 
-In **Agent → Spec**, describe the task and click **Draft spec**. Cometflow drafts a Markdown spec with a goal, requirements, files likely touched, and steps. You can edit it, then **Approve and save** it to `.cometflow/specs/`. Saved specs are included in agent context.
+In **Agent → Spec**, describe the task and click **Draft spec**. The draft streams from the configured model; you can stop it mid-stream and retry. You can edit it, then **Approve and save** it to `docs/specs/` after one confirm. Saved specs are included in agent context. If no model is configured, a clear message with a button to model settings appears.
 
 See [Spec mode](docs/screenshots/spec-panel.png) for a drafted spec with a goal line and numbered steps.
 
 ## Custom agents
 
-Define custom agents in `.cometflow/agents.json` with a name, description, system prompt, model, and allowed tools. In **Agent → Agents**, add or remove custom agents. They appear in the agent panel's **Custom agent** picker next to the built-in agent.
+Define custom agents in `.cometflow/agents.json` with a name, description, system prompt, model, and allowed tools. In **Agent → Agents**, the panel lists built-in agents (each with a one-line description and model pick) above the custom agents; add or remove custom agents below. Delete is offered only for custom agents.
 
 See [Custom agents](docs/screenshots/custom-agents.png) for a custom agent listed in the Custom agents panel.
 
 ## Inline edit
 
-Select code in the editor and press `Ctrl+K`. Describe the change, click **Apply**, and review the model result. **Accept** replaces the selected text with the result; **Reject** closes the result without changing the file.
+Select code in the editor and press `Ctrl+K`. Describe the change, click **Apply**, and review the inline diff on the selected lines. **Accept** replaces only the selected text with the result and marks the file dirty; the file is written only when you save. **Reject** leaves the buffer unchanged. A second trigger while a diff is open shows "An inline edit is already open." If there is no model or the request fails, a readable line with **Retry** appears in the same place.
 
 See [Inline edit](docs/screenshots/inline-edit.png) for the prompt field and the proposed change.
 
