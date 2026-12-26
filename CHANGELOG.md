@@ -22,7 +22,7 @@ By Pratyush Ranjan Roul
 
 ## 2.4.0 - 2026-12-25
 
-- Added spec mode: the Spec panel drafts, edits, and saves Markdown specs to `.cometflow/specs/`, and an approved spec is added to the agent context.
+- Added spec mode: the Spec panel drafts, edits, and saves Markdown specs to `docs/specs/`, and an approved spec is added to the agent context.
 - Added MCP tool support: the MCP panel adds stdio and HTTP servers, lists their tools, and calls them through the permission gate, with clear handling for server failures and timeouts.
 - Added custom agents: define name, description, system prompt, model, and allowed tools in `.cometflow/agents.json`, then pick the agent in the agent picker. Built-in agents are unchanged.
 - Added inline edit: `Ctrl+K` in the editor opens an inline edit overlay, the model returns a diff, and you accept or reject it.
