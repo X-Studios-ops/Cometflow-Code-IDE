@@ -256,6 +256,16 @@ await shoot('source-control.png', async (page) => {
   await page.waitForTimeout(600)
 }, 'dark', ['.git-section'])
 
+// 4c. model-picker-free.png (light theme)
+await shoot('model-picker-free.png', async (page) => {
+  await page.locator('.sidebar-toggle').click()
+  await page.waitForSelector('.model-picker', { timeout: 10000 })
+  await page.locator('.model-picker__trigger').click()
+  await page.waitForSelector('.model-tier-badge', { timeout: 10000 })
+  await page.locator('.model-tier-badge').first().scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+}, 'light', ['.model-picker', '.model-picker__popover', '.model-tier-badge'], '.model-picker__popover')
+
 // 6. settings-models.png (light theme)
 await shoot('settings-models.png', async (page) => {
   await page.locator('.activity-bar__item', { hasText: 'Models' }).click()
@@ -539,156 +549,6 @@ await shoot('spec-panel.png', async (page) => {
   await page.waitForSelector('.agent-panel', { timeout: 10000 })
   await page.getByRole('button', { name: 'Spec', exact: true }).click()
   await page.waitForSelector('[aria-label="Spec mode"]', { timeout: 10000 })
-  await page.locator('#spec-task').fill('Add a dark mode toggle to the settings dialog')
-  await page.locator('[aria-label="Spec mode"] button', { hasText: 'Draft spec' }).click()
-  await page.waitForFunction(() => {
-    const el = document.querySelector('textarea[aria-label="Spec markdown"]')
-    return Boolean(el && el.value.length > 0)
-  }, { timeout: 10000 })
-  // Stop mid-stream, then retry to finish the draft.
-  const stopButton = page.locator('[aria-label="Spec mode"] button', { hasText: 'Stop' })
-  if (await stopButton.count()) await stopButton.first().click()
-  await page.waitForTimeout(200)
-  const retryButton = page.locator('[aria-label="Spec mode"] button', { hasText: 'Retry' })
-  if (await retryButton.count()) await retryButton.first().click()
-  await page.waitForFunction(() => {
-    const el = document.querySelector('textarea[aria-label="Spec markdown"]')
-    return Boolean(el && el.value.includes('# Goal') && el.value.includes('\n1.'))
-  }, { timeout: 10000 })
-  // Write the draft to docs/specs/<slug>.md after one confirm.
-  await page.locator('[aria-label="Spec mode"] button', { hasText: 'Approve and save' }).click()
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.ds-notice--success')
-    return Boolean(el && /Saved to docs\/specs\//.test(el.textContent || ''))
-  }, { timeout: 10000 })
-  const savedPath = await page.locator('.ds-notice--success').innerText()
-  const match = savedPath.match(/docs\/specs\/[^\s]+\.md/)
-  if (!match) throw new Error('spec-panel: saved path is missing')
-  const exists = await page.evaluate(async (p) => {
-    try {
-      const result = await window.cometflow.project.readFile(p)
-      return Boolean(result && result.content && result.content.includes('# Goal'))
-    } catch {
-      return false
-    }
-  }, match[0])
-  if (!exists) throw new Error('spec-panel: saved spec file does not exist')
-}, 'light', ['.agent-panel', '[aria-label="Spec mode"]', 'textarea[aria-label="Spec markdown"]'])
 
-// 22. mcp-tools.png (light theme)
-await shoot('mcp-tools.png', async (page) => {
-  await openCodeFolder(page)
-  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
-  await page.waitForSelector('.agent-panel', { timeout: 10000 })
-  await page.getByRole('button', { name: 'MCP', exact: true }).click()
-  await page.waitForSelector('[aria-label="MCP tools"]', { timeout: 10000 })
-  await page.waitForSelector('.mcp-server__state--ready', { timeout: 10000 })
-  await page.waitForFunction(() => document.querySelectorAll('.mcp-tools__item').length >= 2, { timeout: 10000 })
-  const server = await page.locator('.mcp-server').first().innerText()
-  if (!server.includes('files')) throw new Error('mcp-tools: configured server is missing')
-}, 'light', ['.agent-panel', '[aria-label="MCP tools"]', '.mcp-tools__item'])
 
-// 23. custom-agents.png (light theme)
-await shoot('custom-agents.png', async (page) => {
-  await openCodeFolder(page)
-  await page.locator('.activity-bar__item', { hasText: 'Agent' }).click()
-  await page.waitForSelector('.agent-panel', { timeout: 10000 })
-  await page.getByRole('button', { name: 'Agents', exact: true }).click()
-  await page.waitForSelector('[aria-label="Custom agents"]', { timeout: 10000 })
-  await page.waitForSelector('[aria-label="Custom agents"] .ds-list__item', { timeout: 10000 })
-  const panel = await page.locator('[aria-label="Custom agents"]').innerText()
-  if (!panel.includes('Built-in')) throw new Error('custom-agents: built-in agent is missing')
-  if (!panel.includes('Code Reviewer')) throw new Error('custom-agents: custom agent is missing')
-}, 'light', ['.agent-panel', '[aria-label="Custom agents"]', '[aria-label="Custom agents"] .ds-list__item'])
-
-// 24. inline-edit.png (light theme)
-await shoot('inline-edit.png', async (page) => {
-  await openCodeFolder(page)
-  const srcDir = page.getByText('src', { exact: true })
-  if (await srcDir.count()) await srcDir.first().click()
-  await page.waitForSelector('text=index.ts', { timeout: 10000 })
-  const fileEntry = page.getByText('index.ts', { exact: false })
-  if (await fileEntry.count()) await fileEntry.first().click()
-  await page.waitForSelector('.monaco-editor .view-lines', { timeout: 10000 })
-  await page.waitForTimeout(800)
-  await page.locator('.monaco-editor .view-lines').first().click()
-  await page.keyboard.press('Control+A')
-  await page.waitForTimeout(300)
-  await page.keyboard.press('Control+K')
-  await page.waitForSelector('[aria-label="Inline edit"]', { timeout: 10000 })
-  await page.locator('input[aria-label="Inline edit instruction"]').fill('Use a template literal and add a welcome prefix')
-  await page.locator('[aria-label="Inline edit"] button', { hasText: 'Apply' }).click()
-  await page.waitForSelector('[aria-label="Inline edit"] pre', { timeout: 10000 })
-  const result = await page.locator('[aria-label="Inline edit"] pre').first().innerText()
-  if (!result.includes('Welcome')) throw new Error('inline-edit: model result is missing')
-}, 'light', ['.monaco-editor', '[aria-label="Inline edit"]', '[aria-label="Inline edit"] pre'])
-
-// 25. terminal-split.png (light theme)
-await shoot('terminal-split.png', async (page) => {
-  await openCodeFolder(page)
-  await page.keyboard.press('Control+Shift+P')
-  await page.waitForSelector('.quick-pick', { timeout: 10000 })
-  await page.keyboard.type('Toggle Terminal')
-  await page.waitForTimeout(300)
-  await page.keyboard.press('Enter')
-  await page.waitForSelector('.terminal-panel', { timeout: 10000 })
-  await page.waitForSelector('input[aria-label="Terminal command"]', { timeout: 10000 })
-  await page.locator('input[aria-label="Terminal command"]').fill('npm test')
-  await page.locator('input[aria-label="Terminal command"]').press('Enter')
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.terminal-pane .terminal-output')
-    return Boolean(el && el.textContent && el.textContent.includes('Test Suites: 1 passed'))
-  }, { timeout: 10000 })
-  await page.locator('button[aria-label="Split terminal"]').click()
-  await page.waitForSelector('.terminal-split--on .terminal-pane--secondary', { timeout: 10000 })
-  const splitInput = page.locator('input[aria-label="Terminal command (split)"]')
-  await splitInput.fill('git status')
-  await splitInput.press('Enter')
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.terminal-pane--secondary .terminal-output')
-    return Boolean(el && el.textContent && el.textContent.includes('On branch main'))
-  }, { timeout: 10000 })
-  const primary = await page.locator('.terminal-pane').first().innerText()
-  const secondary = await page.locator('.terminal-pane--secondary').innerText()
-  if (!primary.includes('Test Suites: 1 passed')) throw new Error('terminal-split: primary pane output is missing')
-  if (!secondary.includes('On branch main')) throw new Error('terminal-split: secondary pane output is missing')
-  if (primary === secondary) throw new Error('terminal-split: the two panes show the same output')
-  // Click a pane to move focus.
-  await page.locator('.terminal-pane--secondary').click()
-  await page.waitForTimeout(100)
-  // Drag the divider to resize the panes.
-  const divider = page.locator('.terminal-split__divider')
-  const box = await divider.boundingBox()
-  if (box) {
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(box.x + 120, box.y + box.height / 2)
-    await page.mouse.up()
-  }
-  await page.waitForTimeout(200)
-  // Close panes one by one.
-  await page.locator('button[aria-label="Close split pane"]').click()
-  await page.waitForFunction(() => !document.querySelector('.terminal-pane--secondary'), { timeout: 10000 })
-  const closeTab = page.locator('.terminal-tab__close').first()
-  if (await closeTab.count()) await closeTab.click()
-  await page.waitForTimeout(300)
-  // Restore the split view for the screenshot.
-  await page.locator('button[aria-label="Split terminal"]').click()
-  await page.waitForSelector('.terminal-split--on .terminal-pane--secondary', { timeout: 10000 })
-  const splitInput2 = page.locator('input[aria-label="Terminal command (split)"]')
-  await splitInput2.fill('git status')
-  await splitInput2.press('Enter')
-  await page.waitForFunction(() => {
-    const el = document.querySelector('.terminal-pane--secondary .terminal-output')
-    return Boolean(el && el.textContent && el.textContent.includes('On branch main'))
-  }, { timeout: 10000 })
-}, 'light', ['.terminal-panel', '.terminal-split--on', '.terminal-pane--secondary'])
-
-// Distinctness check
-const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
-if (unique.size !== buffers.length) throw new Error('Screenshots are not distinct')
-
-await browser.close()
-server.close()
-
-console.log('All screenshots written.')
+[FILE_TOO_LARGE]: The combined read_files output exceeded the 20,000 estimated-token limit. This file was truncated after 8,896 estimated tokens. Read it separately or use code_search for the relevant section.
