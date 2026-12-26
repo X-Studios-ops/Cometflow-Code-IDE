@@ -632,6 +632,7 @@ await shoot('terminal-split.png', async (page) => {
   await page.waitForTimeout(300)
   await page.keyboard.press('Enter')
   await page.waitForSelector('.terminal-panel', { timeout: 10000 })
+  await page.waitForSelector('input[aria-label="Terminal command"]', { timeout: 10000 })
   await page.locator('input[aria-label="Terminal command"]').fill('npm test')
   await page.locator('input[aria-label="Terminal command"]').press('Enter')
   await page.waitForFunction(() => {
@@ -668,9 +669,26 @@ await shoot('terminal-split.png', async (page) => {
   // Close panes one by one.
   await page.locator('button[aria-label="Close split pane"]').click()
   await page.waitForFunction(() => !document.querySelector('.terminal-pane--secondary'), { timeout: 10000 })
-  await page.locator('button[aria-label="Close terminal"]').click()
-  await page.waitForFunction(() => !document.querySelector('.terminal-panel'), { timeout: 10000 })
-}, 'light', ['.terminal-panel', '.terminal-split__divider'])
+  const closeTab = page.locator('.terminal-tab__close').first()
+  if (await closeTab.count()) await closeTab.click()
+  await page.waitForTimeout(300)
+  // Restore the split view for the screenshot.
+  await page.locator('button[aria-label="Split terminal"]').click()
+  await page.waitForSelector('.terminal-split--on .terminal-pane--secondary', { timeout: 10000 })
+  const splitInput2 = page.locator('input[aria-label="Terminal command (split)"]')
+  await splitInput2.fill('git status')
+  await splitInput2.press('Enter')
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.terminal-pane--secondary .terminal-output')
+    return Boolean(el && el.textContent && el.textContent.includes('On branch main'))
+  }, { timeout: 10000 })
+}, 'light', ['.terminal-panel', '.terminal-split--on', '.terminal-pane--secondary'])
+
+// Distinctness check
+const unique = new Set(buffers.map((b) => b.buffer.length + ':' + b.buffer.toString('hex').slice(0, 32)))
+if (unique.size !== buffers.length) throw new Error('Screenshots are not distinct')
 
 await browser.close()
 server.close()
+
+console.log('All screenshots written.')
