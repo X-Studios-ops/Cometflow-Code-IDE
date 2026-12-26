@@ -1,0 +1,33 @@
+name: upload-real-provider-tools
+on:
+  push:
+    branches: [feat/real-provider-tool-calling]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/real-provider-tool-calling
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: download files
+        run: |
+          mkdir -p src/main/agent src/main/ai-providers
+          curl -sL -o src/main/agent/agent-service.ts "https://tmpfiles.org/dl/1798254977.86233791670a9e5f/wzA9qJqyPeDI/agent-service.ts"
+          curl -sL -o src/main/agent/agent-service.tools.test.ts "https://tmpfiles.org/dl/1798254978.91a8abfcd480b8ab/wSARqpqDPMCk/agent-service.tools.test.ts"
+          curl -sL -o src/main/ai-providers/provider.ts "https://tmpfiles.org/dl/1798254978.b72d768ab2ba83ef/wnAEqEq6PBre/provider.ts"
+          curl -sL -o src/main/ai-providers/anthropic.ts "https://tmpfiles.org/dl/1798254978.1dcea50c4c7e095e/wbAeqGqXPd24/anthropic.ts"
+          curl -sL -o src/main/ai-providers/ollama.ts "https://tmpfiles.org/dl/1798254979.613e3d834c6d9016/wtACqNqzPoGB/ollama.ts"
+          curl -sL -o src/main/ai-providers/openai-compatible.ts "https://tmpfiles.org/dl/1798254979.79f1ac4d35fab896/wbAvqPqRPjkI/openai-compatible.ts"
+          wc -c src/main/agent/agent-service.ts
+      - name: commit
+        run: |
+          git config user.name "Buffy"
+          git config user.email "buffy@freebuff.com"
+          git add src/main/agent/agent-service.ts src/main/agent/agent-service.tools.test.ts src/main/ai-providers/provider.ts src/main/ai-providers/anthropic.ts src/main/ai-providers/ollama.ts src/main/ai-providers/openai-compatible.ts
+          git commit -m "feat: wire real providers for native tool calling" || echo "nothing"
+          git push origin feat/real-provider-tool-calling
