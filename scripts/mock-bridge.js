@@ -8,7 +8,7 @@ const toolFixture = (window.__screenshotFixtures && window.__screenshotFixtures.
 ]
 const fixtureFiles = (window.__screenshotFixtures && window.__screenshotFixtures.files) || {}
 const specDraftFixture = (window.__screenshotFixtures && window.__screenshotFixtures.specDraft) || '# Goal\n\nDraft a change.\n\n## Steps\n\n1. Do the work.'
-const inlineEditFixture = (window.__screenshotFixtures && window.__screenshotFixtures.inlineEditResult) || '+const answer = 42'
+const inlineEditFixture = (window.__screenshotFixtures && window.__screenshotFixtures.inlineEditResult) || 'const value: number = 0\n\n  return `Welcome, ${name}`'
 const terminalOutputsFixture = (window.__screenshotFixtures && window.__screenshotFixtures.terminalOutputs) || {}
 const readmeFixture = [
   '# Cometflow Sample Project',
