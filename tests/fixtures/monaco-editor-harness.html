@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monaco editor harness</title>
+    <style>
+      /* A narrower monospace fallback for the editor stack (size-adjust keeps
+         it monospace), like Consolas on Windows, so stale Monaco font metrics
+         show up clearly. */
+      @font-face {
+        font-family: 'Consolas';
+        src: local('DejaVu Sans Mono'), local('Liberation Mono'), local('Consolas'), local('Courier New');
+        size-adjust: 85%;
+      }
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      .editor-host {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/tests/fixtures/monaco-editor-harness.tsx"></script>
+  </body>
+</html>
