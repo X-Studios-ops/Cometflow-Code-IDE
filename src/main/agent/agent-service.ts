@@ -456,6 +456,7 @@ export class AgentService {
           signal,
           (delta) => {
             output += delta
+            onEvent({ requestId: request.requestId, type: 'delta', content: delta })
           },
           (toolCall) => {
             streamedToolCalls.push(toolCall)
