@@ -319,7 +319,7 @@ window.cometflow = {
     const listeners = []
     const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Preview</title><style>body{font-family:sans-serif;margin:24px;color:#111;background:#ffffff}h1{margin:0 0 8px;font-size:28px}p{margin:0 0 12px;color:#374151}.box{width:100%;max-width:420px;height:180px;background:#4f46e5;border-radius:12px;margin-top:12px}.box2{width:60%;height:48px;background:#10b981;border-radius:8px;margin-top:12px}</style></head><body><h1>Preview page</h1><p>This is a live preview served locally.</p><div class="box"></div><div class="box2"></div><script>console.log("Preview server started");console.info("Loaded index.html");console.error("Uncaught ReferenceError: foo is not defined")</script></body></html>'
     const dataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent(html)
-    const notify = (event) => { for (const l of listeners.slice()) { try { l(event) } catch { /* ignore */ } }
+    const notify = (event) => { for (const l of listeners.slice()) { try { l(event) } catch { /* ignore */ } } }
     const scheduleConsole = () => {
       setTimeout(() => {
         const targets = document.querySelectorAll('.preview-panel__frame')
