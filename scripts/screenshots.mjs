@@ -258,7 +258,6 @@ await shoot('source-control.png', async (page) => {
 
 // 4c. model-picker-free.png (light theme)
 await shoot('model-picker-free.png', async (page) => {
-  await page.locator('.sidebar-toggle').click()
   await page.waitForSelector('.model-picker', { timeout: 10000 })
   await page.locator('.model-picker__trigger').click()
   await page.waitForSelector('.model-tier-badge', { timeout: 10000 })
