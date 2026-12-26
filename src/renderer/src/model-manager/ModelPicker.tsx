@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import type { ApiKeyProvider, CloudModelOption, LocalModel, ModelCatalogStatus } from '@shared/contracts'
 import { formatBytes } from '@shared/models'
+import { FREE_BUILT_IN_MODELS, tierBadgeClass } from '@shared/built-in-models'
 import { ModelLabel } from './ModelLabel'
 import './model-picker.css'
 
@@ -212,13 +213,13 @@ export function ModelPicker({
                             setOpen(false)
                           }}
                         >
-                          <span className="model-option__top">
-                            <ModelLabel name={model.name} />
-                            {selected && <Check size={16} aria-hidden="true" />}
-                          </span>
-                          {meta && <span className="model-option__meta">{meta}</span>}
-                        </button>
-                      </li>
+                        <span className="model-option__top">
+                          <ModelLabel name={model.name} />
+                          {selected && <Check size={16} aria-hidden="true" />}
+                        </span>
+                        <span className="model-option__meta">{meta}</span>
+                      </button>
+                    </li>
                     )
                   })}
                 </ul>
@@ -291,6 +292,44 @@ export function ModelPicker({
                           {selected && <Check size={16} aria-hidden="true" />}
                         </span>
                         <span className="model-option__meta">{model.label}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+
+          {FREE_BUILT_IN_MODELS.length > 0 && (
+            <>
+              <div className="model-picker__popover-head">
+                <div>
+                  <strong>Free models</strong>
+                  <span>Needs that provider's own free API key. Free tiers have rate limits.</span>
+                </div>
+              </div>
+              <ul className="model-picker__list" role="listbox" aria-label="Free models">
+                {FREE_BUILT_IN_MODELS.map((model) => {
+                  const id = `${model.provider}::${model.id}`
+                  const selected = id === selectedModel
+                  return (
+                    <li key={id} role="presentation">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`model-option${selected ? ' model-option--selected' : ''}`}
+                        onClick={() => {
+                          onSelect(id)
+                          setOpen(false)
+                        }}
+                      >
+                        <span className="model-option__top">
+                          <ModelLabel name={id} />
+                          <span className={`model-tier-badge ${tierBadgeClass(model.tier)}`}>{model.tier}</span>
+                          {selected && <Check size={16} aria-hidden="true" />}
+                        </span>
+                        <span className="model-option__meta">{model.description}</span>
                       </button>
                     </li>
                   )
