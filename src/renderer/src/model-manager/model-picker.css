@@ -195,6 +195,30 @@
   font-size: var(--text-xs);
 }
 
+.model-tier-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.model-tier-badge--free {
+  background: #e6f4ea;
+  color: #1e7e34;
+}
+
+.model-tier-badge--free-tier {
+  background: #e8f1fb;
+  color: #1d4ed8;
+}
+
+.model-tier-badge--paid {
+  background: #f1f1f1;
+  color: #555;
+}
+
 .model-picker__empty {
   display: flex;
   flex-direction: column;
