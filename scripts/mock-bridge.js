@@ -145,7 +145,8 @@ window.cometflow = {
       }
       return ({ path: p, content: {"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture, "index.html": "<!DOCTYPE html><html><head><title>Preview</title></head><body><h1>Preview page</h1><p>This is a live preview served locally.</p><div style='width:120px;height:80px;background:#4f46e5;border-radius:8px;margin-top:12px'></div></body></html>"}[p] || '', size: ({"src/index.ts": "/* eslint-disable */\nexport function greet(name: string): string {\n  const unused = 42\n  return `Hello ${name}`\n}\n\nconst value: number = 'wrong'\n", "src/main.py": "def greet(name):\n    unused = 42\n    return f\"Hello {name}\"\n", "package.json": "{\"name\":\"demo\",\"version\":\"1.0.0\"}\n", "README.md": readmeFixture, "notebook.ipynb": notebookFixture, "index.html": "<!DOCTYPE html><html><head><title>Preview</title></head><body><h1>Preview page</h1><p>This is a live preview served locally.</p><div style='width:120px;height:80px;background:#4f46e5;border-radius:8px;margin-top:12px'></div></body></html>"}[p] || '').length })
     },
-    writeFile: async (p, c) => ({ path: p, content: c, size: c.length }),
+          writeFile: async (p, c) => { fixtureFiles[p] = c; return { path: p, content: c, size: c.length } },
+    applyWrite: async (p, c) => { fixtureFiles[p] = c; return { path: p, content: c, size: c.length } },
     searchFiles: async () => ({ files: ['src/index.ts','src/main.py','package.json','README.md'] }),
     createFile: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
     createFolder: async (parent, name) => ({ path: (parent ? parent + '/' + name : name) }),
@@ -229,13 +230,31 @@ window.cometflow = {
     const emitPermission = (request) => { for (const listener of Array.from(permListeners)) { try { listener(request) } catch { /* ignore */ } } }
     let currentRequestId = null
     let pendingPermissionId = null
+    let cancelled = false
     return {
       run: async (request) => {
         const prompt = request && typeof request.prompt === 'string' ? request.prompt : ''
         currentRequestId = request && request.requestId ? request.requestId : null
+        cancelled = false
+        if (prompt.includes('Draft a Markdown spec') && request && request.requestId) {
+          const chunks = specDraftFixture.match(/.{1,24}/g) || [specDraftFixture]
+          for (const chunk of chunks) {
+            if (cancelled) {
+              emit({ requestId: request.requestId, type: 'error', message: 'Stopped.' })
+              return {}
+            }
+            await new Promise((resolve) => setTimeout(resolve, 12))
+            emit({ requestId: request.requestId, type: 'delta', content: chunk })
+          }
+          if (cancelled) {
+            emit({ requestId: request.requestId, type: 'error', message: 'Stopped.' })
+            return {}
+          }
+          emit({ requestId: request.requestId, type: 'answer', content: specDraftFixture })
+          return {}
+        }
         let content = null
-        if (prompt.includes('Draft a Markdown spec')) content = specDraftFixture
-        else if (prompt.includes('Edit the following code per instruction')) content = inlineEditFixture
+        if (prompt.includes('Edit the following code per instruction')) content = inlineEditFixture
         if (content && request && request.requestId) {
           await new Promise((resolve) => setTimeout(resolve, 20))
           emit({ requestId: request.requestId, type: 'answer', content })
@@ -249,7 +268,7 @@ window.cometflow = {
         }
         return {}
       },
-      cancel: async () => undefined,
+      cancel: async (requestId) => { if (!requestId || requestId === currentRequestId) cancelled = true; return undefined },
       apply: async () => ({ filesChanged: 1, additions: 1, deletions: 0, files: ['src/index.ts'] }),
       undo: async () => undefined,
       checkpoints: async () => [],
