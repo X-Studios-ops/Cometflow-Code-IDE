@@ -1,170 +1,170 @@
-  await page.keyboard.press('Control+f')
-  await page.waitForTimeout(1000)
-  await page.waitForSelector('.find-widget.visible', { state: 'visible', timeout: 5000 })
-  await page.keyboard.type('line40')
-  await page.waitForTimeout(700)
-  const findText = await page.locator('.find-widget').innerText()
-  assert.ok(/1\s*(of|\/)\s*1|1 result/i.test(findText) || findText.includes('1 of 1'), 'find widget shows a match: ' + findText.replace(/\n/g, ' '))
-  await page.keyboard.press('Enter')
+  await shot('03-open-folder.png')
+  return 'explorer, editor and status bar visible'
+})
+
+await runStep('explorer-files', 'Explorer opens folders and files of every type', async () => {
+  const iconCount = await page.locator('.explorer__row .file-icon').count()
+  assert.ok(iconCount >= 8, 'file/folder icons render: ' + iconCount)
+
+  const srcRow = page.locator('.explorer__row-main[title="src"]')
+  await srcRow.click()
+  await page.waitForSelector('.explorer__row-main[title="src/index.ts"]', { timeout: 10000 })
+  assert.equal(await page.locator('.explorer__row[aria-expanded="true"]').count() >= 1, true, 'folder expanded')
+
+  const cases = [
+    ['index.html', 'HTML', '.monaco-editor'],
+    ['src/index.ts', 'TypeScript', '.monaco-editor'],
+    ['app.py', 'Python', '.monaco-editor'],
+    ['styles.css', 'CSS', '.monaco-editor'],
+    ['data.json', 'JSON', '.monaco-editor'],
+    ['README.md', 'Markdown', '.monaco-editor']
+  ]
+  for (const [path, language, selector] of cases) {
+    await openExplorerFile(path)
+    await page.waitForSelector(selector, { timeout: 10000 })
+    await waitForEditor()
+    assert.equal(await activeTabTitle(), path, 'active tab for ' + path)
+    const statusText = await page.locator('.status-bar').innerText()
+    assert.ok(statusText.includes(language), `status bar language for ${path}: ${statusText.replace(/\n/g, ' ')}`)
+    const preview = await page.evaluate(() => {
+      const lines = Array.from(document.querySelectorAll('.monaco-editor .view-lines .view-line'))
+      return lines.map((el) => el.textContent).join('\n')
+    })
+    assert.ok(preview.trim().length > 0, 'file content rendered for ' + path)
+  }
+  const tabs = await page.locator('.tab').count()
+  assert.equal(tabs, 6, 'six file tabs open')
+  await checkLayout('explorer files')
+  await shot('04-explorer-files.png')
+  return '6 file types opened, icons and languages verified'
+})
+
+await runStep('editor-edit-save', 'Editor: click middle of line, type, undo, redo, Ctrl+S save', async () => {
+  await page.locator('.tab__select[title="src/index.ts"]').click()
+  await waitForEditor()
+  const line = '  return \'Hello, \' + name'
+  const offset = 12
+  const rect = await editorCharRect(line, offset)
+  assert.ok(rect, 'target line is visible')
+  await page.mouse.click(rect.x + Math.min(2, rect.width / 4), rect.y + rect.height / 2)
+  await page.waitForTimeout(150)
+  const pos = await cursorPosition()
+  assert.deepEqual(pos, { line: 2, column: offset + 1 }, 'click placed the caret mid-line')
+
+  const typed = 'ZZZ'
+  await page.keyboard.type(typed)
+  await page.waitForTimeout(150)
+  const expectedLine = line.slice(0, offset) + typed + line.slice(offset)
+  assert.equal(await editorLineText(2), expectedLine, 'typed text appears on line 2')
+  await page.waitForSelector('.tab--dirty .tab__dirty', { timeout: 5000 })
+
+  // Undo and redo through real key presses.
+  await page.keyboard.press('Control+z')
   await page.waitForTimeout(200)
-  await checkLayout('find widget')
-  await shot('08-editor-find.png')
-  await page.keyboard.press('Escape')
-  await page.waitForFunction(() => !document.querySelector('.find-widget.visible'), { timeout: 5000 })
-  return 'find widget found line40'
+  assert.equal(await editorLineText(2), line, 'undo restores the line')
+  await page.keyboard.press('Control+y')
+  await page.waitForTimeout(200)
+  const afterRedo = await editorLineText(2)
+  assert.ok(afterRedo.includes(typed), 'redo brings the typed text back: ' + afterRedo)
+
+  await page.keyboard.press('Control+s')
+  await page.waitForFunction(() => !document.querySelector('.tab--dirty'), { timeout: 8000 })
+  const onDisk = await readFile(join(projectDir, 'src', 'index.ts'), 'utf8')
+  assert.ok(onDisk.includes(typed), 'Ctrl+S wrote the edit to disk')
+  assert.equal(await page.locator('.tab--dirty').count(), 0, 'dirty dot cleared')
+  await checkLayout('editor save')
+  await shot('05-editor-saved.png')
+  return 'caret at Ln 2 Col 13, undo/redo and disk save verified'
 })
 
-await runStep('quick-open', 'Ctrl+P quick open jumps to a file', async () => {
+await runStep('editor-tabs-caret-scroll', 'Tab switch restores caret and scroll position', async () => {
   await page.keyboard.press('Control+p')
-  await page.waitForSelector('.quick-pick[aria-label="Quick open file"]', { timeout: 5000 })
-  await page.keyboard.type('style')
-  await page.waitForTimeout(300)
-  const picker = page.locator('.quick-pick[aria-label="Quick open file"]')
-  assert.ok((await picker.innerText()).includes('styles.css'), 'quick open lists styles.css')
-  await shot('09-quick-open.png')
-  await page.keyboard.press('Enter')
-  await page.waitForSelector('.tab--active .tab__select[title="styles.css"]', { timeout: 8000 })
-  await waitForEditor()
-  assert.equal(await activeTabTitle(), 'styles.css', 'quick open opened styles.css')
-  return 'opened styles.css'
-})
-
-await runStep('command-palette', 'Ctrl+Shift+P command palette runs a command', async () => {
-  await page.keyboard.press('Control+Shift+P')
-  await page.waitForSelector('.quick-pick[aria-label="Command palette"]', { timeout: 5000 })
-  await page.keyboard.type('Toggle Problems Panel')
+  await page.waitForSelector('.quick-pick', { timeout: 5000 })
+  await page.keyboard.type('long.ts')
   await page.waitForTimeout(250)
-  const palette = page.locator('.quick-pick[aria-label="Command palette"]')
-  assert.ok((await palette.innerText()).includes('Toggle Problems Panel'), 'palette lists the command')
-  await checkLayout('command palette')
-  await shot('10-command-palette.png')
   await page.keyboard.press('Enter')
-  await page.waitForSelector('.problems', { state: 'visible', timeout: 5000 })
-  return 'Toggle Problems Panel ran from the palette'
-})
-
-await runStep('problems-panel', 'Problems panel shows real diagnostics', async () => {
-  await openExplorerFile('src/broken.ts')
+  await page.waitForSelector('.tab--active .tab__select[title="src/long.ts"]', { timeout: 8000 })
   await waitForEditor()
-  await page.waitForFunction(
-    () => {
-      const status = document.querySelector('.status-bar')?.textContent ?? ''
-      return /[1-9]\d* (error|warning|note)/.test(status)
-    },
-    { timeout: 15000 }
-  )
-  const panel = page.locator('.problems')
-  await panel.waitFor({ state: 'visible' })
-  await page.waitForFunction(() => document.querySelectorAll('.problems__item').length > 0, { timeout: 15000 })
-  const panelText = (await panel.textContent()) ?? ''
-  assert.ok(panelText.includes('Problems'), 'panel title')
-  assert.ok((await page.locator('.problems__item').count()) >= 1, 'problem row listed')
-  await page.locator('.problems__item').first().click()
+
+  // Put the caret in the middle of a line and scroll the editor down with the wheel.
+  const targetLine = 'export const line40 = 40'
+  const rect = await editorCharRect(targetLine, 12)
+  assert.ok(rect, 'line 40 is visible')
+  await page.mouse.click(rect.x + 1, rect.y + rect.height / 2)
+  await page.waitForTimeout(150)
+  const posBefore = await cursorPosition()
+  assert.equal(posBefore.line, 40, 'caret placed on line 40')
+  const scroller = page.locator('.monaco-editor .monaco-scrollable-element').first()
+  const scrollerBox = await scroller.boundingBox()
+  assert.ok(scrollerBox, 'editor scroller exists')
+  await page.mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + scrollerBox.height / 2)
+  await page.mouse.wheel(0, 260)
   await page.waitForTimeout(300)
-  assert.equal(await activeTabTitle(), 'src/broken.ts', 'clicking a problem opens the file')
-  await checkLayout('problems panel')
-  await shot('11-problems-panel.png')
-  await page.locator('.problems button[aria-label="Close problems panel"]').click()
-  await page.waitForSelector('.problems', { state: 'hidden', timeout: 5000 })
-  return 'syntax error shown in Problems and status bar'
-})
+  const scrollBefore = await page.evaluate(() => {
+    const top = document.querySelector('.monaco-editor .lines-content')?.style.top ?? '0px'
+    return Math.abs(parseFloat(top))
+  })
+  assert.ok(scrollBefore > 20, 'editor scrolled: ' + scrollBefore)
 
-await runStep('project-search', 'Search across the project finds matches in files', async () => {
-  await page.locator('.status-bar button', { hasText: 'Search' }).click()
-  await page.waitForSelector('.sidebar--search', { timeout: 5000 })
-  const input = page.locator('input[aria-label="Search text"]')
-  await input.fill('greet')
-  await page.waitForFunction(
-    () => {
-      const text = document.querySelector('.sidebar--search')?.textContent ?? ''
-      return text.includes('index.ts') && text.includes('app.py')
-    },
-    undefined,
-    { timeout: 12000 }
-  )
-  const text = await page.locator('.sidebar--search').innerText()
-  assert.ok(text.includes('index.ts') && text.includes('app.py'), 'matches in index.ts and app.py')
-  const hits = await page.locator('.sidebar--search mark.search-hit').count()
-  assert.ok(hits >= 2, 'highlighted hits: ' + hits)
-  await checkLayout('project search')
-  await shot('12-project-search.png')
-  await page.locator('.sidebar--search button[aria-label="Close search"]').click()
-  await page.waitForSelector('.sidebar--explorer', { timeout: 5000 })
-  return `matches highlighted: ${hits}`
-})
-
-await runStep('packages-panel', 'Packages panel opens without errors', async () => {
-  await openActivity('Packages')
-  await page.waitForSelector('.packages-view', { timeout: 10000 })
-  await page.waitForFunction(() => document.querySelectorAll('.pkg-card').length >= 2, { timeout: 60000 })
-  const text = await page.locator('.packages-view').innerText()
-  assert.ok(text.includes('Install and manage packages'), 'packages heading')
-  const cards = await page.locator('.pkg-card').count()
-  assert.ok(cards >= 2, 'python and node cards: ' + cards)
-  assert.equal(await page.locator('.pkg-card[aria-label="Node packages · package.json"]').count(), 1, 'node packages card')
-  await checkLayout('packages panel')
-  await shot('13-packages-panel.png')
-  return `${cards} package cards rendered`
-})
-
-await runStep('tabs', 'Tabs open, switch, close, and close all', async () => {
-  await openActivity('Code')
-  await page.waitForSelector('.tab-bar', { timeout: 5000 })
-  const before = await page.locator('.tab').count()
-  assert.ok(before >= 6, 'multiple tabs open: ' + before)
-
-  // Switch tabs.
-  await page.locator('.tab__select[title="styles.css"]').click()
+  // Switch to another tab and back.
+  await page.locator('.tab__select[title="src/index.ts"]').click()
   await waitForEditor()
-  assert.equal(await activeTabTitle(), 'styles.css', 'switched to styles.css')
-  await checkLayout('tabs open')
-  await shot('14-tabs.png')
+  assert.equal(await activeTabTitle(), 'src/index.ts', 'switched to index.ts')
+  await page.locator('.tab__select[title="src/long.ts"]').click()
+  await waitForEditor()
+  const posAfter = await cursorPosition()
+  assert.deepEqual(posAfter, posBefore, 'caret restored after tab switch')
+  const scrollAfter = await page.evaluate(() => {
+    const top = document.querySelector('.monaco-editor .lines-content')?.style.top ?? '0px'
+    return Math.abs(parseFloat(top))
+  })
+  assert.ok(Math.abs(scrollAfter - scrollBefore) <= 6, `scroll restored (${scrollBefore} -> ${scrollAfter})`)
+  await checkLayout('tab restore')
+  await shot('06-tabs-caret-restored.png')
+  return `caret Ln ${posAfter.line} Col ${posAfter.column}, scroll ${Math.round(scrollAfter)} restored`
+})
 
-  // Close one tab with its close button; dirty broken.ts needs confirm if present.
-  const target = (await page.locator('.tab__select[title="styles.css"]').count()) ? 'styles.css' : await activeTabTitle()
-  const closeButton = page.locator(`.tab button.tab__close[aria-label^="Close ${target.split('/').pop()}"]`).first()
-  await closeButton.click()
+await runStep('editor-wordwrap-fontsize', 'Word wrap and editor font size change', async () => {
+  const wrapButton = page.locator('.status-bar button', { hasText: /^Wrap$/ }).first()
+  await wrapButton.click()
   await page.waitForFunction(
-    (title) => !document.querySelector(`.tab__select[title="${title}"]`),
-    'styles.css',
+    () => document.querySelector('.status-bar button[title="Word wrap is on"]')?.getAttribute('aria-pressed') === 'true',
     { timeout: 5000 }
   )
 
-  // Close all through the command palette.
+  const sizeBefore = await page.evaluate(() => {
+    const line = document.querySelector('.monaco-editor .view-lines .view-line')
+    return line ? parseFloat(getComputedStyle(line).fontSize) : 0
+  })
+  assert.ok(sizeBefore >= 10, 'font size before change: ' + sizeBefore)
+
+  // Run a real command palette command to increase the font size.
   await page.keyboard.press('Control+Shift+P')
   await page.waitForSelector('.quick-pick[aria-label="Command palette"]', { timeout: 5000 })
-  await page.keyboard.type('Close All Tabs')
+  await page.keyboard.type('Increase Font Size')
   await page.waitForTimeout(250)
   await page.keyboard.press('Enter')
-  // broken.ts was never edited, so normally no confirm appears. Handle one if it does.
-  if (await page.locator('.editor-dialog').count()) {
-    const discard = page.locator('.editor-dialog button', { hasText: /Close all without saving/ })
-    if (await discard.count()) await discard.first().click()
-  }
-  await page.waitForFunction(() => document.querySelectorAll('.tab').length === 0, undefined, { timeout: 8000 })
-  await page.waitForSelector('.editor-empty', { timeout: 5000 })
-  assert.equal(await page.locator('.tab').count(), 0, 'all tabs closed')
-  return `switched, closed one of ${before}, closed all`
+  await page.waitForFunction(
+    (before) => {
+      const line = document.querySelector('.monaco-editor .view-lines .view-line')
+      return line ? parseFloat(getComputedStyle(line).fontSize) > before : false
+    },
+    sizeBefore,
+    { timeout: 8000 }
+  )
+  const sizeAfter = await page.evaluate(() => {
+    const line = document.querySelector('.monaco-editor .view-lines .view-line')
+    return line ? parseFloat(getComputedStyle(line).fontSize) : 0
+  })
+  const saved = JSON.parse(await readFile(join(userDataDir, 'settings.json'), 'utf8'))
+  assert.equal(saved.editorWordWrap, true, 'word wrap saved in settings')
+  assert.ok(saved.editorFontSize > sizeBefore, `font size saved: ${saved.editorFontSize}`)
+  await checkLayout('word wrap and font size')
+  await shot('07-wordwrap-fontsize.png')
+  return `wrap on, font ${sizeBefore}px -> ${sizeAfter}px`
 })
 
-await runStep('terminal', 'Terminal runs real commands, splits, shows output, and kills', async () => {
-  await openExplorerFile('src/index.ts')
+await runStep('editor-find', 'Ctrl+F find inside the current file', async () => {
+  await page.locator('.tab__select[title="src/long.ts"]').click()
   await waitForEditor()
-  await page.locator('.status-bar button[title="Show or hide the terminal"]').click()
-  await page.waitForSelector('.terminal-panel', { timeout: 8000 })
-  const commandInput = page.locator('input[aria-label="Terminal command"]')
-  await commandInput.waitFor({ state: 'visible', timeout: 10000 })
-
-  await commandInput.fill('echo hi')
-  await commandInput.press('Enter')
-  await page.waitForFunction(
-    () => (document.querySelector('.terminal-output')?.textContent ?? '').includes('hi'),
-    { timeout: 10000 }
-  )
-  const firstOutput = await page.locator('.terminal-output').first().innerText()
-  const echoLines = firstOutput.split('\n').filter((l) => l.trim() === 'hi')
-  assert.ok(echoLines.length >= 1, 'echo hi output present')
-
-  await commandInput.fill('pwd')
-  await commandInput.press('Enter')
-  await page.waitForFunction(
+  await page.locator('.monaco-editor .view-lines').click({ position: { x: 120, y: 60 } })

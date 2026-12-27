@@ -5,17 +5,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: [
-      'out/**',
-      'release/**',
-      'node_modules/**',
-      'dist/**',
-      'coverage/**',
-      'build/**',
-      // Fragments of the app test, joined at run time by scripts/app-test.mjs.
-      // They are not standalone modules, so lint the joined file instead.
-      'scripts/app-test/**'
-    ]
+    ignores: ['out/**', 'release/**', 'node_modules/**', 'dist/**', 'coverage/**', 'build/**', 'scripts/app-test/**']
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -29,10 +19,6 @@ export default tseslint.config(
     },
     plugins: { 'react-hooks': reactHooks },
     rules: {
-      // The core hooks rules catch real bugs. The optional React Compiler rules
-      // (set-state-in-effect, refs, immutability) flag intentional imperative
-      // code here: loading local data over IPC in effects, driving Monaco
-      // through refs, and scrolling the chat view, so they are left off.
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
       '@typescript-eslint/no-unused-vars': [

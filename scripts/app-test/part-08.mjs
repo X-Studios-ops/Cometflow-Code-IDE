@@ -1,170 +1,170 @@
-    undefined,
-    { timeout: 30000 }
+      return text.includes('Hello from the app test') && text.includes('Test reply from the local stub')
+    },
+    { timeout: 8000 }
   )
-  const nodes = await page.locator('.visualizer__svg g rect').count()
-  assert.ok(nodes >= 2, 'graph renders nodes: ' + nodes)
-  const zoomBefore = await page.locator('.visualizer__zoom').innerText()
-  await page.locator('button[aria-label="Zoom in"]').click()
-  const zoomAfter = await page.locator('.visualizer__zoom').innerText()
-  assert.notEqual(zoomAfter, zoomBefore, 'zoom in changes the zoom label')
-  await checkLayout('visualizer')
-  await shot('28-visualizer.png')
-  return `${nodes} graph nodes, zoom ${zoomBefore} -> ${zoomAfter}`
+  const history = await page.locator('.main__scroll').innerText()
+  assert.ok(history.includes('Please [SLOW] stream a long answer'), 'second user message kept in history')
+  const workspaceJson = JSON.parse(await readFile(join(userDataDir, 'workspace.json'), 'utf8'))
+  const thread = workspaceJson.threads.find((item) => item.title.includes('Hello from the app test'))
+  assert.ok(thread && thread.messages.length >= 4, 'thread and messages saved to workspace.json')
+  await checkLayout('chat history')
+  await shot('20-ai-chat-history.png')
+  return 'streamed reply, Stop aborted stream, history kept'
 })
 
-await runStep('settings', 'Settings: theme light/dark and editor font size (zoom)', async () => {
-  await openActivity('Chat')
-  await page.waitForSelector('.sidebar__settings[title="Settings"]', { timeout: 8000 })
-  await page.locator('.sidebar__settings[title="Settings"]').click()
-  await page.waitForSelector('.settings-modal[open]', { timeout: 5000 })
-
-  // Application theme dark.
-  await page.locator('section[aria-labelledby="settings-app-theme-title"] button', { hasText: 'Dark' }).click()
-  await page.locator('.settings-modal button[type="submit"]').click()
-  await page.waitForSelector('.settings-modal', { state: 'hidden', timeout: 8000 })
-  await page.waitForFunction(() => document.documentElement.dataset.appTheme === 'dark', { timeout: 5000 })
-  await checkLayout('settings dark theme')
-  await shot('29-settings-dark-theme.png')
-
-  // Editor font size (zoom) and light theme.
-  await page.locator('.sidebar__settings[title="Settings"]').click()
-  await page.waitForSelector('.settings-modal[open]', { timeout: 5000 })
-  await page.locator('section[aria-labelledby="settings-app-theme-title"] button', { hasText: 'Light' }).click()
-  await page.locator('#settings-editor-font-size').evaluate((el, value) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-    setter.call(el, String(value))
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-    el.dispatchEvent(new Event('change', { bubbles: true }))
-  }, 16)
-  await page.waitForFunction(() => document.querySelector('#settings-editor-font-size')?.value === '16', { timeout: 3000 })
-  await page.locator('.settings-modal button[type="submit"]').click()
-  await page.waitForSelector('.settings-modal', { state: 'hidden', timeout: 8000 })
-  await page.waitForFunction(() => document.documentElement.dataset.appTheme === 'light', { timeout: 5000 })
-  const saved = JSON.parse(await readFile(join(userDataDir, 'settings.json'), 'utf8'))
-  assert.equal(saved.appTheme, 'light', 'light theme saved')
-  assert.equal(saved.editorFontSize, 16, 'font size saved')
-  await checkLayout('settings light theme')
-  await shot('30-settings-light-theme.png')
-
-  // Applied to a real editor file.
-  await openActivity('Code')
-  if ((await page.locator('.tab__select[title="README.md"]').count()) === 0) {
-    await openExplorerFile('README.md')
-    await waitForEditor()
-  } else {
-    await page.locator('.tab__select[title="README.md"]').click()
-    await waitForEditor()
-  }
-  if (await page.locator('.editor-breadcrumbs button', { hasText: 'Edit' }).count()) {
-    await page.locator('.editor-breadcrumbs button', { hasText: 'Edit' }).click()
-    await waitForEditor()
-  }
-  const fontSize = await page.evaluate(() => {
-    const line = document.querySelector('.monaco-editor .view-lines .view-line')
-    return line ? parseFloat(getComputedStyle(line).fontSize) : 0
-  })
-  assert.equal(fontSize, 16, 'editor uses the saved 16px font size')
-  return 'dark and light app theme + 16px editor zoom persisted and applied'
-})
-
-await runStep('layout-default', 'Layout audit at the default window size', async () => {
-  const vp = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))
-  await checkLayout('default size code view')
-  await openActivity('Chat')
-  await checkLayout('default size chat view')
+await runStep('agent-panel', 'Agent panel runs steps and Stop cancels a task', async () => {
   await openActivity('Agent')
-  await checkLayout('default size agent view')
-  await openActivity('Models')
-  await page.waitForSelector('.models-view', { timeout: 8000 })
-  await checkLayout('default size models view')
-  await openActivity('Code')
-  await checkLayout('default size code view again')
-  await shot('31-layout-default.png')
-  return `window ${vp.w}x${vp.h}, code/chat/agent/models have no overflow or overlap`
-})
+  await page.waitForSelector('.agent-panel', { timeout: 8000 })
+  await page.locator('#agent-prompt').fill('Create AGENT_NOTE.md with a short note')
+  await page.locator('.agent-panel button', { hasText: 'Run agent' }).click()
+  await page.waitForSelector('.agent-panel__review', { timeout: 15000 })
+  const summary = await page.locator('.agent-panel__summary').innerText()
+  assert.ok(summary.includes('Add agent note'), 'plan summary shown: ' + summary)
+  const reviewText = await page.locator('.agent-panel__review').innerText()
+  assert.ok(reviewText.includes('AGENT_NOTE.md'), 'plan lists AGENT_NOTE.md')
+  const timeline = await page.locator('.agent-panel details.agent-panel__card').first().textContent()
+  assert.ok(timeline.includes('status: thinking') && timeline.includes('status: reading') && timeline.includes('status: ready'), 'activity timeline records steps: ' + timeline)
+  const existed = existsSync(join(projectDir, 'AGENT_NOTE.md'))
+  assert.equal(existed, false, 'nothing is written before Apply')
+  await checkLayout('agent plan')
+  await shot('21-agent-plan.png')
 
-await runStep('layout-small', 'Layout audit at the minimum window size', async () => {
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows()[0]
-    win.setSize(1024, 660)
-  })
+  // Stop a slow task and check it is really cancelled.
+  await page.locator('#agent-mode').selectOption('ask')
+  await page.locator('#agent-prompt').fill('[SLOW] write a very long answer that we will stop')
+  await page.locator('.agent-panel button', { hasText: 'Run agent' }).click()
+  const stop = page.locator('.agent-panel button', { hasText: /^Stop$/ })
+  await stop.waitFor({ state: 'visible', timeout: 8000 })
+  await page.waitForFunction(
+    () => (document.querySelector('.agent-panel')?.textContent ?? '').includes('status: reading'),
+    undefined,
+    { timeout: 10000 }
+  )
   await page.waitForTimeout(600)
-  const vp = await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight }))
-  assert.ok(vp.w <= 1030 && vp.h <= 700, 'window resized to a small size: ' + vp.w + 'x' + vp.h)
+  await stop.click()
+  await stop.waitFor({ state: 'hidden', timeout: 8000 })
+  await page.waitForFunction(
+    () => {
+      const err = document.querySelector('.agent-panel__error')?.textContent ?? ''
+      return err.includes('Stopped')
+    },
+    undefined,
+    { timeout: 8000 }
+  )
+  const agentSlow = stub.state.chatRequests.filter((r) => r.kind === 'agent' && r.slow).pop()
+  assert.ok(agentSlow, 'stub received the slow agent task')
+  assert.equal(agentSlow.aborted, true, 'agent stream was cancelled')
+  assert.equal(await page.locator('.agent-panel button', { hasText: 'Run agent' }).isEnabled(), true, 'agent can run again after Stop')
+  await checkLayout('agent stopped')
+  await shot('22-agent-stopped.png')
+  return 'plan showed thinking/reading/ready steps; Stop cancelled the slow task'
+})
 
+await runStep('deploy-panel', 'Deploy panel shows empty token state honestly', async () => {
+  await openActivity('Deploy')
+  await page.waitForSelector('.deploy-panel', { timeout: 8000 })
+  const panel = page.locator('.deploy-panel')
+  const text = await panel.innerText()
+  assert.ok(text.includes('No token saved'), 'empty token message shown')
+  await panel.locator('#deploy-project').fill('app-test-site')
+  await panel.locator('button', { hasText: /^Deploy$/ }).click()
+  await page.waitForSelector('.deploy-panel .ds-notice--error', { timeout: 5000 })
+  const error = await panel.locator('.ds-notice--error').innerText()
+  assert.ok(error.includes('Save a deploy token in Settings first'), 'deploy blocked without token: ' + error)
+  assert.equal(await panel.locator('.deploy-panel__status').count(), 0, 'no fake deployment progress')
+  await checkLayout('deploy panel')
+  await shot('23-deploy-empty-token.png')
+  return 'empty token state and blocked deploy verified; no token faked'
+})
+
+await runStep('inline-edit', 'Inline edit asks the model and applies a replacement', async () => {
   await openActivity('Code')
-  if ((await page.locator('.tab').count()) === 0) {
+  await page.waitForSelector('.sidebar--explorer', { timeout: 5000 })
+  if ((await page.locator('.tab__select[title="src/index.ts"]').count()) === 0) {
     await openExplorerFile('src/index.ts')
-    await waitForEditor()
+  } else {
+    await page.locator('.tab__select[title="src/index.ts"]').click()
   }
-  await checkLayout('small size code view')
-  await shot('32-layout-small-code.png')
-
-  await openActivity('Chat')
-  await page.waitForSelector('textarea[aria-label="Message"]', { timeout: 5000 })
-  await checkLayout('small size chat view')
-  await shot('33-layout-small-chat.png')
-
-  await openActivity('Source')
-  await page.waitForSelector('.git-section[aria-label="Repository"]', { timeout: 8000 })
-  await checkLayout('small size source view')
-  await openActivity('Code')
-
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows()[0]
-    win.setSize(1360, 880)
+  await waitForEditor()
+  await page.locator('.monaco-editor .view-lines').click({ position: { x: 140, y: 40 } })
+  await page.keyboard.press('Control+a')
+  await page.waitForTimeout(250)
+  await page.keyboard.press('Control+k')
+  await page.waitForSelector('[aria-label="Inline edit"]', { timeout: 8000 })
+  await page.locator('input[aria-label="Inline edit instruction"]').fill('Rewrite as a welcome template literal')
+  await page.locator('[aria-label="Inline edit"] button', { hasText: 'Apply' }).click()
+  await page.waitForSelector('[aria-label="Inline edit diff"]', { timeout: 15000 })
+  const diff = await page.locator('[aria-label="Inline edit diff"]').innerText()
+  assert.ok(diff.includes('Welcome'), 'model replacement appears in the diff: ' + diff)
+  await checkLayout('inline edit')
+  await shot('24-inline-edit.png')
+  await page.locator('[aria-label="Inline edit"] button', { hasText: 'Accept' }).click()
+  await page.waitForSelector('[aria-label="Inline edit"]', { state: 'hidden', timeout: 5000 })
+  await waitForEditor()
+  const editorText = await page.evaluate(() => {
+    const lines = Array.from(document.querySelectorAll('.monaco-editor .view-lines .view-line'))
+    return lines.map((el) => el.textContent).join('\n')
   })
-  await page.waitForTimeout(500)
-  return `code/chat/source clean at ${vp.w}x${vp.h}`
+  assert.ok(editorText.includes('Welcome'), 'accepted replacement inserted into the editor')
+  return 'diff contained Welcome and Accept inserted it'
 })
 
-await runStep('runtime-clean', 'No console errors, no page errors, app still running', async () => {
-  assert.deepEqual(pageErrors, [], 'page errors: ' + pageErrors.join(' | '))
-  assert.deepEqual(consoleErrors, [], 'console errors: ' + consoleErrors.join(' | '))
-  const alive = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((win) => !win.isDestroyed() && win.isVisible()))
-  assert.equal(alive, true, 'app window still open')
-  assert.equal(await page.locator('.startup-error').count(), 0, 'no startup error screen')
-  return 'no renderer errors during the full run'
+await runStep('markdown-preview', 'Markdown preview renders README', async () => {
+  await openExplorerFile('README.md')
+  await waitForEditor()
+  await page.locator('.editor-breadcrumbs button', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.markdown-preview h1', { timeout: 8000 })
+  const preview = page.locator('.markdown-preview')
+  const text = await preview.innerText()
+  assert.ok(text.includes('Cometflow App Test'), 'heading rendered')
+  assert.ok(text.includes('Fast editor') && text.includes('Local chat'), 'list rendered')
+  assert.ok((await preview.locator('pre, code').count()) >= 1, 'code block rendered')
+  await checkLayout('markdown preview')
+  await shot('25-markdown-preview.png')
+  await page.locator('.editor-breadcrumbs button', { hasText: 'Edit' }).click()
+  await waitForEditor()
+  return 'heading, list and code block rendered'
 })
 
-/* ---------------------------- Report ---------------------------- */
+await runStep('notebook-viewer', 'Notebook viewer renders cells and outputs', async () => {
+  await openExplorerFile('notebook.ipynb')
+  await page.waitForSelector('.notebook-viewer .notebook-cell', { timeout: 8000 })
+  const cells = await page.locator('.notebook-viewer .notebook-cell').count()
+  const outputs = await page.locator('.notebook-viewer .notebook-output').count()
+  assert.equal(cells, 2, 'two notebook cells')
+  assert.equal(outputs, 1, 'one notebook output')
+  const text = await page.locator('.notebook-viewer').innerText()
+  assert.ok(text.includes('hello from notebook'), 'stream output text shown')
+  await checkLayout('notebook viewer')
+  await shot('26-notebook-viewer.png')
+  return '2 cells, 1 output'
+})
 
-const passed = results.filter((r) => r.status === 'PASS').length
-const failed = results.filter((r) => r.status !== 'PASS').length
+await runStep('workflow-canvas', 'Workflow canvas renders and runs steps', async () => {
+  await openActivity('Flow')
+  await page.waitForSelector('.workflow-panel', { timeout: 8000 })
+  assert.equal(await page.locator('.wf-node').count(), 3, 'three workflow steps')
+  assert.ok((await page.locator('.wf-edge').count()) >= 2, 'two edges')
+  await page.locator('.workflow-panel button', { hasText: 'Add step' }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.wf-node').length === 4, { timeout: 5000 })
+  await page.locator('.workflow-panel button', { hasText: /^Run$/ }).click()
+  await waitForText(page.locator('.workflow-panel'), 'Run order:')
+  await checkLayout('workflow canvas')
+  await shot('27-workflow-canvas.png')
+  return '3 nodes + 2 edges, added a step, Run reported the order'
+})
 
-function escapeCell(value) {
-  return String(value ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
-}
-
-const report = `# Cometflow IDE app test report
-
-Generated by \`npm run test:app\` on ${new Date().toISOString().slice(0, 10)} against the built Electron app (\`out/main/index.js\`, \`out/preload/index.js\`, \`out/renderer/\`).
-
-- Result: **${passed} passed, ${failed} failed** of ${results.length} steps
-- Environment: Electron ${await app.evaluate(() => process.versions.electron).catch(() => 'unknown')}, Node ${process.version}, ${process.platform}
-- AI provider: local Ollama HTTP stub (speaks \`/api/tags\`, \`/api/version\`, \`/api/chat\` NDJSON). No real model and no provider key was used.
-- Workspace: a real temp folder with a real local git repository (branch \`main\`, one modified file), opened through the app's Open Folder button and real native-dialog IPC.
-- Every screenshot is saved under \`docs/screenshots/app-test/\`. A step passes only when its assertions pass.
-
-| # | Step | Result | Screenshot(s) | Detail |
-|---|------|--------|---------------|--------|
-${results.map((r, i) => `| ${i + 1} | ${escapeCell(r.title)} (\`${r.id}\`) | ${r.status} | ${r.screenshot ? r.screenshot.split(', ').map((s) => '`' + s + '`').join(', ') : '—'} | ${escapeCell(r.detail)} |`).join('\n')}
-
-## Not run because a provider key or account is missing (not faked)
-
-- Cloud models (Google Gemini, OpenAI, Anthropic, OpenRouter free-tier models): no API key is saved, so no cloud reply is requested. The Models picker only checks that the free-model group and tier badges render and that no cloud models are listed without keys.
-- Deploy to Vercel or Cloudflare Pages: no deploy token is saved. The panel is checked for its empty-token message and its "Save a deploy token in Settings first" guard. Nothing is uploaded.
-- GitHub sign-in, push, pull and PR actions: no GitHub account/token is connected in the test profile. Only local git branch and status are verified against the real local repository.
-- Real Ollama model quality is not checked; chat, agent and inline edit are verified end to end through the local HTTP stub.
-
-## Notes
-
-- Settings has no separate application zoom or UI-scale control. Zoom is covered by the editor font size setting (applied to Monaco and checked) and the Visualizer zoom; interface size is covered by the default and minimum window-size layout audits.
-- Screenshots in this folder are additional to the main UI screenshot set; \`npm run shot-check\` still checks \`docs/screenshots/*.png\`, and this script runs the same blank-pixel check on every app-test screenshot.
-`
-
-await writeFile(REPORT_PATH, report, 'utf8')
-
-log('')
-log(`App test finished: ${passed} passed, ${failed} failed. Report: docs/app-test-report.md`)
-
+await runStep('visualizer', 'Visualizer graph builds and zoom controls work', async () => {
+  await openActivity('Graph')
+  await page.waitForSelector('.visualizer', { timeout: 8000 })
+  // Build the codebase index if it is not ready yet.
+  const vizText = (await page.locator('.visualizer').textContent()) ?? ''
+  if (vizText.includes('No index yet')) {
+    const buildBtn = page.locator('.visualizer button', { hasText: 'Build index' })
+    if (await buildBtn.count() > 0) await buildBtn.click()
+  }
+  await page.waitForFunction(
+    () => {
+      const svg = document.querySelector('.visualizer__svg')
+      return Boolean(svg && svg.querySelectorAll('g rect').length > 0)
+    },
