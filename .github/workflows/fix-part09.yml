@@ -16,10 +16,11 @@ jobs:
       - name: Fix the single differing byte
         run: |
           python3 - <<'PY'
+          import base64
           p = 'scripts/app-test/part-09.mjs'
           data = open(p, 'rb').read()
-          old = b"replace(/\\|/g, '\\\')"
-          new = b"replace(/\\|/g, '\\|')"
+          old = base64.b64decode('XFxc')
+          new = base64.b64decode('XFx8')
           assert old in data, 'old pattern not found'
           data = data.replace(old, new, 1)
           open(p, 'wb').write(data)
