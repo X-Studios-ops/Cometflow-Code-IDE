@@ -168,4 +168,4 @@ async function auditLayout() {
           issues.push(`status bar control "${button.textContent.trim()}" is cut off`)
         }
       }
-    }
+    
