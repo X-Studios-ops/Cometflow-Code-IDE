@@ -1,7 +1,9 @@
 name: Fix part-09 escapeCell
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [fix/app-test-real]
+    paths: ['.github/workflows/fix-part09.yml']
 
 jobs:
   fix:
