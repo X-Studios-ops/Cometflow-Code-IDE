@@ -1,1 +1,170 @@
-ICAgICAgcmV0dXJuIHRleHQuaW5jbHVkZXMoJ0hlbGxvIGZyb20gdGhlIGFwcCB0ZXN0JykgJiYgdGV4dC5pbmNsdWRlcygnVGVzdCByZXBseSBmcm9tIHRoZSBsb2NhbCBzdHViJykKICAgIH0sCiAgICB7IHRpbWVvdXQ6IDgwMDAgfQogICkKICBjb25zdCBoaXN0b3J5ID0gYXdhaXQgcGFnZS5sb2NhdG9yKCcubWFpbl9fc2Nyb2xsJykuaW5uZXJUZXh0KCkKICBhc3NlcnQub2soaGlzdG9yeS5pbmNsdWRlcygnUGxlYXNlIFtTTE9XXSBzdHJlYW0gYSBsb25nIGFuc3dlcicpLCAnc2Vjb25kIHVzZXIgbWVzc2FnZSBrZXB0IGluIGhpc3RvcnknKQogIGNvbnN0IHdvcmtzcGFjZUpzb24gPSBKU09OLnBhcnNlKGF3YWl0IHJlYWRGaWxlKGpvaW4odXNlckRhdGFEaXIsICd3b3Jrc3BhY2UuanNvbicpLCAndXRmOCcpKQogIGNvbnN0IHRocmVhZCA9IHdvcmtzcGFjZUpzb24udGhyZWFkcy5maW5kKChpdGVtKSA9PiBpdGVtLnRpdGxlLmluY2x1ZGVzKCdIZWxsbyBmcm9tIHRoZSBhcHAgdGVzdCcpKQogIGFzc2VydC5vayh0aHJlYWQgJiYgdGhyZWFkLm1lc3NhZ2VzLmxlbmd0aCA+PSA0LCAndGhyZWFkIGFuZCBtZXNzYWdlcyBzYXZlZCB0byB3b3Jrc3BhY2UuanNvbicpCiAgYXdhaXQgY2hlY2tMYXlvdXQoJ2NoYXQgaGlzdG9yeScpCiAgYXdhaXQgc2hvdCgnMjAtYWktY2hhdC1oaXN0b3J5LnBuZycpCiAgcmV0dXJuICdzdHJlYW1lZCByZXBseSwgU3RvcCBhYm9ydGVkIHN0cmVhbSwgaGlzdG9yeSBrZXB0Jwp9KQoKYXdhaXQgcnVuU3RlcCgnYWdlbnQtcGFuZWwnLCAnQWdlbnQgcGFuZWwgcnVucyBzdGVwcyBhbmQgU3RvcCBjYW5jZWxzIGEgdGFzaycsIGFzeW5jICgpID0+IHsKICBhd2FpdCBvcGVuQWN0aXZpdHkoJ0FnZW50JykKICBhd2FpdCBwYWdlLndhaXRGb3JTZWxlY3RvcignLmFnZW50LXBhbmVsJywgeyB0aW1lb3V0OiA4MDAwIH0pCiAgYXdhaXQgcGFnZS5sb2NhdG9yKCcjYWdlbnQtcHJvbXB0JykuZmlsbCgnQ3JlYXRlIEFHRU5UX05PVEUubWQgd2l0aCBhIHNob3J0IG5vdGUnKQogIGF3YWl0IHBhZ2UubG9jYXRvcignLmFnZW50LXBhbmVsIGJ1dHRvbicsIHsgaGFzVGV4dDogJ1J1biBhZ2VudCcgfSkuY2xpY2soKQogIGF3YWl0IHBhZ2Uud2FpdEZvclNlbGVjdG9yKCcuYWdlbnQtcGFuZWxfX3JldmlldycsIHsgdGltZW91dDogMTUwMDAgfSkKICBjb25zdCBzdW1tYXJ5ID0gYXdhaXQgcGFnZS5sb2NhdG9yKCcuYWdlbnQtcGFuZWxfX3N1bW1hcnknKS5pbm5lclRleHQoKQogIGFzc2VydC5vayhzdW1tYXJ5LmluY2x1ZGVzKCdBZGQgYWdlbnQgbm90ZScpLCAncGxhbiBzdW1tYXJ5IHNob3duOiAnICsgc3VtbWFyeSkKICBjb25zdCByZXZpZXdUZXh0ID0gYXdhaXQgcGFnZS5sb2NhdG9yKCcuYWdlbnQtcGFuZWxfX3JldmlldycpLmlubmVyVGV4dCgpCiAgYXNzZXJ0Lm9rKHJldmlld1RleHQuaW5jbHVkZXMoJ0FHRU5UX05PVEUubWQnKSwgJ3BsYW4gbGlzdHMgQUdFTlRfTk9URS5tZCcpCiAgY29uc3QgdGltZWxpbmUgPSBhd2FpdCBwYWdlLmxvY2F0b3IoJy5hZ2VudC1wYW5lbCBkZXRhaWxzLmFnZW50LXBhbmVsX19jYXJkJykuZmlyc3QoKS50ZXh0Q29udGVudCgpCiAgYXNzZXJ0Lm9rKHRpbWVsaW5lLmluY2x1ZGVzKCdzdGF0dXM6IHRoaW5raW5nJykgJiYgdGltZWxpbmUuaW5jbHVkZXMoJ3N0YXR1czogcmVhZGluZycpICYmIHRpbWVsaW5lLmluY2x1ZGVzKCdzdGF0dXM6IHJlYWR5JyksICdhY3Rpdml0eSB0aW1lbGluZSByZWNvcmRzIHN0ZXBzOiAnICsgdGltZWxpbmUpCiAgY29uc3QgZXhpc3RlZCA9IGV4aXN0c1N5bmMoam9pbihwcm9qZWN0RGlyLCAnQUdFTlRfTk9URS5tZCcpKQogIGFzc2VydC5lcXVhbChleGlzdGVkLCBmYWxzZSwgJ25vdGhpbmcgaXMgd3JpdHRlbiBiZWZvcmUgQXBwbHknKQogIGF3YWl0IGNoZWNrTGF5b3V0KCdhZ2VudCBwbGFuJykKICBhd2FpdCBzaG90KCcyMS1hZ2VudC1wbGFuLnBuZycpCgogIC8vIFN0b3AgYSBzbG93IHRhc2sgYW5kIGNoZWNrIGl0IGlzIHJlYWxseSBjYW5jZWxsZWQuCiAgYXdhaXQgcGFnZS5sb2NhdG9yKCcjYWdlbnQtbW9kZScpLnNlbGVjdE9wdGlvbignYXNrJykKICBhd2FpdCBwYWdlLmxvY2F0b3IoJyNhZ2VudC1wcm9tcHQnKS5maWxsKCdbU0xPV10gd3JpdGUgYSB2ZXJ5IGxvbmcgYW5zd2VyIHRoYXQgd2Ugd2lsbCBzdG9wJykKICBhd2FpdCBwYWdlLmxvY2F0b3IoJy5hZ2VudC1wYW5lbCBidXR0b24nLCB7IGhhc1RleHQ6ICdSdW4gYWdlbnQnIH0pLmNsaWNrKCkKICBjb25zdCBzdG9wID0gcGFnZS5sb2NhdG9yKCcuYWdlbnQtcGFuZWwgYnV0dG9uJywgeyBoYXNUZXh0OiAvXlN0b3AkLyB9KQogIGF3YWl0IHN0b3Aud2FpdEZvcih7IHN0YXRlOiAndmlzaWJsZScsIHRpbWVvdXQ6IDgwMDAgfSkKICBhd2FpdCBwYWdlLndhaXRGb3JGdW5jdGlvbigKICAgICgpID0+IChkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCcuYWdlbnQtcGFuZWwnKT8udGV4dENvbnRlbnQgPz8gJycpLmluY2x1ZGVzKCdzdGF0dXM6IHJlYWRpbmcnKSwKICAgIHVuZGVmaW5lZCwKICAgIHsgdGltZW91dDogMTAwMDAgfQogICkKICBhd2FpdCBwYWdlLndhaXRGb3JUaW1lb3V0KDYwMCkKICBhd2FpdCBzdG9wLmNsaWNrKCkKICBhd2FpdCBzdG9wLndhaXRGb3IoeyBzdGF0ZTogJ2hpZGRlbicsIHRpbWVvdXQ6IDgwMDAgfSkKICBhd2FpdCBwYWdlLndhaXRGb3JGdW5jdGlvbigKICAgICgpID0+IHsKICAgICAgY29uc3QgZXJyID0gZG9jdW1lbnQucXVlcnlTZWxlY3RvcignLmFnZW50LXBhbmVsX19lcnJvcicpPy50ZXh0Q29udGVudCA/PyAnJwogICAgICByZXR1cm4gZXJyLmluY2x1ZGVzKCdTdG9wcGVkJykKICAgIH0sCiAgICB1bmRlZmluZWQsCiAgICB7IHRpbWVvdXQ6IDgwMDAgfQogICkKICBjb25zdCBhZ2VudFNsb3cgPSBzdHViLnN0YXRlLmNoYXRSZXF1ZXN0cy5maWx0ZXIoKHIpID0+IHIua2luZCA9PT0gJ2FnZW50JyAmJiByLnNsb3cpLnBvcCgpCiAgYXNzZXJ0Lm9rKGFnZW50U2xvdywgJ3N0dWIgcmVjZWl2ZWQgdGhlIHNsb3cgYWdlbnQgdGFzaycpCiAgYXNzZXJ0LmVxdWFsKGFnZW50U2xvdy5hYm9ydGVkLCB0cnVlLCAnYWdlbnQgc3RyZWFtIHdhcyBjYW5jZWxsZWQnKQogIGFzc2VydC5lcXVhbChhd2FpdCBwYWdlLmxvY2F0b3IoJy5hZ2VudC1wYW5lbCBidXR0b24nLCB7IGhhc1RleHQ6ICdSdW4gYWdlbnQnIH0pLmlzRW5hYmxlZCgpLCB0cnVlLCAnYWdlbnQgY2FuIHJ1biBhZ2FpbiBhZnRlciBTdG9wJykKICBhd2FpdCBjaGVja0xheW91dCgnYWdlbnQgc3RvcHBlZCcpCiAgYXdhaXQgc2hvdCgnMjItYWdlbnQtc3RvcHBlZC5wbmcnKQogIHJldHVybiAncGxhbiBzaG93ZWQgdGhpbmtpbmcvcmVhZGluZy9yZWFkeSBzdGVwczsgU3RvcCBjYW5jZWxsZWQgdGhlIHNsb3cgdGFzaycKfSkKCmF3YWl0IHJ1blN0ZXAoJ2RlcGxveS1wYW5lbCcsICdEZXBsb3kgcGFuZWwgc2hvd3MgZW1wdHkgdG9rZW4gc3RhdGUgaG9uZXN0bHknLCBhc3luYyAoKSA9PiB7CiAgYXdhaXQgb3BlbkFjdGl2aXR5KCdEZXBsb3knKQogIGF3YWl0IHBhZ2Uud2FpdEZvclNlbGVjdG9yKCcuZGVwbG95LXBhbmVsJywgeyB0aW1lb3V0OiA4MDAwIH0pCiAgY29uc3QgcGFuZWwgPSBwYWdlLmxvY2F0b3IoJy5kZXBsb3ktcGFuZWwnKQogIGNvbnN0IHRleHQgPSBhd2FpdCBwYW5lbC5pbm5lclRleHQoKQogIGFzc2VydC5vayh0ZXh0LmluY2x1ZGVzKCdObyB0b2tlbiBzYXZlZCcpLCAnZW1wdHkgdG9rZW4gbWVzc2FnZSBzaG93bicpCiAgYXdhaXQgcGFuZWwubG9jYXRvcignI2RlcGxveS1wcm9qZWN0JykuZmlsbCgnYXBwLXRlc3Qtc2l0ZScpCiAgYXdhaXQgcGFuZWwubG9jYXRvcignYnV0dG9uJywgeyBoYXNUZXh0OiAvXkRlcGxveSQvIH0pLmNsaWNrKCkKICBhd2FpdCBwYWdlLndhaXRGb3JTZWxlY3RvcignLmRlcGxveS1wYW5lbCAuZHMtbm90aWNlLS1lcnJvcicsIHsgdGltZW91dDogNTAwMCB9KQogIGNvbnN0IGVycm9yID0gYXdhaXQgcGFuZWwubG9jYXRvcignLmRzLW5vdGljZS0tZXJyb3InKS5pbm5lclRleHQoKQogIGFzc2VydC5vayhlcnJvci5pbmNsdWRlcygnU2F2ZSBhIGRlcGxveSB0b2tlbiBpbiBTZXR0aW5ncyBmaXJzdCcpLCAnZGVwbG95IGJsb2NrZWQgd2l0aG91dCB0b2tlbjogJyArIGVycm9yKQogIGFzc2VydC5lcXVhbChhd2FpdCBwYW5lbC5sb2NhdG9yKCcuZGVwbG95LXBhbmVsX19zdGF0dXMnKS5jb3VudCgpLCAwLCAnbm8gZmFrZSBkZXBsb3ltZW50IHByb2dyZXNzJykKICBhd2FpdCBjaGVja0xheW91dCgnZGVwbG95IHBhbmVsJykKICBhd2FpdCBzaG90KCcyMy1kZXBsb3ktZW1wdHktdG9rZW4ucG5nJykKICByZXR1cm4gJ2VtcHR5IHRva2VuIHN0YXRlIGFuZCBibG9ja2VkIGRlcGxveSB2ZXJpZmllZDsgbm8gdG9rZW4gZmFrZWQnCn0pCgphd2FpdCBydW5TdGVwKCdpbmxpbmUtZWRpdCcsICdJbmxpbmUgZWRpdCBhc2tzIHRoZSBtb2RlbCBhbmQgYXBwbGllcyBhIHJlcGxhY2VtZW50JywgYXN5bmMgKCkgPT4gewogIGF3YWl0IG9wZW5BY3Rpdml0eSgnQ29kZScpCiAgYXdhaXQgcGFnZS53YWl0Rm9yU2VsZWN0b3IoJy5zaWRlYmFyLS1leHBsb3JlcicsIHsgdGltZW91dDogNTAwMCB9KQogIGlmICgoYXdhaXQgcGFnZS5sb2NhdG9yKCcudGFiX19zZWxlY3RbdGl0bGU9InNyYy9pbmRleC50cyJdJykuY291bnQoKSkgPT09IDApIHsKICAgIGF3YWl0IG9wZW5FeHBsb3JlckZpbGUoJ3NyYy9pbmRleC50cycpCiAgfSBlbHNlIHsKICAgIGF3YWl0IHBhZ2UubG9jYXRvcignLnRhYl9fc2VsZWN0W3RpdGxlPSJzcmMvaW5kZXgudHMiXScpLmNsaWNrKCkKICB9CiAgYXdhaXQgd2FpdEZvckVkaXRvcigpCiAgYXdhaXQgcGFnZS5sb2NhdG9yKCcubW9uYWNvLWVkaXRvciAudmlldy1saW5lcycpLmNsaWNrKHsgcG9zaXRpb246IHsgeDogMTQwLCB5OiA0MCB9IH0pCiAgYXdhaXQgcGFnZS5rZXlib2FyZC5wcmVzcygnQ29udHJvbCthJykKICBhd2FpdCBwYWdlLndhaXRGb3JUaW1lb3V0KDI1MCkKICBhd2FpdCBwYWdlLmtleWJvYXJkLnByZXNzKCdDb250cm9sK2snKQogIGF3YWl0IHBhZ2Uud2FpdEZvclNlbGVjdG9yKCdbYXJpYS1sYWJlbD0iSW5saW5lIGVkaXQiXScsIHsgdGltZW91dDogODAwMCB9KQogIGF3YWl0IHBhZ2UubG9jYXRvcignaW5wdXRbYXJpYS1sYWJlbD0iSW5saW5lIGVkaXQgaW5zdHJ1Y3Rpb24iXScpLmZpbGwoJ1Jld3JpdGUgYXMgYSB3ZWxjb21lIHRlbXBsYXRlIGxpdGVyYWwnKQogIGF3YWl0IHBhZ2UubG9jYXRvcignW2FyaWEtbGFiZWw9IklubGluZSBlZGl0Il0gYnV0dG9uJywgeyBoYXNUZXh0OiAnQXBwbHknIH0pLmNsaWNrKCkKICBhd2FpdCBwYWdlLndhaXRGb3JTZWxlY3RvcignW2FyaWEtbGFiZWw9IklubGluZSBlZGl0IGRpZmYiXScsIHsgdGltZW91dDogMTUwMDAgfSkKICBjb25zdCBkaWZmID0gYXdhaXQgcGFnZS5sb2NhdG9yKCdbYXJpYS1sYWJlbD0iSW5saW5lIGVkaXQgZGlmZiJdJykuaW5uZXJUZXh0KCkKICBhc3NlcnQub2soZGlmZi5pbmNsdWRlcygnV2VsY29tZScpLCAnbW9kZWwgcmVwbGFjZW1lbnQgYXBwZWFycyBpbiB0aGUgZGlmZjogJyArIGRpZmYpCiAgYXdhaXQgY2hlY2tMYXlvdXQoJ2lubGluZSBlZGl0JykKICBhd2FpdCBzaG90KCcyNC1pbmxpbmUtZWRpdC5wbmcnKQogIGF3YWl0IHBhZ2UubG9jYXRvcignW2FyaWEtbGFiZWw9IklubGluZSBlZGl0Il0gYnV0dG9uJywgeyBoYXNUZXh0OiAnQWNjZXB0JyB9KS5jbGljaygpCiAgYXdhaXQgcGFnZS53YWl0Rm9yU2VsZWN0b3IoJ1thcmlhLWxhYmVsPSJJbmxpbmUgZWRpdCJdJywgeyBzdGF0ZTogJ2hpZGRlbicsIHRpbWVvdXQ6IDUwMDAgfSkKICBhd2FpdCB3YWl0Rm9yRWRpdG9yKCkKICBjb25zdCBlZGl0b3JUZXh0ID0gYXdhaXQgcGFnZS5ldmFsdWF0ZSgoKSA9PiB7CiAgICBjb25zdCBsaW5lcyA9IEFycmF5LmZyb20oZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgnLm1vbmFjby1lZGl0b3IgLnZpZXctbGluZXMgLnZpZXctbGluZScpKQogICAgcmV0dXJuIGxpbmVzLm1hcCgoZWwpID0+IGVsLnRleHRDb250ZW50KS5qb2luKCdcbicpCiAgfSkKICBhc3NlcnQub2soZWRpdG9yVGV4dC5pbmNsdWRlcygnV2VsY29tZScpLCAnYWNjZXB0ZWQgcmVwbGFjZW1lbnQgaW5zZXJ0ZWQgaW50byB0aGUgZWRpdG9yJykKICByZXR1cm4gJ2RpZmYgY29udGFpbmVkIFdlbGNvbWUgYW5kIEFjY2VwdCBpbnNlcnRlZCBpdCcKfSkKCmF3YWl0IHJ1blN0ZXAoJ21hcmtkb3duLXByZXZpZXcnLCAnTWFya2Rvd24gcHJldmlldyByZW5kZXJzIFJFQURNRScsIGFzeW5jICgpID0+IHsKICBhd2FpdCBvcGVuRXhwbG9yZXJGaWxlKCdSRUFETUUubWQnKQogIGF3YWl0IHdhaXRGb3JFZGl0b3IoKQogIGF3YWl0IHBhZ2UubG9jYXRvcignLmVkaXRvci1icmVhZGNydW1icyBidXR0b24nLCB7IGhhc1RleHQ6ICdQcmV2aWV3JyB9KS5jbGljaygpCiAgYXdhaXQgcGFnZS53YWl0Rm9yU2VsZWN0b3IoJy5tYXJrZG93bi1wcmV2aWV3IGgxJywgeyB0aW1lb3V0OiA4MDAwIH0pCiAgY29uc3QgcHJldmlldyA9IHBhZ2UubG9jYXRvcignLm1hcmtkb3duLXByZXZpZXcnKQogIGNvbnN0IHRleHQgPSBhd2FpdCBwcmV2aWV3LmlubmVyVGV4dCgpCiAgYXNzZXJ0Lm9rKHRleHQuaW5jbHVkZXMoJ0NvbWV0ZmxvdyBBcHAgVGVzdCcpLCAnaGVhZGluZyByZW5kZXJlZCcpCiAgYXNzZXJ0Lm9rKHRleHQuaW5jbHVkZXMoJ0Zhc3QgZWRpdG9yJykgJiYgdGV4dC5pbmNsdWRlcygnTG9jYWwgY2hhdCcpLCAnbGlzdCByZW5kZXJlZCcpCiAgYXNzZXJ0Lm9rKChhd2FpdCBwcmV2aWV3LmxvY2F0b3IoJ3ByZSwgY29kZScpLmNvdW50KCkpID49IDEsICdjb2RlIGJsb2NrIHJlbmRlcmVkJykKICBhd2FpdCBjaGVja0xheW91dCgnbWFya2Rvd24gcHJldmlldycpCiAgYXdhaXQgc2hvdCgnMjUtbWFya2Rvd24tcHJldmlldy5wbmcnKQogIGF3YWl0IHBhZ2UubG9jYXRvcignLmVkaXRvci1icmVhZGNydW1icyBidXR0b24nLCB7IGhhc1RleHQ6ICdFZGl0JyB9KS5jbGljaygpCiAgYXdhaXQgd2FpdEZvckVkaXRvcigpCiAgcmV0dXJuICdoZWFkaW5nLCBsaXN0IGFuZCBjb2RlIGJsb2NrIHJlbmRlcmVkJwp9KQoKYXdhaXQgcnVuU3RlcCgnbm90ZWJvb2stdmlld2VyJywgJ05vdGVib29rIHZpZXdlciByZW5kZXJzIGNlbGxzIGFuZCBvdXRwdXRzJywgYXN5bmMgKCkgPT4gewogIGF3YWl0IG9wZW5FeHBsb3JlckZpbGUoJ25vdGVib29rLmlweW5iJykKICBhd2FpdCBwYWdlLndhaXRGb3JTZWxlY3RvcignLm5vdGVib29rLXZpZXdlciAubm90ZWJvb2stY2VsbCcsIHsgdGltZW91dDogODAwMCB9KQogIGNvbnN0IGNlbGxzID0gYXdhaXQgcGFnZS5sb2NhdG9yKCcubm90ZWJvb2stdmlld2VyIC5ub3RlYm9vay1jZWxsJykuY291bnQoKQogIGNvbnN0IG91dHB1dHMgPSBhd2FpdCBwYWdlLmxvY2F0b3IoJy5ub3RlYm9vay12aWV3ZXIgLm5vdGVib29rLW91dHB1dCcpLmNvdW50KCkKICBhc3NlcnQuZXF1YWwoY2VsbHMsIDIsICd0d28gbm90ZWJvb2sgY2VsbHMnKQogIGFzc2VydC5lcXVhbChvdXRwdXRzLCAxLCAnb25lIG5vdGVib29rIG91dHB1dCcpCiAgY29uc3QgdGV4dCA9IGF3YWl0IHBhZ2UubG9jYXRvcignLm5vdGVib29rLXZpZXdlcicpLmlubmVyVGV4dCgpCiAgYXNzZXJ0Lm9rKHRleHQuaW5jbHVkZXMoJ2hlbGxvIGZyb20gbm90ZWJvb2snKSwgJ3N0cmVhbSBvdXRwdXQgdGV4dCBzaG93bicpCiAgYXdhaXQgY2hlY2tMYXlvdXQoJ25vdGVib29rIHZpZXdlcicpCiAgYXdhaXQgc2hvdCgnMjYtbm90ZWJvb2stdmlld2VyLnBuZycpCiAgcmV0dXJuICcyIGNlbGxzLCAxIG91dHB1dCcKfSkKCmF3YWl0IHJ1blN0ZXAoJ3dvcmtmbG93LWNhbnZhcycsICdXb3JrZmxvdyBjYW52YXMgcmVuZGVycyBhbmQgcnVucyBzdGVwcycsIGFzeW5jICgpID0+IHsKICBhd2FpdCBvcGVuQWN0aXZpdHkoJ0Zsb3cnKQogIGF3YWl0IHBhZ2Uud2FpdEZvclNlbGVjdG9yKCcud29ya2Zsb3ctcGFuZWwnLCB7IHRpbWVvdXQ6IDgwMDAgfSkKICBhc3NlcnQuZXF1YWwoYXdhaXQgcGFnZS5sb2NhdG9yKCcud2Ytbm9kZScpLmNvdW50KCksIDMsICd0aHJlZSB3b3JrZmxvdyBzdGVwcycpCiAgYXNzZXJ0Lm9rKChhd2FpdCBwYWdlLmxvY2F0b3IoJy53Zi1lZGdlJykuY291bnQoKSkgPj0gMiwgJ3R3byBlZGdlcycpCiAgYXdhaXQgcGFnZS5sb2NhdG9yKCcud29ya2Zsb3ctcGFuZWwgYnV0dG9uJywgeyBoYXNUZXh0OiAnQWRkIHN0ZXAnIH0pLmNsaWNrKCkKICBhd2FpdCBwYWdlLndhaXRGb3JGdW5jdGlvbigoKSA9PiBkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCcud2Ytbm9kZScpLmxlbmd0aCA9PT0gNCwgeyB0aW1lb3V0OiA1MDAwIH0pCiAgYXdhaXQgcGFnZS5sb2NhdG9yKCcud29ya2Zsb3ctcGFuZWwgYnV0dG9uJywgeyBoYXNUZXh0OiAvXlJ1biQvIH0pLmNsaWNrKCkKICBhd2FpdCB3YWl0Rm9yVGV4dChwYWdlLmxvY2F0b3IoJy53b3JrZmxvdy1wYW5lbCcpLCAnUnVuIG9yZGVyOicpCiAgYXdhaXQgY2hlY2tMYXlvdXQoJ3dvcmtmbG93IGNhbnZhcycpCiAgYXdhaXQgc2hvdCgnMjctd29ya2Zsb3ctY2FudmFzLnBuZycpCiAgcmV0dXJuICczIG5vZGVzICsgMiBlZGdlcywgYWRkZWQgYSBzdGVwLCBSdW4gcmVwb3J0ZWQgdGhlIG9yZGVyJwp9KQoKYXdhaXQgcnVuU3RlcCgndmlzdWFsaXplcicsICdWaXN1YWxpemVyIGdyYXBoIGJ1aWxkcyBhbmQgem9vbSBjb250cm9scyB3b3JrJywgYXN5bmMgKCkgPT4gewogIGF3YWl0IG9wZW5BY3Rpdml0eSgnR3JhcGgnKQogIGF3YWl0IHBhZ2Uud2FpdEZvclNlbGVjdG9yKCcudmlzdWFsaXplcicsIHsgdGltZW91dDogODAwMCB9KQogIC8vIEJ1aWxkIHRoZSBjb2RlYmFzZSBpbmRleCBpZiBpdCBpcyBub3QgcmVhZHkgeWV0LgogIGNvbnN0IHZpelRleHQgPSAoYXdhaXQgcGFnZS5sb2NhdG9yKCcudmlzdWFsaXplcicpLnRleHRDb250ZW50KCkpID8/ICcnCiAgaWYgKHZpelRleHQuaW5jbHVkZXMoJ05vIGluZGV4IHlldCcpKSB7CiAgICBjb25zdCBidWlsZEJ0biA9IHBhZ2UubG9jYXRvcignLnZpc3VhbGl6ZXIgYnV0dG9uJywgeyBoYXNUZXh0OiAnQnVpbGQgaW5kZXgnIH0pCiAgICBpZiAoYXdhaXQgYnVpbGRCdG4uY291bnQoKSA+IDApIGF3YWl0IGJ1aWxkQnRuLmNsaWNrKCkKICB9CiAgYXdhaXQgcGFnZS53YWl0Rm9yRnVuY3Rpb24oCiAgICAoKSA9PiB7CiAgICAgIGNvbnN0IHN2ZyA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoJy52aXN1YWxpemVyX19zdmcnKQogICAgICByZXR1cm4gQm9vbGVhbihzdmcgJiYgc3ZnLnF1ZXJ5U2VsZWN0b3JBbGwoJ2cgcmVjdCcpLmxlbmd0aCA+IDApCiAgICB9LAo=
+      return text.includes('Hello from the app test') && text.includes('Test reply from the local stub')
+    },
+    { timeout: 8000 }
+  )
+  const history = await page.locator('.main__scroll').innerText()
+  assert.ok(history.includes('Please [SLOW] stream a long answer'), 'second user message kept in history')
+  const workspaceJson = JSON.parse(await readFile(join(userDataDir, 'workspace.json'), 'utf8'))
+  const thread = workspaceJson.threads.find((item) => item.title.includes('Hello from the app test'))
+  assert.ok(thread && thread.messages.length >= 4, 'thread and messages saved to workspace.json')
+  await checkLayout('chat history')
+  await shot('20-ai-chat-history.png')
+  return 'streamed reply, Stop aborted stream, history kept'
+})
+
+await runStep('agent-panel', 'Agent panel runs steps and Stop cancels a task', async () => {
+  await openActivity('Agent')
+  await page.waitForSelector('.agent-panel', { timeout: 8000 })
+  await page.locator('#agent-prompt').fill('Create AGENT_NOTE.md with a short note')
+  await page.locator('.agent-panel button', { hasText: 'Run agent' }).click()
+  await page.waitForSelector('.agent-panel__review', { timeout: 15000 })
+  const summary = await page.locator('.agent-panel__summary').innerText()
+  assert.ok(summary.includes('Add agent note'), 'plan summary shown: ' + summary)
+  const reviewText = await page.locator('.agent-panel__review').innerText()
+  assert.ok(reviewText.includes('AGENT_NOTE.md'), 'plan lists AGENT_NOTE.md')
+  const timeline = await page.locator('.agent-panel details.agent-panel__card').first().textContent()
+  assert.ok(timeline.includes('status: thinking') && timeline.includes('status: reading') && timeline.includes('status: ready'), 'activity timeline records steps: ' + timeline)
+  const existed = existsSync(join(projectDir, 'AGENT_NOTE.md'))
+  assert.equal(existed, false, 'nothing is written before Apply')
+  await checkLayout('agent plan')
+  await shot('21-agent-plan.png')
+
+  // Stop a slow task and check it is really cancelled.
+  await page.locator('#agent-mode').selectOption('ask')
+  await page.locator('#agent-prompt').fill('[SLOW] write a very long answer that we will stop')
+  await page.locator('.agent-panel button', { hasText: 'Run agent' }).click()
+  const stop = page.locator('.agent-panel button', { hasText: /^Stop$/ })
+  await stop.waitFor({ state: 'visible', timeout: 8000 })
+  await page.waitForFunction(
+    () => (document.querySelector('.agent-panel')?.textContent ?? '').includes('status: reading'),
+    undefined,
+    { timeout: 10000 }
+  )
+  await page.waitForTimeout(600)
+  await stop.click()
+  await stop.waitFor({ state: 'hidden', timeout: 8000 })
+  await page.waitForFunction(
+    () => {
+      const err = document.querySelector('.agent-panel__error')?.textContent ?? ''
+      return err.includes('Stopped')
+    },
+    undefined,
+    { timeout: 8000 }
+  )
+  const agentSlow = stub.state.chatRequests.filter((r) => r.kind === 'agent' && r.slow).pop()
+  assert.ok(agentSlow, 'stub received the slow agent task')
+  assert.equal(agentSlow.aborted, true, 'agent stream was cancelled')
+  assert.equal(await page.locator('.agent-panel button', { hasText: 'Run agent' }).isEnabled(), true, 'agent can run again after Stop')
+  await checkLayout('agent stopped')
+  await shot('22-agent-stopped.png')
+  return 'plan showed thinking/reading/ready steps; Stop cancelled the slow task'
+})
+
+await runStep('deploy-panel', 'Deploy panel shows empty token state honestly', async () => {
+  await openActivity('Deploy')
+  await page.waitForSelector('.deploy-panel', { timeout: 8000 })
+  const panel = page.locator('.deploy-panel')
+  const text = await panel.innerText()
+  assert.ok(text.includes('No token saved'), 'empty token message shown')
+  await panel.locator('#deploy-project').fill('app-test-site')
+  await panel.locator('button', { hasText: /^Deploy$/ }).click()
+  await page.waitForSelector('.deploy-panel .ds-notice--error', { timeout: 5000 })
+  const error = await panel.locator('.ds-notice--error').innerText()
+  assert.ok(error.includes('Save a deploy token in Settings first'), 'deploy blocked without token: ' + error)
+  assert.equal(await panel.locator('.deploy-panel__status').count(), 0, 'no fake deployment progress')
+  await checkLayout('deploy panel')
+  await shot('23-deploy-empty-token.png')
+  return 'empty token state and blocked deploy verified; no token faked'
+})
+
+await runStep('inline-edit', 'Inline edit asks the model and applies a replacement', async () => {
+  await openActivity('Code')
+  await page.waitForSelector('.sidebar--explorer', { timeout: 5000 })
+  if ((await page.locator('.tab__select[title="src/index.ts"]').count()) === 0) {
+    await openExplorerFile('src/index.ts')
+  } else {
+    await page.locator('.tab__select[title="src/index.ts"]').click()
+  }
+  await waitForEditor()
+  await page.locator('.monaco-editor .view-lines').click({ position: { x: 140, y: 40 } })
+  await page.keyboard.press('Control+a')
+  await page.waitForTimeout(250)
+  await page.keyboard.press('Control+k')
+  await page.waitForSelector('[aria-label="Inline edit"]', { timeout: 8000 })
+  await page.locator('input[aria-label="Inline edit instruction"]').fill('Rewrite as a welcome template literal')
+  await page.locator('[aria-label="Inline edit"] button', { hasText: 'Apply' }).click()
+  await page.waitForSelector('[aria-label="Inline edit diff"]', { timeout: 15000 })
+  const diff = await page.locator('[aria-label="Inline edit diff"]').innerText()
+  assert.ok(diff.includes('Welcome'), 'model replacement appears in the diff: ' + diff)
+  await checkLayout('inline edit')
+  await shot('24-inline-edit.png')
+  await page.locator('[aria-label="Inline edit"] button', { hasText: 'Accept' }).click()
+  await page.waitForSelector('[aria-label="Inline edit"]', { state: 'hidden', timeout: 5000 })
+  await waitForEditor()
+  const editorText = await page.evaluate(() => {
+    const lines = Array.from(document.querySelectorAll('.monaco-editor .view-lines .view-line'))
+    return lines.map((el) => el.textContent).join('\n')
+  })
+  assert.ok(editorText.includes('Welcome'), 'accepted replacement inserted into the editor')
+  return 'diff contained Welcome and Accept inserted it'
+})
+
+await runStep('markdown-preview', 'Markdown preview renders README', async () => {
+  await openExplorerFile('README.md')
+  await waitForEditor()
+  await page.locator('.editor-breadcrumbs button', { hasText: 'Preview' }).click()
+  await page.waitForSelector('.markdown-preview h1', { timeout: 8000 })
+  const preview = page.locator('.markdown-preview')
+  const text = await preview.innerText()
+  assert.ok(text.includes('Cometflow App Test'), 'heading rendered')
+  assert.ok(text.includes('Fast editor') && text.includes('Local chat'), 'list rendered')
+  assert.ok((await preview.locator('pre, code').count()) >= 1, 'code block rendered')
+  await checkLayout('markdown preview')
+  await shot('25-markdown-preview.png')
+  await page.locator('.editor-breadcrumbs button', { hasText: 'Edit' }).click()
+  await waitForEditor()
+  return 'heading, list and code block rendered'
+})
+
+await runStep('notebook-viewer', 'Notebook viewer renders cells and outputs', async () => {
+  await openExplorerFile('notebook.ipynb')
+  await page.waitForSelector('.notebook-viewer .notebook-cell', { timeout: 8000 })
+  const cells = await page.locator('.notebook-viewer .notebook-cell').count()
+  const outputs = await page.locator('.notebook-viewer .notebook-output').count()
+  assert.equal(cells, 2, 'two notebook cells')
+  assert.equal(outputs, 1, 'one notebook output')
+  const text = await page.locator('.notebook-viewer').innerText()
+  assert.ok(text.includes('hello from notebook'), 'stream output text shown')
+  await checkLayout('notebook viewer')
+  await shot('26-notebook-viewer.png')
+  return '2 cells, 1 output'
+})
+
+await runStep('workflow-canvas', 'Workflow canvas renders and runs steps', async () => {
+  await openActivity('Flow')
+  await page.waitForSelector('.workflow-panel', { timeout: 8000 })
+  assert.equal(await page.locator('.wf-node').count(), 3, 'three workflow steps')
+  assert.ok((await page.locator('.wf-edge').count()) >= 2, 'two edges')
+  await page.locator('.workflow-panel button', { hasText: 'Add step' }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.wf-node').length === 4, { timeout: 5000 })
+  await page.locator('.workflow-panel button', { hasText: /^Run$/ }).click()
+  await waitForText(page.locator('.workflow-panel'), 'Run order:')
+  await checkLayout('workflow canvas')
+  await shot('27-workflow-canvas.png')
+  return '3 nodes + 2 edges, added a step, Run reported the order'
+})
+
+await runStep('visualizer', 'Visualizer graph builds and zoom controls work', async () => {
+  await openActivity('Graph')
+  await page.waitForSelector('.visualizer', { timeout: 8000 })
+  // Build the codebase index if it is not ready yet.
+  const vizText = (await page.locator('.visualizer').textContent()) ?? ''
+  if (vizText.includes('No index yet')) {
+    const buildBtn = page.locator('.visualizer button', { hasText: 'Build index' })
+    if (await buildBtn.count() > 0) await buildBtn.click()
+  }
+  await page.waitForFunction(
+    () => {
+      const svg = document.querySelector('.visualizer__svg')
+      return Boolean(svg && svg.querySelectorAll('g rect').length > 0)
+    },
