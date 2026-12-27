@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs><linearGradient id="g" x1="180" y1="780" x2="860" y2="250" gradientUnits="userSpaceOnUse">
-  <stop offset="0" stop-color="#1a4bff"/><stop offset="0.5" stop-color="#159bff"/><stop offset="1" stop-color="#2ee6c8"/>
-</linearGradient></defs>
-  <rect width="1024" height="1024" rx="220" fill="#2b2b2b"/>
-  
-  <path d="M 641 657 A 205 205 0 1 1 641 353 L 590 409 A 130 130 0 1 0 590 601 Z" fill="url(#g)"/>
-  <path d="M 166 750 Q 450 419 862 266 Q 576 599 166 750 Z" fill="url(#g)"/>
+  <defs>
+    <linearGradient id="bg" x1="120" y1="80" x2="900" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f7faff"/>
+      <stop offset="1" stop-color="#dbe6f7"/>
+    </linearGradient>
+    <linearGradient id="g" x1="180" y1="780" x2="860" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a4bff"/>
+      <stop offset="0.5" stop-color="#159bff"/>
+      <stop offset="1" stop-color="#10c9b4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+  <g transform="translate(512 528) scale(1.16) translate(-528 -536)">
+    <path d="M 641 657 A 212 212 0 1 1 641 353 L 585 412 A 135 135 0 1 0 585 598 Z" fill="url(#g)"/>
+    <path d="M 120 790 Q 470 340 906 226 Q 560 650 120 790 Z" fill="url(#g)"/>
+  </g>
 </svg>
