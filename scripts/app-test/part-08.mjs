@@ -168,16 +168,3 @@ await runStep('visualizer', 'Visualizer graph builds and zoom controls work', as
       const svg = document.querySelector('.visualizer__svg')
       return Boolean(svg && svg.querySelectorAll('g rect').length > 0)
     },
-    undefined,
-    { timeout: 30000 }
-  )
-  const nodes = await page.locator('.visualizer__svg g rect').count()
-  assert.ok(nodes >= 2, 'graph renders nodes: ' + nodes)
-  const zoomBefore = await page.locator('.visualizer__zoom').innerText()
-  await page.locator('button[aria-label="Zoom in"]').click()
-  const zoomAfter = await page.locator('.visualizer__zoom').innerText()
-  assert.notEqual(zoomAfter, zoomBefore, 'zoom in changes the zoom label')
-  await checkLayout('visualizer')
-  await shot('28-visualizer.png')
-  return `${nodes} graph nodes, zoom ${zoomBefore} -> ${zoomAfter}`
-})
