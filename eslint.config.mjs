@@ -19,10 +19,6 @@ export default tseslint.config(
     },
     plugins: { 'react-hooks': reactHooks },
     rules: {
-      // The core hooks rules catch real bugs. The optional React Compiler rules
-      // (set-state-in-effect, refs, immutability) flag intentional imperative
-      // code here: loading local data over IPC in effects, driving Monaco
-      // through refs, and scrolling the chat view, so they are left off.
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
       '@typescript-eslint/no-unused-vars': [
