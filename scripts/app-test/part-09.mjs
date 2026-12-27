@@ -133,7 +133,7 @@ const passed = results.filter((r) => r.status === 'PASS').length
 const failed = results.filter((r) => r.status !== 'PASS').length
 
 function escapeCell(value) {
-  return String(value ?? '').replace(/\|/g, '\\\').replace(/\n/g, ' ')
+  return String(value ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
 }
 
 const report = `# Cometflow IDE app test report
