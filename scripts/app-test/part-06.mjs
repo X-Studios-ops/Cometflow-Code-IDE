@@ -1,170 +1,170 @@
-    (dir) => (document.querySelector('.terminal-output')?.textContent ?? '').includes(dir),
-    projectDir,
-    { timeout: 10000 }
-  )
-
-  // Split the terminal and run a command in the second shell.
-  await page.locator('button[aria-label="Split terminal"]').click()
-  await page.waitForSelector('.terminal-pane--secondary', { timeout: 8000 })
-  const splitInput = page.locator('input[aria-label="Terminal command (split)"]')
-  await splitInput.waitFor({ state: 'visible', timeout: 10000 })
-  await splitInput.fill('echo split-ok')
-  await splitInput.press('Enter')
-  await page.waitForFunction(
-    () => (document.querySelector('.terminal-pane--secondary .terminal-output')?.textContent ?? '').includes('split-ok'),
-    { timeout: 10000 }
-  )
-  const primaryText = await page.locator('.terminal-pane').first().innerText()
-  const secondaryText = await page.locator('.terminal-pane--secondary').innerText()
-  assert.ok(primaryText.includes(projectDir), 'primary pane still shows pwd output')
-  assert.ok(secondaryText.includes('split-ok'), 'split pane shows its own output')
-  assert.notEqual(primaryText, secondaryText, 'panes have separate output')
-  await checkLayout('terminal split')
-  await shot('15-terminal-split.png')
-
-  // Kill the primary shell; its pane empties while the split shell stays.
-  await page.locator('button[aria-label="Stop this terminal"]').click()
-  await page.waitForFunction(
-    () => (document.querySelector('.terminal-pane:not(.terminal-pane--secondary)')?.textContent ?? '').includes('No terminal is open'),
-    { timeout: 8000 }
-  )
-  await page.locator('button[aria-label="Stop the split terminal"]').click()
-  await page.waitForFunction(
-    () => (document.querySelector('.terminal-pane--secondary')?.textContent ?? '').includes('No shell in this pane'),
-    { timeout: 8000 }
-  )
-  await page.locator('button[aria-label="Close split pane"]').click()
-  await page.locator('button[aria-label="Hide the terminal panel"]').click()
-  return 'echo hi, pwd, split echo, and stopped both shells'
-})
-
-await runStep('source-control', 'Source control reads branch and status from a real git repo', async () => {
-  await openActivity('Source')
-  await page.waitForSelector('.git-section[aria-label="Repository"]', { timeout: 10000 })
-  await page.waitForFunction(
-    () => (document.querySelector('.git-chip--branch')?.textContent ?? '').includes('main'),
-    { timeout: 15000 }
-  )
-  const branch = await page.locator('.git-chip--branch').innerText()
-  assert.ok(branch.includes('main'), 'branch chip shows main')
-  // Earlier steps saved an edit to src/index.ts, so the working tree has more than one change.
-  const expectedChanges = execFileSync('git', ['status', '--porcelain'], { cwd: projectDir, encoding: 'utf8' })
-    .split('\n')
-    .filter((line) => line.trim().length > 0).length
-  assert.ok(expectedChanges >= 1, 'git reports working tree changes')
-  await page.waitForFunction(
-    () => {
-      const changes = document.querySelector('.git-section[aria-label="Changes"]')?.textContent ?? ''
-      return changes.includes('README.md') && /Changes\s*·\s*2(?!\d)/.test(changes)
-    },
-    { timeout: 15000 }
-  )
-  const changesText = await page.locator('.git-section[aria-label="Changes"]').innerText()
-  assert.ok(changesText.includes('README.md'), 'status lists modified README.md')
-  assert.ok(changesText.includes('index.ts'), 'status lists the edited src/index.ts')
-  const alertTexts = await page.locator('.git-section [role="alert"]').allTextContents()
-  const gitAlerts = alertTexts.filter((text) => !/secure storage/i.test(text) && /git (status|log|diff|commit|branch)|repository/i.test(text))
-  assert.equal(gitAlerts.length, 0, 'no git error alerts: ' + JSON.stringify(alertTexts))
-  await checkLayout('source control')
-  await shot('16-source-control.png')
-  return `branch ${branch.trim()}, ${expectedChanges} working tree changes`
-})
-
-await runStep('models-picker', 'Models picker: free groups, badges, selection, persistence', async () => {
-  await openActivity('Chat')
-  await page.waitForSelector('.model-picker__trigger', { timeout: 8000 })
-  await page.locator('.model-picker__trigger').click()
-  await page.waitForSelector('.model-picker__popover', { timeout: 8000 })
-  const popover = page.locator('.model-picker__popover')
-  const popText = await popover.innerText()
-  assert.ok(popText.includes('2 installed models'), 'installed models listed')
-  const freeList = page.locator('.model-picker__list[aria-label="Free models"]')
-  await freeList.waitFor({ state: 'visible', timeout: 5000 })
-  assert.ok(popText.includes('Free models'), 'free model group visible')
-  assert.ok((await freeList.locator('.model-option').count()) >= 2, 'free model options listed')
-  const badges = await popover.locator('.model-tier-badge').count()
-  assert.ok(badges >= 2, 'free tier badges shown: ' + badges)
-  const cloudCount = await page.locator('.model-picker__list[aria-label="Cloud models"]').count()
-  assert.equal(cloudCount, 0, 'no cloud models without provider keys (honest empty state)')
-
-  // Select a specific installed model and reopen to confirm the selection sticks.
-  const option = page.locator('.model-picker__list[aria-label="Installed models"] .model-option', { hasText: 'qwen2.5-coder:7b' })
-  await option.click()
-  await page.waitForFunction(
-    () => document.querySelector('.model-picker__trigger')?.textContent?.includes('qwen2.5-coder:7b'),
-    { timeout: 5000 }
-  )
-  await page.locator('.model-picker__trigger').click()
-  await page.waitForSelector('.model-picker__popover', { timeout: 5000 })
-  const selected = page.locator('.model-picker__list[aria-label="Installed models"] .model-option[aria-selected="true"]')
-  assert.ok((await selected.textContent())?.includes('qwen2.5-coder:7b'), 'selection marked after reopening')
-  await page.waitForTimeout(250)
-  const savedSettings = JSON.parse(await readFile(join(userDataDir, 'settings.json'), 'utf8'))
-  assert.equal(savedSettings.selectedModel, 'qwen2.5-coder:7b', 'selection saved in settings.json')
-  await checkLayout('models picker')
-  await shot('17-models-picker.png')
+  await page.keyboard.press('Control+f')
+  await page.waitForTimeout(1000)
+  await page.waitForSelector('.find-widget.visible', { state: 'visible', timeout: 5000 })
+  await page.keyboard.type('line40')
+  await page.waitForTimeout(700)
+  const findText = await page.locator('.find-widget').innerText()
+  assert.ok(/1\s*(of|\/)\s*1|1 result/i.test(findText) || findText.includes('1 of 1'), 'find widget shows a match: ' + findText.replace(/\n/g, ' '))
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(200)
+  await checkLayout('find widget')
+  await shot('08-editor-find.png')
   await page.keyboard.press('Escape')
-  return '2 installed models, free group, tier badges, qwen2.5-coder:7b persisted'
+  await page.waitForFunction(() => !document.querySelector('.find-widget.visible'), { timeout: 5000 })
+  return 'find widget found line40'
 })
 
-await runStep('ai-chat', 'AI chat streams a reply, Stop works, history is kept', async () => {
-  const composer = page.locator('textarea[aria-label="Message"]')
-  await composer.fill('Hello from the app test')
-  await composer.press('Enter')
-  await page.waitForSelector('.message--user', { timeout: 5000 })
-  await page.waitForFunction(
-    () => {
-      const replies = document.querySelectorAll('.message--assistant')
-      return replies.length > 0 && (replies[replies.length - 1].textContent ?? '').includes('Test reply from the local stub')
-    },
-    { timeout: 12000 }
-  )
-  await page.waitForFunction(() => !document.querySelector('.message__status--live'), { timeout: 12000 })
-  const reply = await page.locator('.message--assistant').last().innerText()
-  assert.ok(reply.includes('Test reply from the local stub'), 'assistant reply streamed in')
-  assert.ok((await page.locator('.thread-item__title').first().innerText()).includes('Hello from the app test'), 'thread appears in history')
-  await checkLayout('chat reply')
-  await shot('18-ai-chat-reply.png')
+await runStep('quick-open', 'Ctrl+P quick open jumps to a file', async () => {
+  await page.keyboard.press('Control+p')
+  await page.waitForSelector('.quick-pick[aria-label="Quick open file"]', { timeout: 5000 })
+  await page.keyboard.type('style')
+  await page.waitForTimeout(300)
+  const picker = page.locator('.quick-pick[aria-label="Quick open file"]')
+  assert.ok((await picker.innerText()).includes('styles.css'), 'quick open lists styles.css')
+  await shot('09-quick-open.png')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.tab--active .tab__select[title="styles.css"]', { timeout: 8000 })
+  await waitForEditor()
+  assert.equal(await activeTabTitle(), 'styles.css', 'quick open opened styles.css')
+  return 'opened styles.css'
+})
 
-  // Send a slow prompt and press Stop while it streams.
-  const requestsBefore = stub.state.chatRequests.length
-  await composer.fill('Please [SLOW] stream a long answer')
-  await composer.press('Enter')
-  const stopButton = page.locator('button[aria-label="Stop generating"]')
-  await stopButton.waitFor({ state: 'visible', timeout: 8000 })
+await runStep('command-palette', 'Ctrl+Shift+P command palette runs a command', async () => {
+  await page.keyboard.press('Control+Shift+P')
+  await page.waitForSelector('.quick-pick[aria-label="Command palette"]', { timeout: 5000 })
+  await page.keyboard.type('Toggle Problems Panel')
+  await page.waitForTimeout(250)
+  const palette = page.locator('.quick-pick[aria-label="Command palette"]')
+  assert.ok((await palette.innerText()).includes('Toggle Problems Panel'), 'palette lists the command')
+  await checkLayout('command palette')
+  await shot('10-command-palette.png')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.problems', { state: 'visible', timeout: 5000 })
+  return 'Toggle Problems Panel ran from the palette'
+})
+
+await runStep('problems-panel', 'Problems panel shows real diagnostics', async () => {
+  await openExplorerFile('src/broken.ts')
+  await waitForEditor()
   await page.waitForFunction(
     () => {
-      const replies = document.querySelectorAll('.message--assistant')
-      const last = replies[replies.length - 1]
-      return Boolean(last && (last.textContent ?? '').includes('slow-'))
+      const status = document.querySelector('.status-bar')?.textContent ?? ''
+      return /[1-9]\d* (error|warning|note)/.test(status)
+    },
+    { timeout: 15000 }
+  )
+  const panel = page.locator('.problems')
+  await panel.waitFor({ state: 'visible' })
+  await page.waitForFunction(() => document.querySelectorAll('.problems__item').length > 0, { timeout: 15000 })
+  const panelText = (await panel.textContent()) ?? ''
+  assert.ok(panelText.includes('Problems'), 'panel title')
+  assert.ok((await page.locator('.problems__item').count()) >= 1, 'problem row listed')
+  await page.locator('.problems__item').first().click()
+  await page.waitForTimeout(300)
+  assert.equal(await activeTabTitle(), 'src/broken.ts', 'clicking a problem opens the file')
+  await checkLayout('problems panel')
+  await shot('11-problems-panel.png')
+  await page.locator('.problems button[aria-label="Close problems panel"]').click()
+  await page.waitForSelector('.problems', { state: 'hidden', timeout: 5000 })
+  return 'syntax error shown in Problems and status bar'
+})
+
+await runStep('project-search', 'Search across the project finds matches in files', async () => {
+  await page.locator('.status-bar button', { hasText: 'Search' }).click()
+  await page.waitForSelector('.sidebar--search', { timeout: 5000 })
+  const input = page.locator('input[aria-label="Search text"]')
+  await input.fill('greet')
+  await page.waitForFunction(
+    () => {
+      const text = document.querySelector('.sidebar--search')?.textContent ?? ''
+      return text.includes('index.ts') && text.includes('app.py')
     },
     undefined,
-    { timeout: 10000 }
+    { timeout: 12000 }
   )
-  await stopButton.click()
-  await page.waitForSelector('.message__status', { timeout: 8000 })
-  await page.waitForFunction(
-    () => Array.from(document.querySelectorAll('.message__status')).some((el) => el.textContent?.trim() === 'Stopped'),
-    { timeout: 8000 }
-  )
-  const stoppedText = await page.locator('.message--assistant').last().innerText()
-  assert.ok(stoppedText.includes('Stopped'), 'reply marked Stopped')
-  await page.waitForTimeout(500)
-  const afterStopText = await page.locator('.message--assistant').last().innerText()
-  assert.equal(afterStopText, stoppedText, 'reply does not grow after Stop')
-  assert.ok(stub.state.chatRequests.length > requestsBefore, 'stub received the slow chat request')
-  const slowRequest = stub.state.chatRequests[stub.state.chatRequests.length - 1]
-  assert.equal(slowRequest.aborted, true, 'main process aborted the stub stream')
-  await checkLayout('chat stopped')
-  await shot('19-ai-chat-stopped.png')
+  const text = await page.locator('.sidebar--search').innerText()
+  assert.ok(text.includes('index.ts') && text.includes('app.py'), 'matches in index.ts and app.py')
+  const hits = await page.locator('.sidebar--search mark.search-hit').count()
+  assert.ok(hits >= 2, 'highlighted hits: ' + hits)
+  await checkLayout('project search')
+  await shot('12-project-search.png')
+  await page.locator('.sidebar--search button[aria-label="Close search"]').click()
+  await page.waitForSelector('.sidebar--explorer', { timeout: 5000 })
+  return `matches highlighted: ${hits}`
+})
 
-  // New chat, then reopen the old thread and check its history is still there.
-  await page.locator('.sidebar__new-chat').click()
+await runStep('packages-panel', 'Packages panel opens without errors', async () => {
+  await openActivity('Packages')
+  await page.waitForSelector('.packages-view', { timeout: 10000 })
+  await page.waitForFunction(() => document.querySelectorAll('.pkg-card').length >= 2, { timeout: 60000 })
+  const text = await page.locator('.packages-view').innerText()
+  assert.ok(text.includes('Install and manage packages'), 'packages heading')
+  const cards = await page.locator('.pkg-card').count()
+  assert.ok(cards >= 2, 'python and node cards: ' + cards)
+  assert.equal(await page.locator('.pkg-card[aria-label="Node packages · package.json"]').count(), 1, 'node packages card')
+  await checkLayout('packages panel')
+  await shot('13-packages-panel.png')
+  return `${cards} package cards rendered`
+})
+
+await runStep('tabs', 'Tabs open, switch, close, and close all', async () => {
+  await openActivity('Code')
+  await page.waitForSelector('.tab-bar', { timeout: 5000 })
+  const before = await page.locator('.tab').count()
+  assert.ok(before >= 6, 'multiple tabs open: ' + before)
+
+  // Switch tabs.
+  await page.locator('.tab__select[title="styles.css"]').click()
+  await waitForEditor()
+  assert.equal(await activeTabTitle(), 'styles.css', 'switched to styles.css')
+  await checkLayout('tabs open')
+  await shot('14-tabs.png')
+
+  // Close one tab with its close button; dirty broken.ts needs confirm if present.
+  const target = (await page.locator('.tab__select[title="styles.css"]').count()) ? 'styles.css' : await activeTabTitle()
+  const closeButton = page.locator(`.tab button.tab__close[aria-label^="Close ${target.split('/').pop()}"]`).first()
+  await closeButton.click()
   await page.waitForFunction(
-    () => document.querySelector('.main__title')?.textContent?.includes('New conversation'),
+    (title) => !document.querySelector(`.tab__select[title="${title}"]`),
+    'styles.css',
     { timeout: 5000 }
   )
-  await page.locator('.thread-item__select', { hasText: 'Hello from the app test' }).first().click()
+
+  // Close all through the command palette.
+  await page.keyboard.press('Control+Shift+P')
+  await page.waitForSelector('.quick-pick[aria-label="Command palette"]', { timeout: 5000 })
+  await page.keyboard.type('Close All Tabs')
+  await page.waitForTimeout(250)
+  await page.keyboard.press('Enter')
+  // broken.ts was never edited, so normally no confirm appears. Handle one if it does.
+  if (await page.locator('.editor-dialog').count()) {
+    const discard = page.locator('.editor-dialog button', { hasText: /Close all without saving/ })
+    if (await discard.count()) await discard.first().click()
+  }
+  await page.waitForFunction(() => document.querySelectorAll('.tab').length === 0, undefined, { timeout: 8000 })
+  await page.waitForSelector('.editor-empty', { timeout: 5000 })
+  assert.equal(await page.locator('.tab').count(), 0, 'all tabs closed')
+  return `switched, closed one of ${before}, closed all`
+})
+
+await runStep('terminal', 'Terminal runs real commands, splits, shows output, and kills', async () => {
+  await openExplorerFile('src/index.ts')
+  await waitForEditor()
+  await page.locator('.status-bar button[title="Show or hide the terminal"]').click()
+  await page.waitForSelector('.terminal-panel', { timeout: 8000 })
+  const commandInput = page.locator('input[aria-label="Terminal command"]')
+  await commandInput.waitFor({ state: 'visible', timeout: 10000 })
+
+  await commandInput.fill('echo hi')
+  await commandInput.press('Enter')
   await page.waitForFunction(
-    () => {
-      const text = document.querySelector('.main__scroll')?.textContent ?? ''
+    () => (document.querySelector('.terminal-output')?.textContent ?? '').includes('hi'),
+    { timeout: 10000 }
+  )
+  const firstOutput = await page.locator('.terminal-output').first().innerText()
+  const echoLines = firstOutput.split('\n').filter((l) => l.trim() === 'hi')
+  assert.ok(echoLines.length >= 1, 'echo hi output present')
+
+  await commandInput.fill('pwd')
+  await commandInput.press('Enter')
+  await page.waitForFunction(
